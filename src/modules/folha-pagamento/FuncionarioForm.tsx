@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -23,6 +23,43 @@ import {
   type FuncionarioInsert,
 } from './useFuncionarios'
 
+// ---------- Constantes padronizadas ----------
+
+export const AREAS_FUNCIONARIO = [
+  'Adm / Financeiro',
+  'Arquitetura',
+  'Atendimento',
+  'Criacao',
+  'Gestao',
+  'Manutencao',
+  'Marketing',
+  'Operacao',
+  'Planejamento',
+  'Producao',
+  'Servicos Gerais',
+] as const
+
+export const CARGOS_FUNCIONARIO = [
+  'Gestao',
+  'Gerente',
+  'Coordenador',
+  'Senior',
+  'Pleno',
+  'Junior',
+  'Estagiario',
+  'Especialista',
+] as const
+
+export const NIVEIS_FUNCIONARIO = ['-', '1', '2', '3'] as const
+
+export const REGIMES_TRIBUTARIOS = [
+  { value: 'simples', label: 'Simples Nacional' },
+  { value: 'presumido', label: 'Lucro Presumido' },
+  { value: 'real', label: 'Lucro Real' },
+] as const
+
+// ---------- Helpers ----------
+
 function maskCPF(value: string): string {
   const digits = value.replace(/\D/g, '').slice(0, 11)
   return digits
@@ -43,18 +80,27 @@ function parseBRLInput(str: string): number {
 type TipoContrato = 'clt' | 'pj' | 'estagiario'
 type TipoConta = 'corrente' | 'poupanca'
 type TipoPix = 'cpf' | 'cnpj' | 'email' | 'telefone' | 'aleatoria'
+type RegimeTributario = 'simples' | 'presumido' | 'real'
 
 interface FormData {
   nome: string
   cpf: string
   cargo: string
-  departamento: string
+  area: string
+  nivel: string
   bu_id: string
   tipo_contrato: TipoContrato
+  regime_tributario: RegimeTributario
+  tem_decimo_terceiro: boolean
   data_admissao: string
   data_demissao: string
   salario_bruto_display: string
   salario_bruto_centavos: number
+  vale_transporte_display: string
+  vale_transporte_centavos: number
+  vale_refeicao_display: string
+  vale_refeicao_centavos: number
+  rateio_bus: Record<string, number>
   banco: string
   agencia: string
   conta: string
@@ -68,13 +114,21 @@ const INITIAL_FORM: FormData = {
   nome: '',
   cpf: '',
   cargo: '',
-  departamento: '',
+  area: '',
+  nivel: '-',
   bu_id: '',
   tipo_contrato: 'clt',
+  regime_tributario: 'simples',
+  tem_decimo_terceiro: true,
   data_admissao: '',
   data_demissao: '',
   salario_bruto_display: '',
   salario_bruto_centavos: 0,
+  vale_transporte_display: '',
+  vale_transporte_centavos: 0,
+  vale_refeicao_display: '',
+  vale_refeicao_centavos: 0,
+  rateio_bus: {},
   banco: '',
   agencia: '',
   conta: '',
@@ -92,7 +146,6 @@ export default function FuncionarioForm() {
 
   const [form, setForm] = useState<FormData>(INITIAL_FORM)
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({})
-
   const [bus, setBus] = useState<Array<{ id: string; nome: string }>>([])
 
   useEffect(() => {
@@ -110,19 +163,34 @@ export default function FuncionarioForm() {
   const createMutation = useCreateFuncionario()
   const updateMutation = useUpdateFuncionario()
 
+  // BU selecionada é a "naSala"?
+  const selectedBu = bus.find((b) => b.id === form.bu_id)
+  const isNaSala = selectedBu?.nome?.toLowerCase() === 'nasala'
+
+  // Outras BUs para rateio (exclui a própria naSala)
+  const outrasBus = useMemo(() => bus.filter((b) => b.id !== form.bu_id), [bus, form.bu_id])
+
   useEffect(() => {
     if (funcionario) {
       setForm({
         nome: funcionario.nome || '',
         cpf: funcionario.cpf ? maskCPF(funcionario.cpf) : '',
         cargo: funcionario.cargo || '',
-        departamento: funcionario.departamento || '',
+        area: funcionario.area || funcionario.departamento || '',
+        nivel: funcionario.nivel || '-',
         bu_id: funcionario.bu_id || '',
         tipo_contrato: funcionario.tipo_contrato || 'clt',
+        regime_tributario: funcionario.regime_tributario || 'simples',
+        tem_decimo_terceiro: funcionario.tem_decimo_terceiro ?? true,
         data_admissao: funcionario.data_admissao || '',
         data_demissao: funcionario.data_demissao || '',
         salario_bruto_display: formatCentavosInput(funcionario.salario_bruto || 0),
         salario_bruto_centavos: funcionario.salario_bruto || 0,
+        vale_transporte_display: formatCentavosInput(funcionario.vale_transporte || 0),
+        vale_transporte_centavos: funcionario.vale_transporte || 0,
+        vale_refeicao_display: formatCentavosInput(funcionario.vale_refeicao || 0),
+        vale_refeicao_centavos: funcionario.vale_refeicao || 0,
+        rateio_bus: funcionario.rateio_bus || {},
         banco: funcionario.dados_bancarios?.banco || '',
         agencia: funcionario.dados_bancarios?.agencia || '',
         conta: funcionario.dados_bancarios?.conta || '',
@@ -134,28 +202,43 @@ export default function FuncionarioForm() {
     }
   }, [funcionario])
 
-  function updateField(field: keyof FormData, value: string) {
+  function updateField(field: keyof FormData, value: string | boolean) {
     setForm((prev) => ({ ...prev, [field]: value }))
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: undefined }))
     }
   }
 
-  function handleSalarioChange(value: string) {
+  function handleCurrencyChange(
+    field: 'salario_bruto' | 'vale_transporte' | 'vale_refeicao',
+    value: string
+  ) {
     const centavos = parseBRLInput(value)
     setForm((prev) => ({
       ...prev,
-      salario_bruto_display: value,
-      salario_bruto_centavos: centavos,
+      [`${field}_display`]: value,
+      [`${field}_centavos`]: centavos,
     }))
   }
 
-  function handleSalarioBlur() {
+  function handleCurrencyBlur(field: 'salario_bruto' | 'vale_transporte' | 'vale_refeicao') {
     setForm((prev) => ({
       ...prev,
-      salario_bruto_display: formatCentavosInput(prev.salario_bruto_centavos),
+      [`${field}_display`]: formatCentavosInput(
+        (prev as unknown as Record<string, number>)[`${field}_centavos`] || 0
+      ),
     }))
   }
+
+  function handleRateioChange(buId: string, value: string) {
+    const num = Math.min(100, Math.max(0, parseInt(value) || 0))
+    setForm((prev) => ({
+      ...prev,
+      rateio_bus: { ...prev.rateio_bus, [buId]: num },
+    }))
+  }
+
+  const totalRateio = Object.values(form.rateio_bus).reduce((sum, v) => sum + (v || 0), 0)
 
   function validate(): boolean {
     const newErrors: Partial<Record<string, string>> = {}
@@ -164,6 +247,10 @@ export default function FuncionarioForm() {
     if (!form.bu_id) newErrors.bu_id = 'Business Unit e obrigatoria'
     if (!form.data_admissao) newErrors.data_admissao = 'Data de admissao e obrigatoria'
     if (form.salario_bruto_centavos <= 0) newErrors.salario_bruto = 'Salario bruto e obrigatorio'
+
+    if (isNaSala && totalRateio > 0 && totalRateio !== 100) {
+      newErrors.rateio = 'O total do rateio deve ser 100%'
+    }
 
     setErrors(newErrors)
     return Object.keys(newErrors).length === 0
@@ -176,13 +263,20 @@ export default function FuncionarioForm() {
     const payload: FuncionarioInsert = {
       nome: form.nome.trim(),
       cpf: form.cpf.replace(/\D/g, '') || undefined,
-      cargo: form.cargo.trim() || undefined,
-      departamento: form.departamento.trim() || undefined,
+      cargo: form.cargo || undefined,
+      area: form.area || undefined,
+      departamento: form.area || undefined, // mantém compatibilidade
+      nivel: form.nivel || '-',
       bu_id: form.bu_id,
       tipo_contrato: form.tipo_contrato,
+      regime_tributario: form.regime_tributario,
+      tem_decimo_terceiro: form.tem_decimo_terceiro,
       data_admissao: form.data_admissao,
       data_demissao: form.data_demissao || undefined,
       salario_bruto: form.salario_bruto_centavos,
+      vale_transporte: form.vale_transporte_centavos,
+      vale_refeicao: form.vale_refeicao_centavos,
+      rateio_bus: isNaSala ? form.rateio_bus : undefined,
       dados_bancarios: {
         banco: form.banco || undefined,
         agencia: form.agencia || undefined,
@@ -241,6 +335,7 @@ export default function FuncionarioForm() {
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
+        {/* Dados Pessoais */}
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Dados Pessoais</CardTitle>
@@ -265,66 +360,124 @@ export default function FuncionarioForm() {
                 />
               </div>
             </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div className="space-y-1.5">
-                <Label>Cargo</Label>
-                <Input
-                  value={form.cargo}
-                  onChange={(e) => updateField('cargo', e.target.value)}
-                />
+                <Label>Area</Label>
+                <Select value={form.area} onValueChange={(v) => updateField('area', v)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione a area" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {AREAS_FUNCIONARIO.map((a) => (
+                      <SelectItem key={a} value={a}>{a}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div className="space-y-1.5">
-                <Label>Departamento</Label>
-                <Input
-                  value={form.departamento}
-                  onChange={(e) => updateField('departamento', e.target.value)}
-                />
+                <Label>Cargo</Label>
+                <Select value={form.cargo} onValueChange={(v) => updateField('cargo', v)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione o cargo" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CARGOS_FUNCIONARIO.map((c) => (
+                      <SelectItem key={c} value={c}>{c}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Nivel</Label>
+                <Select value={form.nivel} onValueChange={(v) => updateField('nivel', v)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Nivel" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {NIVEIS_FUNCIONARIO.map((n) => (
+                      <SelectItem key={n} value={n}>{n === '-' ? 'Sem nivel' : `Nivel ${n}`}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
           </CardContent>
         </Card>
 
+        {/* Vinculo */}
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Vinculo</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="space-y-1.5">
-              <Label>Business Unit *</Label>
-              <Select value={form.bu_id} onValueChange={(v) => updateField('bu_id', v)}>
-                <SelectTrigger className={errors.bu_id ? 'border-red-500' : ''}>
-                  <SelectValue placeholder="Selecione a BU" />
-                </SelectTrigger>
-                <SelectContent>
-                  {bus.map((bu) => (
-                    <SelectItem key={bu.id} value={bu.id}>
-                      {bu.nome}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {errors.bu_id && <p className="text-xs text-red-600">{errors.bu_id}</p>}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label>Business Unit *</Label>
+                <Select value={form.bu_id} onValueChange={(v) => updateField('bu_id', v)}>
+                  <SelectTrigger className={errors.bu_id ? 'border-red-500' : ''}>
+                    <SelectValue placeholder="Selecione a BU" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {bus.map((bu) => (
+                      <SelectItem key={bu.id} value={bu.id}>
+                        {bu.nome}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {errors.bu_id && <p className="text-xs text-red-600">{errors.bu_id}</p>}
+              </div>
+              <div className="space-y-1.5">
+                <Label>Regime Tributario</Label>
+                <Select
+                  value={form.regime_tributario}
+                  onValueChange={(v) => updateField('regime_tributario', v)}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {REGIMES_TRIBUTARIOS.map((r) => (
+                      <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
-            <div className="space-y-1.5">
-              <Label>Tipo de Contrato</Label>
-              <div className="flex gap-6">
-                {([
-                  ['clt', 'CLT'],
-                  ['pj', 'PJ'],
-                  ['estagiario', 'Estagiario'],
-                ] as const).map(([value, label]) => (
-                  <label key={value} className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="tipo_contrato"
-                      checked={form.tipo_contrato === value}
-                      onChange={() => updateField('tipo_contrato', value)}
-                      className="accent-slate-800"
-                    />
-                    <span className="text-sm">{label}</span>
-                  </label>
-                ))}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label>Tipo de Contrato</Label>
+                <div className="flex gap-6">
+                  {([
+                    ['clt', 'CLT'],
+                    ['pj', 'PJ'],
+                    ['estagiario', 'Estagiario'],
+                  ] as const).map(([value, label]) => (
+                    <label key={value} className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="tipo_contrato"
+                        checked={form.tipo_contrato === value}
+                        onChange={() => updateField('tipo_contrato', value)}
+                        className="accent-slate-800"
+                      />
+                      <span className="text-sm">{label}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label>13o Salario</Label>
+                <label className="flex items-center gap-2 cursor-pointer mt-1">
+                  <input
+                    type="checkbox"
+                    checked={form.tem_decimo_terceiro}
+                    onChange={(e) => updateField('tem_decimo_terceiro', e.target.checked)}
+                    className="h-4 w-4 accent-slate-800 rounded"
+                  />
+                  <span className="text-sm">Tem direito a 13o salario</span>
+                </label>
               </div>
             </div>
 
@@ -353,8 +506,8 @@ export default function FuncionarioForm() {
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-500">R$</span>
                   <Input
                     value={form.salario_bruto_display}
-                    onChange={(e) => handleSalarioChange(e.target.value)}
-                    onBlur={handleSalarioBlur}
+                    onChange={(e) => handleCurrencyChange('salario_bruto', e.target.value)}
+                    onBlur={() => handleCurrencyBlur('salario_bruto')}
                     className="pl-10"
                     placeholder="0,00"
                     error={!!errors.salario_bruto}
@@ -363,9 +516,84 @@ export default function FuncionarioForm() {
                 {errors.salario_bruto && <p className="text-xs text-red-600">{errors.salario_bruto}</p>}
               </div>
             </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label>Vale Transporte (mensal)</Label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-500">R$</span>
+                  <Input
+                    value={form.vale_transporte_display}
+                    onChange={(e) => handleCurrencyChange('vale_transporte', e.target.value)}
+                    onBlur={() => handleCurrencyBlur('vale_transporte')}
+                    className="pl-10"
+                    placeholder="0,00"
+                  />
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Vale Refeicao (mensal)</Label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-500">R$</span>
+                  <Input
+                    value={form.vale_refeicao_display}
+                    onChange={(e) => handleCurrencyChange('vale_refeicao', e.target.value)}
+                    onBlur={() => handleCurrencyBlur('vale_refeicao')}
+                    className="pl-10"
+                    placeholder="0,00"
+                  />
+                </div>
+              </div>
+            </div>
           </CardContent>
         </Card>
 
+        {/* Rateio por BU (só aparece quando BU = naSala) */}
+        {isNaSala && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Rateio por Business Unit</CardTitle>
+              <p className="text-sm text-slate-500">
+                Funcionarios alocados na naSala prestam servico para outras BUs.
+                Defina o percentual de rateio da folha (salario + impostos + beneficios) para cada BU.
+              </p>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {outrasBus.map((bu) => (
+                <div key={bu.id} className="flex items-center gap-4">
+                  <span className="text-sm font-medium w-40 truncate">{bu.nome}</span>
+                  <div className="relative w-32">
+                    <Input
+                      type="number"
+                      min={0}
+                      max={100}
+                      value={form.rateio_bus[bu.id] || ''}
+                      onChange={(e) => handleRateioChange(bu.id, e.target.value)}
+                      placeholder="0"
+                      className="pr-8"
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-500">%</span>
+                  </div>
+                </div>
+              ))}
+
+              <Separator />
+
+              <div className="flex items-center gap-4">
+                <span className="text-sm font-bold w-40">Total</span>
+                <span className={`text-sm font-bold ${totalRateio === 100 ? 'text-green-600' : totalRateio > 100 ? 'text-red-600' : 'text-slate-600'}`}>
+                  {totalRateio}%
+                </span>
+              </div>
+              {errors.rateio && <p className="text-xs text-red-600">{errors.rateio}</p>}
+              {totalRateio > 0 && totalRateio !== 100 && (
+                <p className="text-xs text-amber-600">O total deve somar 100%</p>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Dados Bancarios */}
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Dados Bancarios</CardTitle>
@@ -433,6 +661,7 @@ export default function FuncionarioForm() {
           </CardContent>
         </Card>
 
+        {/* Observacoes */}
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Observacoes</CardTitle>

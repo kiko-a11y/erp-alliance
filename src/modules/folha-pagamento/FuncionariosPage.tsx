@@ -1,7 +1,7 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { formatBRL } from '@/lib/formatters'
-import { Plus, Search, UserCheck, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Plus, Search, UserCheck, ChevronLeft, ChevronRight, Download, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -21,10 +21,11 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useFuncionarios, type FuncionarioFilters } from './useFuncionarios'
+import { useFuncionarios, useCreateFuncionario, type FuncionarioFilters } from './useFuncionarios'
+import { AREAS_FUNCIONARIO, CARGOS_FUNCIONARIO, NIVEIS_FUNCIONARIO, REGIMES_TRIBUTARIOS } from './FuncionarioForm'
 import HelpButton from '@/components/HelpButton'
-import { useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
+import { useAuth } from '@/contexts/AuthContext'
 
 const PAGE_SIZE = 20
 
@@ -34,14 +35,98 @@ const TIPO_CONTRATO_LABELS: Record<string, string> = {
   estagiario: 'Estagiario',
 }
 
+// ---------- Planilha modelo CSV ----------
 
-function formatCPF(cpf?: string): string {
-  if (!cpf) return '-'
-  return cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4')
+function downloadModeloCSV() {
+  const headers = [
+    'Nome*',
+    'CPF',
+    'Area',
+    'Cargo',
+    'Nivel',
+    'BU*',
+    'Tipo Contrato* (clt/pj/estagiario)',
+    'Regime Tributario (simples/presumido/real)',
+    'Tem 13o (sim/nao)',
+    'Data Admissao* (dd/mm/aaaa)',
+    'Salario Bruto*',
+    'Vale Transporte',
+    'Vale Refeicao',
+    'Banco',
+    'Agencia',
+    'Conta',
+    'Tipo Conta (corrente/poupanca)',
+    'Tipo Pix (cpf/cnpj/email/telefone/aleatoria)',
+    'Chave Pix',
+    'Observacoes',
+  ]
+
+  const exemplo = [
+    'Joao Silva',
+    '123.456.789-00',
+    'Operacao',
+    'Pleno',
+    '2',
+    'nSco BH',
+    'clt',
+    'simples',
+    'sim',
+    '01/03/2025',
+    '5000,00',
+    '220,00',
+    '800,00',
+    'Santander',
+    '1234',
+    '56789-0',
+    'corrente',
+    'cpf',
+    '12345678900',
+    '',
+  ]
+
+  const areasList = `\n\n# Areas disponiveis: ${AREAS_FUNCIONARIO.join(', ')}`
+  const cargosList = `\n# Cargos disponiveis: ${CARGOS_FUNCIONARIO.join(', ')}`
+  const niveisList = `\n# Niveis disponiveis: ${NIVEIS_FUNCIONARIO.join(', ')}`
+  const regimesList = `\n# Regimes: ${REGIMES_TRIBUTARIOS.map((r) => r.value).join(', ')}`
+
+  const csvContent =
+    '\uFEFF' +
+    headers.join(';') +
+    '\n' +
+    exemplo.join(';') +
+    areasList +
+    cargosList +
+    niveisList +
+    regimesList
+
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'modelo_funcionarios.csv'
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
+function parseDateBR(dateStr: string): string {
+  if (!dateStr) return ''
+  // Aceita dd/mm/aaaa ou aaaa-mm-dd
+  if (dateStr.includes('/')) {
+    const parts = dateStr.split('/')
+    if (parts.length === 3) return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`
+  }
+  return dateStr
+}
+
+function parseBRLValue(str: string): number {
+  if (!str) return 0
+  const cleaned = str.replace(/[^\d,.-]/g, '').replace('.', '').replace(',', '.')
+  return Math.round(parseFloat(cleaned || '0') * 100)
 }
 
 export default function FuncionariosPage() {
   const navigate = useNavigate()
+  const { user } = useAuth()
 
   const [busca, setBusca] = useState('')
   const [buscaDebounced, setBuscaDebounced] = useState('')
@@ -49,6 +134,8 @@ export default function FuncionariosPage() {
   const [tipoContratoFiltro, setTipoContratoFiltro] = useState<string>('todos')
   const [ativoFiltro, setAtivoFiltro] = useState<'todos' | 'ativo' | 'inativo'>('ativo')
   const [page, setPage] = useState(1)
+  const [importing, setImporting] = useState(false)
+  const [importResult, setImportResult] = useState<{ ok: number; erros: string[] } | null>(null)
 
   const [bus, setBus] = useState<Array<{ id: string; nome: string }>>([])
 
@@ -86,9 +173,101 @@ export default function FuncionariosPage() {
     [buscaDebounced, buFiltro, tipoContratoFiltro, ativoFiltro, page]
   )
 
-  const { data, isLoading, error } = useFuncionarios(filters)
+  const { data, isLoading, error, refetch } = useFuncionarios(filters)
+  const createMutation = useCreateFuncionario()
 
   const totalPages = data ? Math.ceil(data.count / PAGE_SIZE) : 0
+
+  // ---------- Import CSV ----------
+  const handleImportCSV = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file || !user) return
+    e.target.value = '' // reset input
+
+    setImporting(true)
+    setImportResult(null)
+
+    try {
+      const text = await file.text()
+      const lines = text.split('\n').filter((l) => l.trim() && !l.startsWith('#'))
+      if (lines.length < 2) {
+        setImportResult({ ok: 0, erros: ['Arquivo vazio ou sem dados'] })
+        return
+      }
+
+      const separator = lines[0].includes(';') ? ';' : ','
+      // Skip header row (line 0), process data from line 1+
+      lines[0].split(separator) // consume header
+      const erros: string[] = []
+      let ok = 0
+
+      for (let i = 1; i < lines.length; i++) {
+        const cols = lines[i].split(separator).map((c) => c.trim())
+        if (cols.length < 6) continue
+
+        const nome = cols[0]
+        const cpf = cols[1]?.replace(/\D/g, '') || undefined
+        const area = cols[2] || undefined
+        const cargo = cols[3] || undefined
+        const nivel = cols[4] || '-'
+        const buNome = cols[5]
+        const tipoContrato = (cols[6] || 'clt').toLowerCase() as 'clt' | 'pj' | 'estagiario'
+        const regime = (cols[7] || 'simples').toLowerCase() as 'simples' | 'presumido' | 'real'
+        const tem13 = (cols[8] || 'sim').toLowerCase() !== 'nao'
+        const dataAdmissao = parseDateBR(cols[9] || '')
+        const salarioBruto = parseBRLValue(cols[10] || '0')
+        const vt = parseBRLValue(cols[11] || '0')
+        const vr = parseBRLValue(cols[12] || '0')
+
+        if (!nome) { erros.push(`Linha ${i + 1}: Nome obrigatorio`); continue }
+        if (!buNome) { erros.push(`Linha ${i + 1}: BU obrigatoria`); continue }
+        if (!dataAdmissao) { erros.push(`Linha ${i + 1}: Data admissao obrigatoria`); continue }
+        if (salarioBruto <= 0) { erros.push(`Linha ${i + 1}: Salario bruto obrigatorio`); continue }
+
+        const buMatch = bus.find((b) => b.nome.toLowerCase() === buNome.toLowerCase())
+        if (!buMatch) { erros.push(`Linha ${i + 1}: BU "${buNome}" nao encontrada`); continue }
+
+        try {
+          await createMutation.mutateAsync({
+            nome,
+            cpf,
+            area,
+            cargo,
+            nivel,
+            bu_id: buMatch.id,
+            tipo_contrato: tipoContrato,
+            regime_tributario: regime,
+            tem_decimo_terceiro: tem13,
+            data_admissao: dataAdmissao,
+            salario_bruto: salarioBruto,
+            vale_transporte: vt,
+            vale_refeicao: vr,
+            dados_bancarios: {
+              banco: cols[13] || undefined,
+              agencia: cols[14] || undefined,
+              conta: cols[15] || undefined,
+              tipo_conta: (cols[16] as 'corrente' | 'poupanca') || undefined,
+              tipo_pix: (cols[17] as 'cpf' | 'cnpj' | 'email' | 'telefone' | 'aleatoria') || undefined,
+              pix: cols[18] || undefined,
+            },
+            observacoes: cols[19] || undefined,
+            created_by: user.id,
+          })
+          ok++
+        } catch (err: unknown) {
+          const msg = err instanceof Error ? err.message : 'Erro desconhecido'
+          erros.push(`Linha ${i + 1} (${nome}): ${msg}`)
+        }
+      }
+
+      setImportResult({ ok, erros })
+      if (ok > 0) refetch()
+    } catch (err) {
+      setImportResult({ ok: 0, erros: ['Erro ao ler arquivo'] })
+    } finally {
+      setImporting(false)
+    }
+  }, [bus, user, createMutation, refetch])
 
   return (
     <div className="space-y-6">
@@ -103,12 +282,44 @@ export default function FuncionariosPage() {
         </div>
         <div className="flex items-center gap-2">
           <HelpButton pageId="funcionarios" />
+          <Button variant="outline" size="sm" onClick={downloadModeloCSV}>
+            <Download className="h-4 w-4" />
+            Modelo CSV
+          </Button>
+          <label>
+            <Button variant="outline" size="sm" asChild disabled={importing}>
+              <span className="cursor-pointer">
+                <Upload className="h-4 w-4" />
+                {importing ? 'Importando...' : 'Importar CSV'}
+              </span>
+            </Button>
+            <input
+              type="file"
+              accept=".csv,.txt"
+              className="hidden"
+              onChange={handleImportCSV}
+              disabled={importing}
+            />
+          </label>
           <Button onClick={() => navigate('/funcionarios/novo')}>
             <Plus className="h-4 w-4" />
             Novo Funcionario
           </Button>
         </div>
       </div>
+
+      {importResult && (
+        <div className={`rounded-lg border p-4 text-sm ${importResult.erros.length > 0 ? 'border-amber-200 bg-amber-50' : 'border-green-200 bg-green-50'}`}>
+          <p className="font-medium">{importResult.ok} funcionario(s) importado(s) com sucesso</p>
+          {importResult.erros.length > 0 && (
+            <ul className="mt-2 list-disc pl-5 text-amber-700 space-y-1">
+              {importResult.erros.map((err, i) => (
+                <li key={i}>{err}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[250px]">
@@ -170,10 +381,10 @@ export default function FuncionariosPage() {
           <TableHeader>
             <TableRow>
               <TableHead>Nome</TableHead>
-              <TableHead>CPF</TableHead>
-              <TableHead>Cargo</TableHead>
+              <TableHead>Area</TableHead>
+              <TableHead>Cargo / Nivel</TableHead>
               <TableHead>BU</TableHead>
-              <TableHead>Tipo Contrato</TableHead>
+              <TableHead>Contrato</TableHead>
               <TableHead className="text-right">Salario Bruto</TableHead>
               <TableHead>Status</TableHead>
             </TableRow>
@@ -183,8 +394,8 @@ export default function FuncionariosPage() {
               Array.from({ length: 5 }).map((_, i) => (
                 <TableRow key={i}>
                   <TableCell><Skeleton className="h-4 w-40" /></TableCell>
-                  <TableCell><Skeleton className="h-4 w-32" /></TableCell>
                   <TableCell><Skeleton className="h-4 w-28" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-32" /></TableCell>
                   <TableCell><Skeleton className="h-4 w-24" /></TableCell>
                   <TableCell><Skeleton className="h-5 w-16" /></TableCell>
                   <TableCell><Skeleton className="h-4 w-24" /></TableCell>
@@ -212,11 +423,12 @@ export default function FuncionariosPage() {
                   <TableCell className="font-medium text-slate-800">
                     {func.nome}
                   </TableCell>
-                  <TableCell className="font-mono text-xs">
-                    {formatCPF(func.cpf)}
+                  <TableCell className="text-sm text-slate-600">
+                    {func.area || func.departamento || '-'}
                   </TableCell>
                   <TableCell className="text-sm text-slate-600">
                     {func.cargo || '-'}
+                    {func.nivel && func.nivel !== '-' ? ` · N${func.nivel}` : ''}
                   </TableCell>
                   <TableCell className="text-sm text-slate-600">
                     {func.business_units?.nome || '-'}

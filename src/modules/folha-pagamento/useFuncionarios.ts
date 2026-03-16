@@ -7,11 +7,17 @@ export interface FuncionarioInsert {
   cpf?: string
   cargo?: string
   departamento?: string
+  area?: string
+  nivel?: string
   bu_id: string
   salario_bruto: number
   data_admissao: string
   data_demissao?: string
   tipo_contrato: 'clt' | 'pj' | 'estagiario'
+  regime_tributario?: 'simples' | 'presumido' | 'real'
+  tem_decimo_terceiro?: boolean
+  vale_transporte?: number
+  vale_refeicao?: number
   dados_bancarios?: {
     banco?: string
     agencia?: string
@@ -20,6 +26,7 @@ export interface FuncionarioInsert {
     pix?: string
     tipo_pix?: 'cpf' | 'cnpj' | 'email' | 'telefone' | 'aleatoria'
   }
+  rateio_bus?: Record<string, number>
   observacoes?: string
   created_by: string
 }

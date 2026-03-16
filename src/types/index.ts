@@ -926,11 +926,17 @@ export interface Funcionario extends BaseEntity {
   cpf?: string
   cargo?: string
   departamento?: string
+  area?: string
+  nivel?: string
   bu_id: string
   salario_bruto: number // centavos
   data_admissao: string
   data_demissao?: string
   tipo_contrato: TipoContrato
+  regime_tributario?: 'simples' | 'presumido' | 'real'
+  tem_decimo_terceiro: boolean
+  vale_transporte: number // centavos
+  vale_refeicao: number // centavos
   dados_bancarios: {
     banco?: string
     agencia?: string
@@ -939,6 +945,7 @@ export interface Funcionario extends BaseEntity {
     pix?: string
     tipo_pix?: 'cpf' | 'cnpj' | 'email' | 'telefone' | 'aleatoria'
   }
+  rateio_bus?: Record<string, number> // { bu_id: percentual }
   ativo: boolean
   observacoes?: string
   created_by: string
