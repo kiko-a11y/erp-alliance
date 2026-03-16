@@ -41,6 +41,7 @@ export interface ProjetoInsert {
   tem_socios_externos?: boolean
   fee_percentual?: number | null
   imposto_percentual?: number | null
+  imposto_real_percentual?: number | null
   created_by: string
 }
 

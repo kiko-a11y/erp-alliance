@@ -116,7 +116,7 @@ function KpiCard({
 function DashboardContent({ data }: { data: ProjetoDashboardData }) {
   const navigate = useNavigate()
   const [nfDialogOpen, setNfDialogOpen] = useState(false)
-  const { projeto, dre, receitas, custosGrupos, topFornecedores, contasPagar, contasReceber, nscoBreakdown } = data
+  const { projeto, dre, receitas, custosGrupos, topFornecedores, contasPagar, contasReceber, nscoBreakdown, nscoMargem } = data
 
   const statusInfo = STATUS_MAP[projeto.status] ?? {
     label: projeto.status,
@@ -259,7 +259,7 @@ function DashboardContent({ data }: { data: ProjetoDashboardData }) {
 
       {/* ── nSco KPI Cards ──────────────────────────────── */}
       {nscoBreakdown && nscoBreakdown.length > 0 && (
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
           <KpiCard
             icon={Landmark}
             iconBg="bg-violet-100"
@@ -284,7 +284,63 @@ function DashboardContent({ data }: { data: ProjetoDashboardData }) {
             value={formatBRL(nscoTotalFee + nscoTotalImposto)}
             detail="Fee + Impostos"
           />
+          {nscoMargem && (
+            <KpiCard
+              icon={nscoMargem.margemNsco >= 0 ? TrendingUp : TrendingDown}
+              iconBg={nscoMargem.margemNsco >= 0 ? 'bg-green-100' : 'bg-red-100'}
+              iconColor={nscoMargem.margemNsco >= 0 ? 'text-green-600' : 'text-red-600'}
+              title="Margem nSco"
+              value={formatBRL(nscoMargem.margemNsco)}
+              detail={`Fee${nscoMargem.totalSaving > 0 ? ' + Saving' : ''} - Imp.Real(${projeto.imposto_real_percentual ?? 12}%)`}
+            />
+          )}
         </div>
+      )}
+
+      {/* ── Composição da Margem nSco ──────────────────── */}
+      {nscoMargem && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Composição da Margem nSco</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Imposto real: {projeto.imposto_real_percentual ?? 12}% sobre NFs emitidas
+            </p>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-5 text-center">
+              <div>
+                <p className="text-sm text-muted-foreground">Fee</p>
+                <p className="text-lg font-semibold text-indigo-600">
+                  + {formatBRL(nscoMargem.totalFee)}
+                </p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Saving</p>
+                <p className="text-lg font-semibold text-emerald-600">
+                  {nscoMargem.totalSaving > 0 ? `+ ${formatBRL(nscoMargem.totalSaving)}` : '—'}
+                </p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Margem Interna</p>
+                <p className="text-lg font-semibold text-purple-600">
+                  {nscoMargem.margemInterna > 0 ? `+ ${formatBRL(nscoMargem.margemInterna)}` : '—'}
+                </p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Imp. Real Pago</p>
+                <p className="text-lg font-semibold text-red-600">
+                  - {formatBRL(nscoMargem.impostoRealPago)}
+                </p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground font-semibold">Resultado</p>
+                <p className={`text-xl font-bold ${nscoMargem.margemNsco >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                  = {formatBRL(nscoMargem.margemNsco)}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       )}
 
       {/* ── Seção 2: Margem de Contribuição Visual ──────── */}

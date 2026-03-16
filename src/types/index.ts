@@ -202,6 +202,7 @@ export interface Projeto extends BaseEntity {
   // nSco: honorários e impostos
   fee_percentual?: number | null    // 15.00 = 15%
   imposto_percentual?: number | null // 16.33 = 16.33%
+  imposto_real_percentual?: number | null // 12.00 = 12% (imposto efetivo pago pela nSala)
   // joins opcionais
   clientes?: { razao_social: string } | null
   business_units?: { nome: string; tipo_bu: TipoBU } | null

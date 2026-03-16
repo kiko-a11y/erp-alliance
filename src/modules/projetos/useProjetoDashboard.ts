@@ -49,6 +49,14 @@ export interface CustoGrupoItem {
   pago: number
 }
 
+export interface NscoMargemData {
+  totalFee: number
+  totalSaving: number
+  impostoRealPago: number   // imposto efetivo sobre NFs emitidas
+  margemInterna: number     // margem de fornecedores internos
+  margemNsco: number        // fee + saving - impostoReal + margemInterna
+}
+
 export interface ProjetoInfo {
   id: string
   nome: string
@@ -60,6 +68,7 @@ export interface ProjetoInfo {
   data_fim?: string
   fee_percentual?: number | null
   imposto_percentual?: number | null
+  imposto_real_percentual?: number | null
   bu_id?: string
   cliente_id?: string
 }
@@ -73,6 +82,7 @@ export interface ProjetoDashboardData {
   contasPagar: ContasPagarResumo
   contasReceber: ContasReceberResumo
   nscoBreakdown: NscoFaturamentoItem[] | null
+  nscoMargem: NscoMargemData | null
 }
 
 // ─── Status constants ───────────────────────────────────
@@ -219,7 +229,7 @@ async function fetchProjetoDashboard(projetoId: string): Promise<ProjetoDashboar
   // 2. Projeto full info
   const { data: projFull } = await db
     .from('projetos')
-    .select('id, nome, status, data_inicio, data_fim, fee_percentual, imposto_percentual, bu_id, cliente_id, clientes(razao_social), business_units(nome, tipo_bu)')
+    .select('id, nome, status, data_inicio, data_fim, fee_percentual, imposto_percentual, imposto_real_percentual, bu_id, cliente_id, clientes(razao_social), business_units(nome, tipo_bu)')
     .eq('id', projetoId)
     .single()
 
@@ -236,6 +246,7 @@ async function fetchProjetoDashboard(projetoId: string): Promise<ProjetoDashboar
     imposto_percentual: projFull.imposto_percentual,
     bu_id: projFull.bu_id,
     cliente_id: projFull.cliente_id,
+    imposto_real_percentual: projFull.imposto_real_percentual,
   }
 
   // 3. Receitas
@@ -309,10 +320,10 @@ async function fetchProjetoDashboard(projetoId: string): Promise<ProjetoDashboar
       .not('status', 'in', '(recebido,conciliado)')
       .order('data_prevista', { ascending: true })
       .limit(5),
-    // nSco itens de orçamento
+    // nSco itens de orçamento (inclui saving)
     projetoInfo.tipo_bu === 'nsco'
       ? db.from('projeto_itens_orcamento')
-          .select('forma_faturamento, qtd_realizado, dias_realizado, valor_unitario_realizado, qtd_orcado, dias_orcado, valor_unitario_orcado')
+          .select('forma_faturamento, qtd_realizado, dias_realizado, valor_unitario_realizado, qtd_orcado, dias_orcado, valor_unitario_orcado, tem_saving, saving_valor')
           .eq('projeto_id', projetoId)
           .eq('is_template_row', false)
       : Promise.resolve({ data: null }),
@@ -390,12 +401,15 @@ async function fetchProjetoDashboard(projetoId: string): Promise<ProjetoDashboar
     })),
   }
 
-  // ─ nSco Breakdown
+  // ─ nSco Breakdown + Margem nSco
   let nscoBreakdown: NscoFaturamentoItem[] | null = null
+  let nscoMargem: NscoMargemData | null = null
   if (projetoInfo.tipo_bu === 'nsco' && resItensNsco.data) {
     const byForma = new Map<string, { totalBase: number; fee: number; imposto: number; valorFinal: number }>()
+    let totalFeeNsco = 0
+    let totalSaving = 0
 
-    for (const item of resItensNsco.data as { forma_faturamento: FormaFaturamento | null; qtd_realizado: number; dias_realizado: number; valor_unitario_realizado: number; qtd_orcado: number; dias_orcado: number; valor_unitario_orcado: number }[]) {
+    for (const item of resItensNsco.data as { forma_faturamento: FormaFaturamento | null; qtd_realizado: number; dias_realizado: number; valor_unitario_realizado: number; qtd_orcado: number; dias_orcado: number; valor_unitario_orcado: number; tem_saving?: boolean; saving_valor?: number }[]) {
       const forma = item.forma_faturamento || 'pagamento_direto'
       let total = calcTotal(item.qtd_realizado, item.dias_realizado, item.valor_unitario_realizado)
       if (total === 0) total = calcTotal(item.qtd_orcado, item.dias_orcado, item.valor_unitario_orcado)
@@ -408,12 +422,19 @@ async function fetchProjetoDashboard(projetoId: string): Promise<ProjetoDashboar
         impostoPercentual: projetoInfo.imposto_percentual ?? 0,
       })
 
+      totalFeeNsco += calc.feeAmount
+
       const existing = byForma.get(forma) ?? { totalBase: 0, fee: 0, imposto: 0, valorFinal: 0 }
       existing.totalBase += calc.valorTotal
       existing.fee += calc.feeAmount
       existing.imposto += calc.impostoAmount
       existing.valorFinal += calc.valorFinal
       byForma.set(forma, existing)
+
+      // Somar saving
+      if (item.tem_saving && item.saving_valor) {
+        totalSaving += item.saving_valor
+      }
     }
 
     nscoBreakdown = Array.from(byForma.entries()).map(([forma, vals]) => ({
@@ -421,6 +442,23 @@ async function fetchProjetoDashboard(projetoId: string): Promise<ProjetoDashboar
       label: FORMA_FATURAMENTO_LABELS[forma as FormaFaturamento] ?? forma,
       ...vals,
     }))
+
+    // Calcular margem nSco
+    // NFs emitidas = contasReceber.total (valor total das NFs emitidas para o cliente)
+    // Se não tiver NFs ainda, usar nscoTotalFinal como estimativa
+    const nscoTotalFinal = nscoBreakdown.reduce((s, n) => s + n.valorFinal, 0)
+    const valorNFsEmitidas = crTotal > 0 ? crTotal : nscoTotalFinal
+    const impostoRealPct = projetoInfo.imposto_real_percentual ?? 12
+    const impostoRealPago = Math.round(valorNFsEmitidas * impostoRealPct / 100)
+    const margemInternaNsco = dre.margemInterna || 0
+
+    nscoMargem = {
+      totalFee: totalFeeNsco,
+      totalSaving: totalSaving,
+      impostoRealPago,
+      margemInterna: margemInternaNsco,
+      margemNsco: totalFeeNsco + totalSaving + margemInternaNsco - impostoRealPago,
+    }
   }
 
   return {
@@ -432,6 +470,7 @@ async function fetchProjetoDashboard(projetoId: string): Promise<ProjetoDashboar
     contasPagar,
     contasReceber,
     nscoBreakdown,
+    nscoMargem,
   }
 }
 
