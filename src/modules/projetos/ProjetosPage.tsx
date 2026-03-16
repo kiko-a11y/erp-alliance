@@ -9,6 +9,7 @@ import {
   MoreHorizontal,
   Eye,
   Pencil,
+  Trash2,
   CheckCircle2,
   Circle,
 } from 'lucide-react'
@@ -44,6 +45,7 @@ import {
   useProjetos,
   useBusinessUnits,
   useProjetosProgramado,
+  useDeleteProjeto,
   type ProjetoFilters,
 } from './useProjetos'
 
@@ -73,6 +75,7 @@ export default function ProjetosPage() {
   const [statusFiltro, setStatusFiltro] = useState<StatusProjeto | 'todos'>('todos')
   const [buFiltro, setBuFiltro] = useState<string>('todos')
   const [page, setPage] = useState(1)
+  const deleteMutation = useDeleteProjeto()
 
   const debounceRef = useState<ReturnType<typeof setTimeout> | null>(null)
 
@@ -312,6 +315,18 @@ export default function ProjetosPage() {
                         >
                           <Pencil className="mr-2 h-4 w-4" />
                           Editar
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          className="text-red-600 focus:text-red-600"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            if (window.confirm(`Tem certeza que deseja excluir o projeto "${projeto.nome}"? Esta ação não pode ser desfeita.`)) {
+                              deleteMutation.mutate(projeto.id)
+                            }
+                          }}
+                        >
+                          <Trash2 className="mr-2 h-4 w-4" />
+                          Excluir
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>

@@ -14,7 +14,6 @@ import {
   XCircle,
   RotateCcw,
   Loader2,
-  X,
   Star,
   StarOff,
   Download,
@@ -47,6 +46,13 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog'
 import * as XLSX from 'xlsx'
 import { formatBRL, formatDate } from '@/lib/formatters'
 import { useAuth } from '@/contexts/AuthContext'
@@ -822,58 +828,46 @@ export default function ContasAPagarPage() {
       </div>
 
       {/* Modal Rejeitar / Devolver */}
-      {rejectingId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => setRejectingId(null)}>
-          <div
-            className="bg-white rounded-lg shadow-xl w-full max-w-md mx-4 p-6 space-y-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-slate-800">
-                {rejectAction === 'rejeitado' ? 'Rejeitar Pagamento' : 'Devolver Pagamento'}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setRejectingId(null)}
-                className="p-1 rounded hover:bg-slate-100"
-              >
-                <X className="h-4 w-4 text-slate-500" />
-              </button>
-            </div>
+      <Dialog open={!!rejectingId} onOpenChange={(open) => { if (!open) setRejectingId(null) }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {rejectAction === 'rejeitado' ? 'Rejeitar Pagamento' : 'Devolver Pagamento'}
+            </DialogTitle>
+          </DialogHeader>
 
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-slate-700">
-                Justificativa *
-              </label>
-              <Textarea
-                value={rejectJustificativa}
-                onChange={(e) => setRejectJustificativa(e.target.value)}
-                placeholder={rejectAction === 'rejeitado' ? 'Motivo da rejeicao...' : 'Motivo da devolucao...'}
-                rows={3}
-                autoFocus
-              />
-            </div>
-
-            <div className="flex items-center justify-end gap-3">
-              <Button variant="outline" onClick={() => setRejectingId(null)}>
-                Cancelar
-              </Button>
-              <Button
-                onClick={handleConfirmReject}
-                disabled={!rejectJustificativa.trim() || aprovarMutation.isPending}
-                className={rejectAction === 'rejeitado' ? 'bg-red-600 hover:bg-red-700' : 'bg-amber-600 hover:bg-amber-700'}
-              >
-                {aprovarMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                {rejectAction === 'rejeitado' ? 'Rejeitar' : 'Devolver'}
-              </Button>
-            </div>
-
-            {aprovarMutation.error && (
-              <p className="text-sm text-red-600">{aprovarMutation.error.message}</p>
-            )}
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-slate-700">
+              Justificativa *
+            </label>
+            <Textarea
+              value={rejectJustificativa}
+              onChange={(e) => setRejectJustificativa(e.target.value)}
+              placeholder={rejectAction === 'rejeitado' ? 'Motivo da rejeicao...' : 'Motivo da devolucao...'}
+              rows={3}
+              autoFocus
+            />
           </div>
-        </div>
-      )}
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRejectingId(null)}>
+              Cancelar
+            </Button>
+            <Button
+              onClick={handleConfirmReject}
+              disabled={!rejectJustificativa.trim() || aprovarMutation.isPending}
+              className={rejectAction === 'rejeitado' ? 'bg-red-600 hover:bg-red-700' : 'bg-amber-600 hover:bg-amber-700'}
+            >
+              {aprovarMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+              {rejectAction === 'rejeitado' ? 'Rejeitar' : 'Devolver'}
+            </Button>
+          </DialogFooter>
+
+          {aprovarMutation.error && (
+            <p className="text-sm text-red-600">{aprovarMutation.error.message}</p>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
