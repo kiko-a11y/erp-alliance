@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { Plus, Pencil, Check, X, Settings2, Loader2 } from 'lucide-react'
+import { Plus, Pencil, Check, X, Settings2, Loader2, KeyRound, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { useConfigUsers, useUpdateUser, type ConfigUser } from '../useConfiguracoes'
+import { useConfigUsers, useUpdateUser, useResetPassword, useDeleteUser, type ConfigUser } from '../useConfiguracoes'
 import CreateUserDialog from './CreateUserDialog'
 import UserBUDialog from './UserBUDialog'
 import type { UserRole } from '@/types'
@@ -26,6 +26,8 @@ const ROLE_COLORS: Record<string, string> = {
 export default function UsersSection() {
   const { data: users, isLoading } = useConfigUsers()
   const updateMut = useUpdateUser()
+  const resetPwdMut = useResetPassword()
+  const deleteMut = useDeleteUser()
 
   const [createOpen, setCreateOpen] = useState(false)
   const [buDialogUser, setBuDialogUser] = useState<ConfigUser | null>(null)
@@ -176,6 +178,37 @@ export default function UsersSection() {
                         onClick={() => setBuDialogUser(u)}
                       >
                         <Settings2 className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 text-slate-400 hover:text-amber-600"
+                        title="Resetar senha"
+                        onClick={() => {
+                          if (window.confirm(`Enviar email de redefinição de senha para ${u.email}?`)) {
+                            resetPwdMut.mutate(u.email, {
+                              onSuccess: () => alert(`Email de redefinição enviado para ${u.email}`),
+                              onError: (err) => alert(`Erro: ${err.message}`),
+                            })
+                          }
+                        }}
+                        disabled={resetPwdMut.isPending}
+                      >
+                        <KeyRound className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 text-slate-400 hover:text-red-600"
+                        title="Excluir usuario"
+                        onClick={() => {
+                          if (window.confirm(`Tem certeza que deseja excluir "${u.nome}"? Esta ação não pode ser desfeita.`)) {
+                            deleteMut.mutate(u.id)
+                          }
+                        }}
+                        disabled={deleteMut.isPending}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
                       </Button>
                     </div>
                   </td>

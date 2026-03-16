@@ -238,6 +238,31 @@ export function useRemoveBU() {
   })
 }
 
+export function useResetPassword() {
+  return useMutation({
+    mutationFn: async (email: string) => {
+      const { error } = await db.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/`,
+      })
+      if (error) throw new Error(error.message)
+    },
+  })
+}
+
+export function useDeleteUser() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (userId: string) => {
+      // Remover associações de BU primeiro
+      await db.from('user_business_units').delete().eq('user_id', userId)
+      // Remover da tabela users
+      const { error } = await db.from('users').delete().eq('id', userId)
+      if (error) throw new Error(error.message)
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['config-users'] }),
+  })
+}
+
 // ═══════════════════════════════════════════════════════════
 //  PLANO DE CONTAS ADMIN
 // ═══════════════════════════════════════════════════════════
