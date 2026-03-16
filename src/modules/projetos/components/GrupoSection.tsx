@@ -142,7 +142,8 @@ export default function GrupoSection({
             variant="ghost"
             size="sm"
             className="h-6 text-xs text-slate-500 hover:text-slate-700 px-1"
-            onClick={(e) => {
+            onMouseDown={(e) => {
+              e.preventDefault()
               e.stopPropagation()
               onAddItem(grupoId)
             }}
