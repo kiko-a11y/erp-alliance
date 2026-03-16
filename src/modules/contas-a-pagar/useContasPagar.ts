@@ -38,6 +38,8 @@ export interface ContaPagarInsert {
   is_iss_municipio?: boolean
   conta_pagar_principal_id?: string
   item_orcamento_id?: string
+  parcela_numero?: number
+  parcela_total?: number
   created_by: string
 }
 

@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react'
-import { Loader2, Upload, FileText, X, Receipt } from 'lucide-react'
+import { Loader2, Upload, FileText, X, Receipt, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -34,6 +34,11 @@ interface ProgramarPagamentoDialogProps {
   onOpenChange: (open: boolean) => void
 }
 
+interface Parcela {
+  data: string
+  valor: string
+}
+
 const FORMAS_PAGAMENTO = [
   { value: 'pix', label: 'PIX' },
   { value: 'ted', label: 'TED' },
@@ -57,12 +62,11 @@ export default function ProgramarPagamentoDialog({
   const { data: nfsPendentes } = useNFsPendentesByFornecedor(item?.fornecedor_id || undefined)
 
   const [form, setForm] = useState({
-    data_pagamento_desejada: '',
     forma_pagamento: 'pix',
-    valor_parcial: '',
     numero_nf: '',
     nf_recebida_id: '' as string,
   })
+  const [parcelas, setParcelas] = useState<Parcela[]>([{ data: '', valor: '' }])
   const [nfFile, setNfFile] = useState<File | null>(null)
 
   if (!item) return null
@@ -80,8 +84,34 @@ export default function ProgramarPagamentoDialog({
     item.saving_valor
   )
 
-  // Valor a pagar: parcial se preenchido, senao valor programado (já com saving descontado)
-  const valorPagar = form.valor_parcial ? parseBRL(form.valor_parcial) : valorProgramado
+  // Soma das parcelas
+  const totalParcelas = parcelas.reduce((sum, p) => sum + (p.valor ? parseBRL(p.valor) : 0), 0)
+  const temValorPreenchido = parcelas.some(p => p.valor.trim() !== '')
+  // Valor total a pagar: soma das parcelas se alguma preenchida, senao valor programado
+  const valorPagarTotal = temValorPreenchido ? totalParcelas : valorProgramado
+
+  function addParcela() {
+    setParcelas(prev => [...prev, { data: '', valor: '' }])
+  }
+
+  function removeParcela(index: number) {
+    setParcelas(prev => prev.filter((_, i) => i !== index))
+  }
+
+  function updateParcela(index: number, field: keyof Parcela, value: string) {
+    setParcelas(prev => prev.map((p, i) => i === index ? { ...p, [field]: value } : p))
+  }
+
+  function distribuirIgual() {
+    const n = parcelas.length
+    if (n <= 0) return
+    const valorParcela = Math.floor(valorProgramado / n)
+    const resto = valorProgramado - (valorParcela * n)
+    setParcelas(prev => prev.map((p, i) => ({
+      ...p,
+      valor: formatBRL(valorParcela + (i === 0 ? resto : 0)),
+    })))
+  }
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -96,46 +126,67 @@ export default function ProgramarPagamentoDialog({
   async function handleSubmit() {
     if (!item || !user) return
 
-    const result = await createContaPagar.mutateAsync({
+    const totalParcelas = parcelas.length
+    const basePayload = {
       fornecedor_id: item.fornecedor_id!,
       bu_id: buId,
       projeto_id: projetoId,
       projeto_subgrupo_id: item.subgrupo_id,
       descricao: item.descricao || `Orcamento - ${item.projeto_subgrupos?.nome || 'Item'}`,
-      valor: valorPagar,
       quantidade: Number(item.qtd_realizado),
       valor_unitario: Math.round(
         item.valor_unitario_realizado * Number(item.dias_realizado)
       ),
       numero_nf: form.numero_nf || undefined,
       nf_recebida_id: form.nf_recebida_id || undefined,
-      data_pagamento_desejada: form.data_pagamento_desejada,
       forma_pagamento: form.forma_pagamento,
       item_orcamento_id: item.id,
       created_by: user.id,
-    })
+    }
 
-    // Upload da nota fiscal se houver
-    if (nfFile && result?.id) {
-      try {
-        await uploadNFMutation.mutateAsync({ contaId: result.id, file: nfFile })
-      } catch {
-        // conta criada com sucesso, erro no upload nao bloqueia
+    let principalId: string | undefined
+
+    for (let i = 0; i < parcelas.length; i++) {
+      const p = parcelas[i]
+      const valorParcela = p.valor ? parseBRL(p.valor) : (totalParcelas === 1 ? valorProgramado : 0)
+
+      const result = await createContaPagar.mutateAsync({
+        ...basePayload,
+        valor: valorParcela,
+        data_pagamento_desejada: p.data,
+        parcela_numero: totalParcelas > 1 ? i + 1 : undefined,
+        parcela_total: totalParcelas > 1 ? totalParcelas : undefined,
+        conta_pagar_principal_id: i > 0 ? principalId : undefined,
+      })
+
+      // A primeira parcela vira a principal
+      if (i === 0 && result?.id) {
+        principalId = result.id
+
+        // Upload da nota fiscal apenas na primeira parcela
+        if (nfFile) {
+          try {
+            await uploadNFMutation.mutateAsync({ contaId: result.id, file: nfFile })
+          } catch {
+            // conta criada com sucesso, erro no upload nao bloqueia
+          }
+        }
       }
     }
 
     onOpenChange(false)
-    setForm({ data_pagamento_desejada: '', forma_pagamento: 'pix', valor_parcial: '', numero_nf: '', nf_recebida_id: '' })
+    setForm({ forma_pagamento: 'pix', numero_nf: '', nf_recebida_id: '' })
+    setParcelas([{ data: '', valor: '' }])
     setNfFile(null)
   }
 
   const saving = createContaPagar.isPending || uploadNFMutation.isPending
-  const canSubmit =
-    !!form.data_pagamento_desejada && !!form.forma_pagamento && valorPagar > 0
+  const todasDatasPreenchidas = parcelas.every(p => !!p.data)
+  const canSubmit = todasDatasPreenchidas && !!form.forma_pagamento && valorPagarTotal > 0
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Programar Pagamento</DialogTitle>
           <DialogDescription>
@@ -237,39 +288,103 @@ export default function ProgramarPagamentoDialog({
             </div>
           )}
 
-          {/* Valor do pagamento (parcial) */}
-          <div className="space-y-1.5">
-            <Label htmlFor="valor_parcial">Valor do Pagamento</Label>
-            <Input
-              id="valor_parcial"
-              type="text"
-              placeholder={formatBRL(valorProgramado) + (savingAmount > 0 ? ' (com saving)' : ' (total)')}
-              value={form.valor_parcial}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, valor_parcial: e.target.value }))
-              }
-            />
-            <p className="text-[11px] text-slate-400">
-              Deixe vazio para pagar o total. Preencha para pagamento parcial.
-            </p>
-            {form.valor_parcial && valorPagar > 0 && valorPagar !== totalRealizado && (
-              <p className="text-xs text-amber-600 font-medium">
-                Pagamento parcial: {formatBRL(valorPagar)} de {formatBRL(totalRealizado)}
+          {/* Parcelas */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <Label className="text-sm font-medium">
+                {parcelas.length > 1 ? `Parcelas (${parcelas.length}x)` : 'Data e Valor do Pagamento'}
+              </Label>
+              <div className="flex items-center gap-1.5">
+                {parcelas.length > 1 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 text-xs text-blue-600 hover:text-blue-700"
+                    onClick={distribuirIgual}
+                  >
+                    Dividir igual
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-7 text-xs gap-1"
+                  onClick={addParcela}
+                >
+                  <Plus className="h-3 w-3" />
+                  Parcela
+                </Button>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              {parcelas.map((p, i) => (
+                <div key={i} className="flex items-center gap-2">
+                  {parcelas.length > 1 && (
+                    <span className="text-xs text-slate-400 font-medium w-5 shrink-0 text-center">
+                      {i + 1}.
+                    </span>
+                  )}
+                  <Input
+                    type="date"
+                    value={p.data}
+                    onChange={(e) => updateParcela(i, 'data', e.target.value)}
+                    className="flex-1"
+                    placeholder="Data *"
+                  />
+                  <Input
+                    type="text"
+                    value={p.valor}
+                    onChange={(e) => updateParcela(i, 'valor', e.target.value)}
+                    placeholder={parcelas.length === 1
+                      ? formatBRL(valorProgramado) + (savingAmount > 0 ? ' (com saving)' : ' (total)')
+                      : 'Valor'
+                    }
+                    className="flex-1"
+                  />
+                  {parcelas.length > 1 && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 text-slate-400 hover:text-red-500 shrink-0"
+                      onClick={() => removeParcela(i)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {parcelas.length === 1 && (
+              <p className="text-[11px] text-slate-400">
+                Deixe o valor vazio para pagar o total. Clique em "+ Parcela" para parcelar.
               </p>
             )}
-          </div>
 
-          {/* Data pagamento */}
-          <div className="space-y-1.5">
-            <Label htmlFor="data_pagamento">Data de Pagamento Desejada *</Label>
-            <Input
-              id="data_pagamento"
-              type="date"
-              value={form.data_pagamento_desejada}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, data_pagamento_desejada: e.target.value }))
-              }
-            />
+            {/* Resumo das parcelas */}
+            {parcelas.length > 1 && temValorPreenchido && (
+              <div className="rounded-md bg-slate-50 px-3 py-2 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Soma das parcelas</span>
+                  <span className={`font-mono font-bold ${
+                    Math.abs(totalParcelas - valorProgramado) <= 1
+                      ? 'text-emerald-700'
+                      : 'text-amber-600'
+                  }`}>
+                    {formatBRL(totalParcelas)}
+                  </span>
+                </div>
+                {Math.abs(totalParcelas - valorProgramado) > 1 && (
+                  <p className="text-[11px] text-amber-500 mt-1">
+                    Diferenca de {formatBRL(Math.abs(totalParcelas - valorProgramado))} em relacao ao valor a programar ({formatBRL(valorProgramado)})
+                  </p>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Forma pagamento */}
@@ -361,7 +476,10 @@ export default function ProgramarPagamentoDialog({
             {saving && (
               <Loader2 className="h-4 w-4 animate-spin mr-2" />
             )}
-            Programar Pagamento
+            {parcelas.length > 1
+              ? `Programar ${parcelas.length} Parcelas`
+              : 'Programar Pagamento'
+            }
           </Button>
         </DialogFooter>
       </DialogContent>
