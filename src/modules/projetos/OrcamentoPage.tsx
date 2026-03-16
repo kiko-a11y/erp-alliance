@@ -1,7 +1,7 @@
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Loader2, FileSpreadsheet, Download, Upload, RotateCcw, X, Trash2, RefreshCw, Share2, Copy, Check, Link2 } from 'lucide-react'
+import { ArrowLeft, Loader2, FileSpreadsheet, Download, Upload, RotateCcw, X, Trash2, RefreshCw, Share2, Copy, Check, Link2, ClipboardPaste } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
@@ -13,6 +13,7 @@ import {
   DialogFooter,
   DialogDescription,
 } from '@/components/ui/dialog'
+import { supabase } from '@/lib/supabase'
 import { formatBRL, formatBRLCompact, formatDate } from '@/lib/formatters'
 import { useAuth } from '@/contexts/AuthContext'
 import type { ProjetoItemOrcamento, ProjetoData, StatusProjeto } from '@/types'
@@ -46,6 +47,7 @@ import {
 import { calcNsco, isNscoBu } from './nscoCalc'
 import GrupoSection from './components/GrupoSection'
 import ProgramarPagamentoDialog from './components/ProgramarPagamentoDialog'
+import HistoricoOrcamento from './components/HistoricoOrcamento'
 import { useProjetosLeiSelect } from '@/modules/lei-incentivo/useLeiIncentivo'
 
 // ---------- Status config ----------
@@ -354,6 +356,12 @@ export default function OrcamentoPage() {
   const [shareLoading, setShareLoading] = useState(false)
   const [copied, setCopied] = useState(false)
 
+  // Paste do Google Sheets
+  const [pasteDialogOpen, setPasteDialogOpen] = useState(false)
+  const [pasteItems, setPasteItems] = useState<string[]>([])
+  const [pasteGrupoId, setPasteGrupoId] = useState<string>('')
+  const [pastingItems, setPastingItems] = useState(false)
+
   // Selecao multipla
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [bulkStatusOpen, setBulkStatusOpen] = useState(false)
@@ -376,6 +384,77 @@ export default function OrcamentoPage() {
     setColumnOrder(newOrder)
     setColWidths(loadColWidths(tipoBu))
   }, [tipoBu, activeColumns])
+
+  // Paste handler: intercepta Ctrl+V / Cmd+V para colar itens do Google Sheets
+  useEffect(() => {
+    function handlePaste(e: ClipboardEvent) {
+      // Ignorar se estiver editando um input/textarea
+      const tag = (e.target as HTMLElement)?.tagName?.toLowerCase()
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return
+
+      const text = e.clipboardData?.getData('text/plain')
+      if (!text) return
+
+      // Separar por linhas e filtrar vazias
+      const lines = text.split('\n').map((l) => l.trim()).filter(Boolean)
+      if (lines.length < 2) return // Precisa de pelo menos 2 linhas para ser "multiplas"
+
+      // Extrair apenas o primeiro campo de cada linha (coluna de descricao)
+      const items = lines.map((line) => {
+        const cols = line.split('\t')
+        return cols[0].trim()
+      }).filter(Boolean)
+
+      if (items.length < 2) return
+
+      e.preventDefault()
+      setPasteItems(items)
+      setPasteGrupoId(grupos?.[0]?.id ?? '')
+      setPasteDialogOpen(true)
+    }
+
+    document.addEventListener('paste', handlePaste)
+    return () => document.removeEventListener('paste', handlePaste)
+  }, [grupos])
+
+  async function executePaste() {
+    if (!id || !user || !pasteGrupoId || pasteItems.length === 0) return
+    setPastingItems(true)
+    try {
+      const grupo = grupos?.find((g: any) => g.id === pasteGrupoId)
+      const firstSubgrupo = grupo?.subgrupos?.[0]
+      if (!firstSubgrupo) {
+        alert('Grupo selecionado nao possui subgrupos.')
+        return
+      }
+
+      const inserts = pasteItems.map((descricao, idx) => ({
+        projeto_id: id,
+        grupo_id: pasteGrupoId,
+        subgrupo_id: firstSubgrupo.id,
+        descricao,
+        ordem: idx,
+        created_by: user.id,
+      }))
+
+      const { error } = await (supabase as any)
+        .from('projeto_itens_orcamento')
+        .insert(inserts)
+
+      if (error) throw new Error(error.message)
+
+      queryClient.invalidateQueries({ queryKey: ['projeto-itens-orcamento', id] })
+      queryClient.invalidateQueries({ queryKey: ['projeto-grupos', id] })
+
+      setPasteDialogOpen(false)
+      setPasteItems([])
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Erro desconhecido'
+      alert(`Erro ao colar itens: ${msg}`)
+    } finally {
+      setPastingItems(false)
+    }
+  }
 
   // Drag state
   const [dragCol, setDragCol] = useState<string | null>(null)
@@ -1173,6 +1252,7 @@ export default function OrcamentoPage() {
             <Share2 className="h-4 w-4 mr-1" />
             Compartilhar
           </Button>
+          <HistoricoOrcamento projetoId={projeto.id} />
 
           <div className="h-8 border-l border-slate-200" />
 
@@ -1550,6 +1630,70 @@ export default function OrcamentoPage() {
             )}
             <Button variant="ghost" onClick={() => setShareDialogOpen(false)}>
               Fechar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog: Colar itens do Google Sheets */}
+      <Dialog open={pasteDialogOpen} onOpenChange={(open) => {
+        if (!open) { setPasteDialogOpen(false); setPasteItems([]) }
+      }}>
+        <DialogContent className="sm:max-w-lg max-h-[80vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ClipboardPaste className="h-5 w-5 text-emerald-600" />
+              Colar Itens
+            </DialogTitle>
+            <DialogDescription>
+              {pasteItems.length} {pasteItems.length === 1 ? 'item detectado' : 'itens detectados'} na area de transferencia.
+              Selecione o grupo onde deseja adicionar.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3">
+            <div>
+              <label className="text-sm font-medium text-slate-700 mb-1 block">Grupo</label>
+              <select
+                value={pasteGrupoId}
+                onChange={(e) => setPasteGrupoId(e.target.value)}
+                className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+              >
+                {(grupos ?? []).map((g: any) => (
+                  <option key={g.id} value={g.id}>
+                    {g.numero} - {g.nome}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="text-sm font-medium text-slate-700 mb-1 block">Itens a adicionar</label>
+              <div className="border border-slate-200 rounded-md max-h-[300px] overflow-y-auto">
+                {pasteItems.map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="flex items-center gap-2 px-3 py-1.5 text-sm border-b border-slate-100 last:border-b-0"
+                  >
+                    <span className="text-xs text-slate-400 tabular-nums w-5 shrink-0">{idx + 1}</span>
+                    <span className="text-slate-700 truncate">{item}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => { setPasteDialogOpen(false); setPasteItems([]) }}>
+              Cancelar
+            </Button>
+            <Button onClick={executePaste} disabled={pastingItems || !pasteGrupoId}>
+              {pastingItems ? (
+                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              ) : (
+                <ClipboardPaste className="h-4 w-4 mr-2" />
+              )}
+              Adicionar {pasteItems.length} itens
             </Button>
           </DialogFooter>
         </DialogContent>

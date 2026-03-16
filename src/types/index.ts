@@ -453,6 +453,8 @@ export interface ContaBancaria extends BaseEntity {
   pix?: string
   tipo_pix?: 'cpf' | 'cnpj' | 'email' | 'telefone' | 'aleatoria'
   empresa_id?: string
+  saldo_inicial?: number
+  data_saldo_inicial?: string
   ativa: boolean
   // joins
   empresas?: { razao_social: string; cnpj: string } | null

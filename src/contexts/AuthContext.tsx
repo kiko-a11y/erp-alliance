@@ -4,6 +4,7 @@ import {
   useEffect,
   useState,
   useCallback,
+  useRef,
   type ReactNode,
 } from 'react'
 import { supabase } from '@/lib/supabase'
@@ -35,6 +36,9 @@ export interface AuthContextType {
   loading: boolean
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>
   signOut: () => Promise<void>
+  /** Bloqueia o listener de auth durante criação de usuários pelo admin */
+  pauseAuthListener: () => void
+  resumeAuthListener: () => void
 }
 
 // ---------- Context ----------
@@ -50,24 +54,30 @@ interface AuthProviderProps {
 export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [loading, setLoading] = useState(true)
+  const authListenerPaused = useRef(false)
 
   /**
    * Busca perfil do usuário na tabela public.users e suas BUs associadas.
-   * Nota: usa type assertions pois o tipo Database é placeholder até geração via Supabase CLI.
+   * Usa maybeSingle() para evitar erro 406/PGRST116 quando o perfil não existe.
    */
   const fetchUserProfile = useCallback(
     async (session: Session): Promise<AuthUser | null> => {
       const userId = session.user.id
 
-      // Buscar perfil
+      // Buscar perfil — maybeSingle retorna null sem erro quando não encontra
       const { data: profile, error: profileError } = await supabase
         .from('users' as string)
         .select('id, email, nome, role, ativo, avatar_url')
         .eq('id', userId)
-        .single() as { data: { id: string; email: string; nome: string; role: string; ativo: boolean; avatar_url?: string | null } | null; error: { message: string } | null }
+        .maybeSingle() as { data: { id: string; email: string; nome: string; role: string; ativo: boolean; avatar_url?: string | null } | null; error: { message: string } | null }
 
-      if (profileError || !profile) {
+      if (profileError) {
         console.error('Erro ao buscar perfil do usuário:', JSON.stringify(profileError))
+        return null
+      }
+
+      if (!profile) {
+        console.warn('Auth: perfil nao encontrado na tabela users para userId:', userId)
         return null
       }
 
@@ -144,7 +154,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
         if (sessionError) {
           console.warn('Auth: erro ao recuperar sessao, limpando dados corrompidos:', sessionError.message)
-          // Limpa sessao corrompida automaticamente (evita ter que fazer localStorage.clear() manual)
           await supabase.auth.signOut({ scope: 'local' })
           if (mounted) setUser(null)
           return
@@ -165,7 +174,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
         }
       } catch (err) {
         console.error('Erro ao inicializar sessão:', err)
-        // Em caso de erro inesperado, limpa sessao para nao travar
         try {
           await supabase.auth.signOut({ scope: 'local' })
         } catch { /* ignora */ }
@@ -182,6 +190,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (!mounted) return
+      // Ignorar eventos de auth durante criação de usuários pelo admin
+      if (authListenerPaused.current) return
 
       if (event === 'SIGNED_IN' && session) {
         const profile = await fetchUserProfile(session)
@@ -203,6 +213,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   /**
    * Login com email e senha.
+   * Busca o perfil diretamente após login para garantir que o user state é atualizado,
+   * sem depender apenas do onAuthStateChange (que pode ter race conditions).
    */
   const signIn = useCallback(
     async (
@@ -210,13 +222,26 @@ export function AuthProvider({ children }: AuthProviderProps) {
       password: string
     ): Promise<{ error: Error | null }> => {
       try {
-        const { error } = await supabase.auth.signInWithPassword({
+        const { data, error } = await supabase.auth.signInWithPassword({
           email,
           password,
         })
 
         if (error) {
           return { error: new Error(error.message) }
+        }
+
+        // Buscar perfil diretamente após login bem-sucedido
+        // (não depender apenas do onAuthStateChange que é async e pode falhar)
+        if (data.session) {
+          const profile = await fetchUserProfile(data.session)
+          if (profile) {
+            setUser(profile)
+          } else {
+            // Login OK mas perfil não existe na tabela users
+            await supabase.auth.signOut({ scope: 'local' })
+            return { error: new Error('Perfil de usuário não encontrado. Contate o administrador.') }
+          }
         }
 
         return { error: null }
@@ -229,7 +254,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         }
       }
     },
-    []
+    [fetchUserProfile]
   )
 
   /**
@@ -240,8 +265,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
     setUser(null)
   }, [])
 
+  const pauseAuthListener = useCallback(() => {
+    authListenerPaused.current = true
+  }, [])
+
+  const resumeAuthListener = useCallback(() => {
+    authListenerPaused.current = false
+  }, [])
+
   return (
-    <AuthContext.Provider value={{ user, loading, signIn, signOut }}>
+    <AuthContext.Provider value={{ user, loading, signIn, signOut, pauseAuthListener, resumeAuthListener }}>
       {children}
     </AuthContext.Provider>
   )

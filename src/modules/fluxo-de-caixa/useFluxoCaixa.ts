@@ -426,10 +426,10 @@ export interface SaldoConta {
 }
 
 async function fetchSaldoPorConta(): Promise<SaldoConta[]> {
-  // Buscar contas ativas
+  // Buscar contas ativas (incluindo saldo_inicial)
   const { data: contas, error: errContas } = await supabase
     .from('contas_bancarias')
-    .select('id, nome, banco_nome')
+    .select('id, nome, banco_nome, saldo_inicial')
     .eq('ativa', true)
     .order('nome')
 
@@ -461,9 +461,11 @@ async function fetchSaldoPorConta(): Promise<SaldoConta[]> {
 
   if (errTransf) throw errTransf
 
-  // Calcular saldo por conta
+  // Calcular saldo por conta (partindo do saldo_inicial)
   const saldoMap = new Map<string, number>()
-  for (const c of contas) saldoMap.set(c.id, 0)
+  for (const c of contas as Array<{ id: string; nome: string; banco_nome: string; saldo_inicial?: number }>) {
+    saldoMap.set(c.id, c.saldo_inicial ?? 0)
+  }
 
   // Saídas: diminuem saldo
   for (const s of (saidas || [])) {

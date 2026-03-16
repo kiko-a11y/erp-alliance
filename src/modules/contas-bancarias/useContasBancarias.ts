@@ -14,6 +14,8 @@ export interface ContaBancariaInsert {
   tipo_conta?: 'corrente' | 'poupanca'
   pix?: string
   tipo_pix?: 'cpf' | 'cnpj' | 'email' | 'telefone' | 'aleatoria'
+  saldo_inicial?: number
+  data_saldo_inicial?: string
   ativa?: boolean
 }
 

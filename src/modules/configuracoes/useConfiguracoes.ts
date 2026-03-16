@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { useAuth } from '@/contexts/AuthContext'
 import type { BusinessUnit, User, PlanoContasAdmin, TipoBU, UserRole } from '@/types'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -119,79 +120,88 @@ export interface CreateUserInput {
 
 export function useCreateUser() {
   const qc = useQueryClient()
+  const { pauseAuthListener, resumeAuthListener } = useAuth()
   return useMutation({
     mutationFn: async (input: CreateUserInput) => {
       // Salvar sessao do admin antes de criar o novo usuario
       const { data: sessionData } = await supabase.auth.getSession()
       const adminSession = sessionData.session
 
+      // Pausar listener de auth para evitar que o signUp troque o usuario logado
+      pauseAuthListener()
+
       let userId: string
 
-      // 1. Create auth user via signUp (isso troca a sessao para o novo usuario)
-      const { data: authData, error: authError } = await supabase.auth.signUp({
-        email: input.email,
-        password: input.password,
-      })
+      try {
+        // 1. Create auth user via signUp (isso troca a sessao para o novo usuario)
+        const { data: authData, error: authError } = await supabase.auth.signUp({
+          email: input.email,
+          password: input.password,
+        })
 
-      if (authError) {
-        if (authError.message.includes('already registered')) {
-          const { data: existing } = await db
-            .from('users')
-            .select('id')
-            .eq('email', input.email)
-            .maybeSingle()
-          if (existing) {
-            throw new Error('Usuario ja cadastrado no sistema.')
+        if (authError) {
+          if (authError.message.includes('already registered')) {
+            const { data: existing } = await db
+              .from('users')
+              .select('id')
+              .eq('email', input.email)
+              .maybeSingle()
+            if (existing) {
+              throw new Error('Usuario ja cadastrado no sistema.')
+            }
+            // Auth existe mas users nao — buscar ID via signIn temporario
+            const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
+              email: input.email,
+              password: input.password,
+            })
+            if (signInError) {
+              // Restaurar sessao do admin antes de dar erro
+              if (adminSession) await supabase.auth.setSession(adminSession)
+              throw new Error('Usuario existe no auth mas nao foi possivel recuperar. Verifique a senha ou delete no Supabase Dashboard.')
+            }
+            userId = signInData.user.id
+          } else {
+            throw new Error(authError.message)
           }
-          // Auth existe mas users nao — buscar ID via signIn temporario
-          const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
-            email: input.email,
-            password: input.password,
-          })
-          if (signInError) {
-            // Restaurar sessao do admin antes de dar erro
-            if (adminSession) await supabase.auth.setSession(adminSession)
-            throw new Error('Usuario existe no auth mas nao foi possivel recuperar. Verifique a senha ou delete no Supabase Dashboard.')
-          }
-          userId = signInData.user.id
         } else {
-          throw new Error(authError.message)
+          if (!authData.user) throw new Error('Falha ao criar usuario no auth')
+          userId = authData.user.id
         }
-      } else {
-        if (!authData.user) throw new Error('Falha ao criar usuario no auth')
-        userId = authData.user.id
+
+        // 2. Restaurar sessao do admin ANTES de fazer insert (para ter permissao)
+        if (adminSession) {
+          await supabase.auth.setSession(adminSession)
+        }
+
+        // 3. Insert into users table (upsert para evitar duplicatas)
+        const { error: userError } = await db.from('users').upsert({
+          id: userId,
+          email: input.email,
+          nome: input.nome,
+          role: input.role,
+          ativo: true,
+        }, { onConflict: 'id' })
+        if (userError) throw new Error(userError.message)
+
+        // 4. Assign BUs (apenas para roles internos)
+        if (input.buIds.length > 0 && input.role !== 'convidado') {
+          const rows = input.buIds.map((buId) => ({ user_id: userId, bu_id: buId }))
+          const { error: buError } = await db.from('user_business_units').upsert(rows, { onConflict: 'user_id,bu_id', ignoreDuplicates: true })
+          if (buError) throw new Error(buError.message)
+        }
+
+        // 5. Assign projetos (apenas para convidado)
+        if (input.role === 'convidado' && input.projetoIds && input.projetoIds.length > 0) {
+          const rows = input.projetoIds.map((pid) => ({ user_id: userId, projeto_id: pid }))
+          const { error: pcError } = await db.from('projeto_convidados').insert(rows)
+          if (pcError) throw new Error(pcError.message)
+        }
+
+        return userId
+      } finally {
+        // Sempre retomar o listener, mesmo em caso de erro
+        resumeAuthListener()
       }
-
-      // 2. Restaurar sessao do admin ANTES de fazer insert (para ter permissao)
-      if (adminSession) {
-        await supabase.auth.setSession(adminSession)
-      }
-
-      // 3. Insert into users table (upsert para evitar duplicatas)
-      const { error: userError } = await db.from('users').upsert({
-        id: userId,
-        email: input.email,
-        nome: input.nome,
-        role: input.role,
-        ativo: true,
-      }, { onConflict: 'id' })
-      if (userError) throw new Error(userError.message)
-
-      // 4. Assign BUs (apenas para roles internos)
-      if (input.buIds.length > 0 && input.role !== 'convidado') {
-        const rows = input.buIds.map((buId) => ({ user_id: userId, bu_id: buId }))
-        const { error: buError } = await db.from('user_business_units').upsert(rows, { onConflict: 'user_id,bu_id', ignoreDuplicates: true })
-        if (buError) throw new Error(buError.message)
-      }
-
-      // 5. Assign projetos (apenas para convidado)
-      if (input.role === 'convidado' && input.projetoIds && input.projetoIds.length > 0) {
-        const rows = input.projetoIds.map((pid) => ({ user_id: userId, projeto_id: pid }))
-        const { error: pcError } = await db.from('projeto_convidados').insert(rows)
-        if (pcError) throw new Error(pcError.message)
-      }
-
-      return userId
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['config-users'] }),
   })

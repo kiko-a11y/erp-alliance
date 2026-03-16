@@ -37,6 +37,8 @@ interface FormData {
   tipo_conta: string
   pix: string
   tipo_pix: string
+  saldo_inicial: string
+  data_saldo_inicial: string
   ativa: boolean
 }
 
@@ -51,6 +53,8 @@ const INITIAL_FORM: FormData = {
   tipo_conta: 'corrente',
   pix: '',
   tipo_pix: '',
+  saldo_inicial: '',
+  data_saldo_inicial: '',
   ativa: true,
 }
 
@@ -83,6 +87,10 @@ export default function ContaBancariaForm() {
         tipo_conta: contaExistente.tipo_conta || 'corrente',
         pix: contaExistente.pix || '',
         tipo_pix: contaExistente.tipo_pix || '',
+        saldo_inicial: contaExistente.saldo_inicial
+          ? (contaExistente.saldo_inicial / 100).toFixed(2).replace('.', ',')
+          : '',
+        data_saldo_inicial: contaExistente.data_saldo_inicial || '',
         ativa: contaExistente.ativa ?? true,
       })
     }
@@ -125,6 +133,14 @@ export default function ContaBancariaForm() {
     setSaving(true)
 
     try {
+      // Converter saldo_inicial de BRL string para centavos
+      let saldoInicialCentavos: number | undefined
+      if (form.saldo_inicial.trim()) {
+        const cleaned = form.saldo_inicial.replace(/[^\d,.-]/g, '').replace(',', '.')
+        const parsed = parseFloat(cleaned)
+        if (!isNaN(parsed)) saldoInicialCentavos = Math.round(parsed * 100)
+      }
+
       const input: ContaBancariaInsert = {
         empresa_id: form.empresa_id || undefined,
         nome: form.nome.trim(),
@@ -137,6 +153,8 @@ export default function ContaBancariaForm() {
         tipo_pix: form.pix.trim() && form.tipo_pix
           ? (form.tipo_pix as ContaBancariaInsert['tipo_pix'])
           : undefined,
+        saldo_inicial: saldoInicialCentavos ?? 0,
+        data_saldo_inicial: form.data_saldo_inicial || undefined,
         ativa: form.ativa,
       }
 
@@ -292,6 +310,36 @@ export default function ContaBancariaForm() {
                   <SelectItem value="poupanca">Conta Poupanca</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+          </div>
+
+          <Separator />
+
+          {/* Saldo Inicial */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label>Saldo Inicial (R$)</Label>
+              <Input
+                value={form.saldo_inicial}
+                onChange={(e) => updateField('saldo_inicial', e.target.value)}
+                placeholder="Ex: 15.000,00"
+                className="font-mono"
+              />
+              <p className="text-xs text-slate-400">
+                Saldo que a conta ja tinha antes de usar o sistema.
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>Data de Referencia</Label>
+              <Input
+                type="date"
+                value={form.data_saldo_inicial}
+                onChange={(e) => updateField('data_saldo_inicial', e.target.value)}
+              />
+              <p className="text-xs text-slate-400">
+                Data em que o saldo era esse valor.
+              </p>
             </div>
           </div>
 
