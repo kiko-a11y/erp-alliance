@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/dialog'
 import { formatBRL, parseBRL } from '@/lib/formatters'
 import { calcTotal } from '../useOrcamento'
+import { calcSaving } from '../nscoCalc'
 import type { ProjetoItemOrcamento } from '@/types'
 import { useCreateContaPagar, useUploadNF } from '@/modules/contas-a-pagar/useContasPagar'
 import { useNFsPendentesByFornecedor } from '@/modules/fiscal/useFiscal'
@@ -72,8 +73,15 @@ export default function ProgramarPagamentoDialog({
     item.valor_unitario_realizado
   )
 
-  // Valor a pagar: parcial se preenchido, senao total
-  const valorPagar = form.valor_parcial ? parseBRL(form.valor_parcial) : totalRealizado
+  // Saving: se tem saving, o valor programado é total - saving
+  const { valorProgramado, savingAmount } = calcSaving(
+    totalRealizado,
+    item.tem_saving,
+    item.saving_valor
+  )
+
+  // Valor a pagar: parcial se preenchido, senao valor programado (já com saving descontado)
+  const valorPagar = form.valor_parcial ? parseBRL(form.valor_parcial) : valorProgramado
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -170,6 +178,29 @@ export default function ProgramarPagamentoDialog({
             </div>
           </div>
 
+          {/* Saving info */}
+          {savingAmount > 0 && (
+            <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 space-y-1.5 text-sm">
+              <div className="flex justify-between">
+                <span className="text-emerald-700 font-medium">Saving</span>
+                <span className="font-bold text-emerald-700 font-mono">
+                  - {formatBRL(savingAmount)}
+                </span>
+              </div>
+              <div className="flex justify-between border-t border-emerald-200 pt-1.5">
+                <span className="text-emerald-700 font-medium">Valor a Programar</span>
+                <span className="font-bold text-emerald-800 font-mono">
+                  {formatBRL(valorProgramado)}
+                </span>
+              </div>
+              {item.saving_fornecedor_recebe && (
+                <p className="text-xs text-emerald-600 mt-1">
+                  Fornecedor recebe direto do cliente. Saving fica como credito para a naSala.
+                </p>
+              )}
+            </div>
+          )}
+
           {/* NFs pendentes do fornecedor */}
           {nfsPendentes && nfsPendentes.length > 0 && (
             <div className="space-y-2">
@@ -212,7 +243,7 @@ export default function ProgramarPagamentoDialog({
             <Input
               id="valor_parcial"
               type="text"
-              placeholder={formatBRL(totalRealizado) + ' (total)'}
+              placeholder={formatBRL(valorProgramado) + (savingAmount > 0 ? ' (com saving)' : ' (total)')}
               value={form.valor_parcial}
               onChange={(e) =>
                 setForm((f) => ({ ...f, valor_parcial: e.target.value }))
