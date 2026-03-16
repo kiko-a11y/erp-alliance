@@ -208,3 +208,59 @@ export function useMeuPainelKPIs(userId: string | undefined, mesAno: string) {
     enabled: !!userId,
   })
 }
+
+// ─── Fetch: Meus Projetos (via projeto_membros) ────────
+
+export interface MeuProjetoRow {
+  id: string
+  nome: string
+  status: string
+  data_inicio: string | null
+  data_fim: string | null
+  bu_nome: string
+  roles: string[]
+}
+
+async function fetchMeusProjetos(userId: string): Promise<MeuProjetoRow[]> {
+  const { data, error } = await db
+    .from('projeto_membros')
+    .select(`
+      role,
+      projetos(id, nome, status, data_inicio, data_fim, business_units(nome))
+    `)
+    .eq('user_id', userId)
+
+  if (error) throw new Error(error.message)
+
+  // Agrupar por projeto (usuário pode ter múltiplas roles no mesmo projeto)
+  const map = new Map<string, MeuProjetoRow>()
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  for (const row of (data || []) as any[]) {
+    const p = row.projetos
+    if (!p) continue
+    const existing = map.get(p.id)
+    if (existing) {
+      existing.roles.push(row.role)
+    } else {
+      map.set(p.id, {
+        id: p.id,
+        nome: p.nome || '—',
+        status: p.status || 'planejamento',
+        data_inicio: p.data_inicio,
+        data_fim: p.data_fim,
+        bu_nome: p.business_units?.nome || '—',
+        roles: [row.role],
+      })
+    }
+  }
+
+  return [...map.values()].sort((a, b) => a.nome.localeCompare(b.nome))
+}
+
+export function useMeusProjetos(userId: string | undefined) {
+  return useQuery({
+    queryKey: ['meu-painel-projetos', userId],
+    queryFn: () => fetchMeusProjetos(userId!),
+    enabled: !!userId,
+  })
+}

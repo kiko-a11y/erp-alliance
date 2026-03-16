@@ -10,6 +10,8 @@ import type {
   ReceitaTipoTemplate,
   ReceitaDetalhes,
   TipoSocio,
+  ProjetoMembro,
+  RoleMembro,
 } from '@/types'
 import { instanciarItensOrcamento } from './useOrcamento'
 
@@ -716,5 +718,52 @@ export function useClientesSelect() {
     queryKey: ['clientes-select'],
     queryFn: fetchClientesSelect,
     staleTime: 5 * 60 * 1000,
+  })
+}
+
+// ---------- Membros do Projeto ----------
+
+async function fetchProjetoMembros(projetoId: string): Promise<ProjetoMembro[]> {
+  const { data, error } = await db
+    .from('projeto_membros')
+    .select('id, projeto_id, user_id, role, created_at')
+    .eq('projeto_id', projetoId)
+    .order('role')
+
+  if (error) throw new Error(error.message)
+  return (data ?? []) as ProjetoMembro[]
+}
+
+export function useProjetoMembros(projetoId: string | undefined) {
+  return useQuery({
+    queryKey: ['projeto-membros', projetoId],
+    queryFn: () => fetchProjetoMembros(projetoId!),
+    enabled: !!projetoId,
+  })
+}
+
+export function useAddProjetoMembro() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: { projeto_id: string; user_id: string; role: RoleMembro }) => {
+      const { error } = await db.from('projeto_membros').insert(input)
+      if (error) throw new Error(error.message)
+    },
+    onSuccess: (_data, vars) => {
+      qc.invalidateQueries({ queryKey: ['projeto-membros', vars.projeto_id] })
+    },
+  })
+}
+
+export function useRemoveProjetoMembro() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: { id: string; projeto_id: string }) => {
+      const { error } = await db.from('projeto_membros').delete().eq('id', input.id)
+      if (error) throw new Error(error.message)
+    },
+    onSuccess: (_data, vars) => {
+      qc.invalidateQueries({ queryKey: ['projeto-membros', vars.projeto_id] })
+    },
   })
 }

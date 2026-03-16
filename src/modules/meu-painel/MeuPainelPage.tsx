@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
-import { useMinhasContasPagar, useMeusItensOrcamento, useMeuPainelKPIs } from './useMeuPainel'
+import { useMinhasContasPagar, useMeusItensOrcamento, useMeuPainelKPIs, useMeusProjetos } from './useMeuPainel'
 import MeuPainelKPICards from './components/MeuPainelKPICards'
 import MinhasContasSection from './components/MinhasContasSection'
 import MeusItensSection from './components/MeusItensSection'
+import MeusProjetosSection from './components/MeusProjetosSection'
 import { TopGruposChart, TopFornecedoresChart } from './components/TopCharts'
 import NotificacoesSection from './components/NotificacoesSection'
 import HelpButton from '@/components/HelpButton'
@@ -20,6 +21,7 @@ export default function MeuPainelPage() {
   const contas = useMinhasContasPagar(user?.id, mesAno)
   const itens = useMeusItensOrcamento(user?.id)
   const kpis = useMeuPainelKPIs(user?.id, mesAno)
+  const projetos = useMeusProjetos(user?.id)
 
   return (
     <div className="space-y-6">
@@ -39,6 +41,9 @@ export default function MeuPainelPage() {
 
       {/* KPI Cards */}
       <MeuPainelKPICards data={kpis.data} isLoading={kpis.isLoading} isError={kpis.isError} />
+
+      {/* Meus Projetos */}
+      <MeusProjetosSection data={projetos.data} isLoading={projetos.isLoading} isError={projetos.isError} />
 
       {/* Minhas Programacoes */}
       <MinhasContasSection

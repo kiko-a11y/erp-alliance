@@ -72,6 +72,7 @@ import {
   useDeleteProjeto,
 } from './useProjetos'
 import { useItensOrcamento, calcTotal, useOrcamentoPagos } from './useOrcamento'
+import ProjetoMembrosCard from './components/ProjetoMembrosCard'
 
 // ---------- Status config ----------
 
@@ -871,6 +872,9 @@ export default function ProjetoDetail() {
           totalCustos={totalRealizadoGeral}
         />
       )}
+
+      {/* Equipe do Projeto */}
+      {!isConvidado && <ProjetoMembrosCard projetoId={projeto.id} />}
 
       <Separator />
 
