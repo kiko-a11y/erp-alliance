@@ -29,8 +29,10 @@ export interface NscoCalcResult {
   feeAmount: number
   /** Encargos e Impostos (centavos) */
   impostoAmount: number
-  /** Valor final que o cliente paga (centavos) */
+  /** Valor final que o cliente paga (sempre inclui valor do fornecedor + fee + imposto) */
   valorFinal: number
+  /** Valor que a naSala efetivamente recebe (centavos) */
+  valorNaSala: number
 }
 
 // ============================================================
@@ -89,7 +91,7 @@ export function calcNsco(input: NscoCalcInput): NscoCalcResult {
   const { valorTotal, formaFaturamento, feePercentual, impostoPercentual } = input
 
   if (!valorTotal || !formaFaturamento) {
-    return { valorTotal, feeAmount: 0, impostoAmount: 0, valorFinal: valorTotal || 0 }
+    return { valorTotal, feeAmount: 0, impostoAmount: 0, valorFinal: valorTotal || 0, valorNaSala: 0 }
   }
 
   const feeRate = (feePercentual || 0) / 100
@@ -97,54 +99,65 @@ export function calcNsco(input: NscoCalcInput): NscoCalcResult {
 
   let feeAmount: number
   let impostoAmount: number
-  let valorFinal: number
+  let valorNaSala: number
 
   switch (formaFaturamento) {
     case 'pagamento_direto': {
+      // Imposto só sobre o fee
       feeAmount = Math.round(valorTotal * feeRate)
       impostoAmount = Math.round(feeAmount * impostoRate)
-      valorFinal = feeAmount + impostoAmount
+      // naSala recebe apenas fee + imposto
+      valorNaSala = feeAmount + impostoAmount
       break
     }
 
     case 'pagamento_via_agencia':
     case 'despesa_comprovar': {
+      // Bitributação: imposto sobre (total + fee)
       feeAmount = Math.round(valorTotal * feeRate)
       impostoAmount = Math.round((valorTotal + feeAmount) * impostoRate)
-      valorFinal = valorTotal + feeAmount + impostoAmount
+      // naSala recebe tudo (passa pelo caixa da agência)
+      valorNaSala = valorTotal + feeAmount + impostoAmount
       break
     }
 
     case 'custo_agencia': {
+      // Sem fee, imposto sobre o total
       feeAmount = 0
       impostoAmount = Math.round(valorTotal * impostoRate)
-      valorFinal = valorTotal + impostoAmount
+      // naSala recebe tudo
+      valorNaSala = valorTotal + impostoAmount
       break
     }
 
     default: {
       feeAmount = 0
       impostoAmount = 0
-      valorFinal = valorTotal
+      valorNaSala = valorTotal
     }
   }
 
-  return { valorTotal, feeAmount, impostoAmount, valorFinal }
+  // Valor Final = total que o cliente paga (sempre inclui o custo do fornecedor)
+  const valorFinal = valorTotal + feeAmount + impostoAmount
+
+  return { valorTotal, feeAmount, impostoAmount, valorFinal, valorNaSala }
 }
 
 /**
- * Calcula BV (Bonificação de Veiculação) efetivo de um item.
- * Retorna o valor em centavos.
- * Se bv_valor está preenchido, usa ele. Senão calcula pelo percentual.
+ * Calcula o valor programado (a pagar) de um item com saving.
+ * Valor programado = valorTotal - saving
+ * O saving entra na margem de contribuição.
  */
-export function calcBV(
+export function calcSaving(
   valorTotal: number,
-  bvPercentual?: number | null,
-  bvValor?: number | null,
-): number {
-  if (bvValor != null && bvValor > 0) return bvValor
-  if (bvPercentual != null && bvPercentual > 0) {
-    return Math.round(valorTotal * (bvPercentual / 100))
+  temSaving?: boolean,
+  savingValor?: number | null,
+): { valorProgramado: number; savingAmount: number } {
+  if (!temSaving || !savingValor || savingValor <= 0) {
+    return { valorProgramado: valorTotal, savingAmount: 0 }
   }
-  return 0
+  return {
+    valorProgramado: valorTotal - savingValor,
+    savingAmount: savingValor,
+  }
 }

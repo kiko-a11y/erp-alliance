@@ -73,7 +73,7 @@ const ITENS_SELECT_PUBLICO = `
   fornecedores(razao_social),
   projeto_subgrupos(nome)
 `
-// Nota: NÃO inclui bv_percentual, bv_valor (sigilosos)
+// Nota: NÃO inclui saving (sigiloso)
 
 async function fetchItensPublico(projetoId: string): Promise<ProjetoItemOrcamento[]> {
   const { data, error } = await db

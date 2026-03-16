@@ -26,8 +26,9 @@ export interface ItemOrcamentoInsert {
   projeto_lei?: string
   projeto_lei_id?: string
   forma_faturamento?: FormaFaturamento | null
-  bv_percentual?: number | null
-  bv_valor?: number | null
+  tem_saving?: boolean
+  saving_valor?: number | null
+  saving_fornecedor_recebe?: boolean
   observacao?: string
   ordem?: number
   is_template_row?: boolean

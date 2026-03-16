@@ -925,36 +925,49 @@ export default function OrcamentoPage() {
     (sum, item) => sum + calcTotal(item.qtd_orcado, item.dias_orcado, item.valor_unitario_orcado),
     0
   )
+
+  // Realizado base (sem fee/imposto — colunas separadas mostram isso)
   const totalGeralRealizado = (itens ?? []).reduce(
-    (sum, item) =>
-      sum +
-      calcTotal(item.qtd_realizado, item.dias_realizado, item.valor_unitario_realizado),
+    (sum, item) => sum + calcTotal(item.qtd_realizado, item.dias_realizado, item.valor_unitario_realizado),
     0
   )
+
   const totalGeralPago = (itens ?? []).reduce(
     (sum, item) => sum + (safePagosMap.get(item.id) ?? 0),
     0
   )
   const totalGeralFalta = totalGeralRealizado - totalGeralPago
 
-  // nSco: totais de faturamento
+  // nSco: totais de faturamento (orçado E realizado)
   const nscoTotais = useMemo(() => {
     if (!isNsco || !projeto) return null
-    let fee = 0, imposto = 0, valorFinal = 0
+    let feeOrc = 0, impostoOrc = 0, finalOrc = 0
+    let feeReal = 0, impostoReal = 0, finalReal = 0
+    let valorNaSala = 0, totalSaving = 0
     for (const item of itens ?? []) {
-      if (!item.forma_faturamento) continue
-      const total = calcTotal(item.qtd_orcado, item.dias_orcado, item.valor_unitario_orcado)
-      const r = calcNsco({
-        valorTotal: total,
-        formaFaturamento: item.forma_faturamento,
-        feePercentual: projeto.fee_percentual || 0,
-        impostoPercentual: projeto.imposto_percentual || 0,
-      })
-      fee += r.feeAmount
-      imposto += r.impostoAmount
-      valorFinal += r.valorFinal
+      const formaFat = item.forma_faturamento || 'pagamento_direto'
+      // Orcado
+      const totalOrc = calcTotal(item.qtd_orcado, item.dias_orcado, item.valor_unitario_orcado)
+      if (totalOrc > 0) {
+        const r = calcNsco({ valorTotal: totalOrc, formaFaturamento: formaFat, feePercentual: projeto.fee_percentual || 0, impostoPercentual: projeto.imposto_percentual || 0 })
+        feeOrc += r.feeAmount
+        impostoOrc += r.impostoAmount
+        finalOrc += r.valorFinal
+        valorNaSala += r.valorNaSala
+      }
+      // Realizado
+      const totalReal = calcTotal(item.qtd_realizado, item.dias_realizado, item.valor_unitario_realizado)
+      if (totalReal > 0) {
+        const r = calcNsco({ valorTotal: totalReal, formaFaturamento: formaFat, feePercentual: projeto.fee_percentual || 0, impostoPercentual: projeto.imposto_percentual || 0 })
+        feeReal += r.feeAmount
+        impostoReal += r.impostoAmount
+        finalReal += r.valorFinal
+      }
+      if (item.tem_saving && item.saving_valor) {
+        totalSaving += item.saving_valor
+      }
     }
-    return { fee, imposto, valorFinal }
+    return { feeOrc, impostoOrc, finalOrc, feeReal, impostoReal, finalReal, valorNaSala, totalSaving }
   }, [isNsco, itens, projeto])
 
   // Margem interna (fornecedores internos)
@@ -1122,28 +1135,61 @@ export default function OrcamentoPage() {
             </span>
           </td>
         )
-      // nSco totais
-      case 'fee_amount':
+      // nSco totais — Orcado
+      case 'imposto_orcado':
         return (
           <td key={colId} className={`px-1 py-2 text-right ${footerBg} ${border}`} style={style}>
-            <span className="text-sm font-mono font-bold text-purple-700 px-1.5">
-              {nscoTotais && nscoTotais.fee > 0 ? formatBRLCompact(nscoTotais.fee) : '-'}
+            <span className="text-sm font-mono font-bold text-blue-700 px-1.5">
+              {nscoTotais && nscoTotais.impostoOrc > 0 ? formatBRLCompact(nscoTotais.impostoOrc) : '-'}
             </span>
           </td>
         )
-      case 'imposto_amount':
+      case 'fee_orcado':
         return (
           <td key={colId} className={`px-1 py-2 text-right ${footerBg} ${border}`} style={style}>
-            <span className="text-sm font-mono font-bold text-purple-700 px-1.5">
-              {nscoTotais && nscoTotais.imposto > 0 ? formatBRLCompact(nscoTotais.imposto) : '-'}
+            <span className="text-sm font-mono font-bold text-blue-700 px-1.5">
+              {nscoTotais && nscoTotais.feeOrc > 0 ? formatBRLCompact(nscoTotais.feeOrc) : '-'}
             </span>
           </td>
         )
-      case 'valor_final':
+      case 'total_final_orcado':
         return (
           <td key={colId} className={`px-1 py-2 text-right ${footerBg} ${border}`} style={style}>
-            <span className="text-sm font-mono font-bold text-purple-800 px-1.5">
-              {nscoTotais && nscoTotais.valorFinal > 0 ? formatBRLCompact(nscoTotais.valorFinal) : '-'}
+            <span className="text-sm font-mono font-bold text-blue-800 px-1.5">
+              {nscoTotais && nscoTotais.finalOrc > 0 ? formatBRLCompact(nscoTotais.finalOrc) : '-'}
+            </span>
+          </td>
+        )
+      // nSco totais — Contratado
+      case 'imposto_realizado':
+        return (
+          <td key={colId} className={`px-1 py-2 text-right ${footerBg} ${border}`} style={style}>
+            <span className="text-sm font-mono font-bold text-emerald-700 px-1.5">
+              {nscoTotais && nscoTotais.impostoReal > 0 ? formatBRLCompact(nscoTotais.impostoReal) : '-'}
+            </span>
+          </td>
+        )
+      case 'fee_realizado':
+        return (
+          <td key={colId} className={`px-1 py-2 text-right ${footerBg} ${border}`} style={style}>
+            <span className="text-sm font-mono font-bold text-emerald-700 px-1.5">
+              {nscoTotais && nscoTotais.feeReal > 0 ? formatBRLCompact(nscoTotais.feeReal) : '-'}
+            </span>
+          </td>
+        )
+      case 'total_final_realizado':
+        return (
+          <td key={colId} className={`px-1 py-2 text-right ${footerBg} ${border}`} style={style}>
+            <span className="text-sm font-mono font-bold text-emerald-800 px-1.5">
+              {nscoTotais && nscoTotais.finalReal > 0 ? formatBRLCompact(nscoTotais.finalReal) : '-'}
+            </span>
+          </td>
+        )
+      case 'saving':
+        return (
+          <td key={colId} className={`px-1 py-2 text-right ${footerBg} ${border}`} style={style}>
+            <span className="text-sm font-mono font-bold text-emerald-700 px-1.5">
+              {nscoTotais && nscoTotais.totalSaving > 0 ? formatBRLCompact(nscoTotais.totalSaving) : '-'}
             </span>
           </td>
         )
@@ -1284,27 +1330,29 @@ export default function OrcamentoPage() {
               {formatBRL(Math.max(totalGeralFalta, 0))}
             </p>
           </div>
-          {isNsco && nscoTotais && nscoTotais.valorFinal > 0 && (
+          {isNsco && nscoTotais && nscoTotais.finalOrc > 0 && (
             <>
-              <div className="h-8 border-l border-purple-200" />
+              <div className="h-8 border-l border-blue-200" />
               <div className="text-right">
-                <p className="text-[10px] text-purple-400 uppercase">Honorarios</p>
-                <p className="text-sm font-mono font-bold text-purple-600">
-                  {formatBRL(nscoTotais.fee)}
+                <p className="text-[10px] text-blue-400 uppercase">V. Final Cliente</p>
+                <p className="text-sm font-mono font-bold text-blue-700">
+                  {formatBRL(nscoTotais.finalOrc)}
                 </p>
               </div>
               <div className="text-right">
-                <p className="text-[10px] text-purple-400 uppercase">Enc/Imp</p>
-                <p className="text-sm font-mono font-bold text-purple-600">
-                  {formatBRL(nscoTotais.imposto)}
+                <p className="text-[10px] text-blue-400 uppercase">naSala Recebe</p>
+                <p className="text-sm font-mono font-bold text-blue-600">
+                  {formatBRL(nscoTotais.valorNaSala)}
                 </p>
               </div>
-              <div className="text-right">
-                <p className="text-[10px] text-purple-400 uppercase">V. Final</p>
-                <p className="text-sm font-mono font-bold text-purple-700">
-                  {formatBRL(nscoTotais.valorFinal)}
-                </p>
-              </div>
+              {nscoTotais.totalSaving > 0 && (
+                <div className="text-right">
+                  <p className="text-[10px] text-emerald-400 uppercase">Saving</p>
+                  <p className="text-sm font-mono font-bold text-emerald-600">
+                    {formatBRL(nscoTotais.totalSaving)}
+                  </p>
+                </div>
+              )}
             </>
           )}
           {margemInterna && (
@@ -1577,7 +1625,7 @@ export default function OrcamentoPage() {
             </DialogTitle>
             <DialogDescription>
               Gere um link publico para o cliente visualizar o orcamento, exportar em Excel e salvar em PDF.
-              Informacoes sigilosas (BV) nao sao exibidas.
+              Informacoes sigilosas (saving) nao sao exibidas.
             </DialogDescription>
           </DialogHeader>
 
@@ -1613,7 +1661,7 @@ export default function OrcamentoPage() {
               <div className="text-xs text-slate-500 space-y-1">
                 <p>• Qualquer pessoa com o link pode visualizar o orcamento</p>
                 <p>• O cliente pode exportar em Excel e salvar como PDF</p>
-                <p>• Colunas de BV nao aparecem na visao publica</p>
+                <p>• Colunas de saving nao aparecem na visao publica</p>
               </div>
             </div>
           ) : null}

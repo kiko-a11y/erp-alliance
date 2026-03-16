@@ -79,35 +79,47 @@ export default function GrupoSection({
     (sum, item) => sum + calcTotal(item.qtd_orcado, item.dias_orcado, item.valor_unitario_orcado),
     0
   )
-  const totalRealizado = items.reduce(
-    (sum, item) =>
-      sum + calcTotal(item.qtd_realizado, item.dias_realizado, item.valor_unitario_realizado),
-    0
-  )
-  const totalPagoGrupo = items.reduce((sum, item) => sum + (pagosMap.get(item.id) ?? 0), 0)
-  const faltaPagarGrupo = totalRealizado - totalPagoGrupo
 
-  // nSco: totais de fee, imposto, valor_final do grupo
+  // nSco: totais de fee, imposto, valor_final do grupo (orçado E realizado)
   const nscoTotais = useMemo(() => {
     if (!isNsco) return null
-    let fee = 0
-    let imposto = 0
-    let valorFinal = 0
+    let feeOrc = 0, impostoOrc = 0, finalOrc = 0
+    let feeReal = 0, impostoReal = 0, finalReal = 0
+    let valorNaSala = 0, totalSaving = 0
     for (const item of items) {
-      if (!item.forma_faturamento) continue
-      const total = calcTotal(item.qtd_orcado, item.dias_orcado, item.valor_unitario_orcado)
-      const result = calcNsco({
-        valorTotal: total,
-        formaFaturamento: item.forma_faturamento,
-        feePercentual: projeto.fee_percentual || 0,
-        impostoPercentual: projeto.imposto_percentual || 0,
-      })
-      fee += result.feeAmount
-      imposto += result.impostoAmount
-      valorFinal += result.valorFinal
+      const formaFat = item.forma_faturamento || 'pagamento_direto'
+      // Orcado
+      const totalOrc = calcTotal(item.qtd_orcado, item.dias_orcado, item.valor_unitario_orcado)
+      if (totalOrc > 0) {
+        const r = calcNsco({ valorTotal: totalOrc, formaFaturamento: formaFat, feePercentual: projeto.fee_percentual || 0, impostoPercentual: projeto.imposto_percentual || 0 })
+        feeOrc += r.feeAmount
+        impostoOrc += r.impostoAmount
+        finalOrc += r.valorFinal
+        valorNaSala += r.valorNaSala
+      }
+      // Realizado
+      const totalReal = calcTotal(item.qtd_realizado, item.dias_realizado, item.valor_unitario_realizado)
+      if (totalReal > 0) {
+        const r = calcNsco({ valorTotal: totalReal, formaFaturamento: formaFat, feePercentual: projeto.fee_percentual || 0, impostoPercentual: projeto.imposto_percentual || 0 })
+        feeReal += r.feeAmount
+        impostoReal += r.impostoAmount
+        finalReal += r.valorFinal
+      }
+      if (item.tem_saving && item.saving_valor) {
+        totalSaving += item.saving_valor
+      }
     }
-    return { fee, imposto, valorFinal }
+    return { feeOrc, impostoOrc, finalOrc, feeReal, impostoReal, finalReal, valorNaSala, totalSaving }
   }, [isNsco, items, projeto.fee_percentual, projeto.imposto_percentual])
+
+  // Realizado base (sem fee/imposto — colunas separadas mostram isso)
+  const totalRealizado = items.reduce(
+    (sum, item) => sum + calcTotal(item.qtd_realizado, item.dias_realizado, item.valor_unitario_realizado),
+    0
+  )
+
+  const totalPagoGrupo = items.reduce((sum, item) => sum + (pagosMap.get(item.id) ?? 0), 0)
+  const faltaPagarGrupo = totalRealizado - totalPagoGrupo
 
   function renderSubtotalCell(colId: string, idx: number) {
     const col = colMap.get(colId)
@@ -199,40 +211,67 @@ export default function GrupoSection({
           </td>
         )
 
-      // nSco subtotais
-      case 'fee_amount':
+      // nSco subtotais — Orcado
+      case 'imposto_orcado':
         return (
-          <td
-            key={colId}
-            className={`px-1 py-1.5 text-right ${groupBg} ${border}`}
-            style={style}
-          >
-            <span className="text-xs font-mono font-semibold text-purple-600 px-1.5">
-              {nscoTotais && nscoTotais.fee > 0 ? formatBRLCompact(nscoTotais.fee) : '-'}
+          <td key={colId} className={`px-1 py-1.5 text-right ${groupBg} ${border}`} style={style}>
+            <span className="text-xs font-mono font-semibold text-blue-600 px-1.5">
+              {nscoTotais && nscoTotais.impostoOrc > 0 ? formatBRLCompact(nscoTotais.impostoOrc) : '-'}
             </span>
           </td>
         )
-      case 'imposto_amount':
+      case 'fee_orcado':
         return (
-          <td
-            key={colId}
-            className={`px-1 py-1.5 text-right ${groupBg} ${border}`}
-            style={style}
-          >
-            <span className="text-xs font-mono font-semibold text-purple-600 px-1.5">
-              {nscoTotais && nscoTotais.imposto > 0 ? formatBRLCompact(nscoTotais.imposto) : '-'}
+          <td key={colId} className={`px-1 py-1.5 text-right ${groupBg} ${border}`} style={style}>
+            <span className="text-xs font-mono font-semibold text-blue-600 px-1.5">
+              {nscoTotais && nscoTotais.feeOrc > 0 ? formatBRLCompact(nscoTotais.feeOrc) : '-'}
             </span>
           </td>
         )
-      case 'valor_final':
+      case 'total_final_orcado':
+        return (
+          <td key={colId} className={`px-1 py-1.5 text-right ${groupBg} ${border}`} style={style}>
+            <span className="text-xs font-mono font-semibold text-blue-700 px-1.5">
+              {nscoTotais && nscoTotais.finalOrc > 0 ? formatBRLCompact(nscoTotais.finalOrc) : '-'}
+            </span>
+          </td>
+        )
+      // nSco subtotais — Contratado
+      case 'imposto_realizado':
+        return (
+          <td key={colId} className={`px-1 py-1.5 text-right ${groupBg} ${border}`} style={style}>
+            <span className="text-xs font-mono font-semibold text-emerald-600 px-1.5">
+              {nscoTotais && nscoTotais.impostoReal > 0 ? formatBRLCompact(nscoTotais.impostoReal) : '-'}
+            </span>
+          </td>
+        )
+      case 'fee_realizado':
+        return (
+          <td key={colId} className={`px-1 py-1.5 text-right ${groupBg} ${border}`} style={style}>
+            <span className="text-xs font-mono font-semibold text-emerald-600 px-1.5">
+              {nscoTotais && nscoTotais.feeReal > 0 ? formatBRLCompact(nscoTotais.feeReal) : '-'}
+            </span>
+          </td>
+        )
+      case 'total_final_realizado':
+        return (
+          <td key={colId} className={`px-1 py-1.5 text-right ${groupBg} ${border}`} style={style}>
+            <span className="text-xs font-mono font-semibold text-emerald-700 px-1.5">
+              {nscoTotais && nscoTotais.finalReal > 0 ? formatBRLCompact(nscoTotais.finalReal) : '-'}
+            </span>
+          </td>
+        )
+
+      // Saving subtotal
+      case 'saving':
         return (
           <td
             key={colId}
             className={`px-1 py-1.5 text-right ${groupBg} ${border}`}
             style={style}
           >
-            <span className="text-xs font-mono font-semibold text-purple-700 px-1.5">
-              {nscoTotais && nscoTotais.valorFinal > 0 ? formatBRLCompact(nscoTotais.valorFinal) : '-'}
+            <span className="text-xs font-mono font-semibold text-emerald-600 px-1.5">
+              {nscoTotais && nscoTotais.totalSaving > 0 ? formatBRLCompact(nscoTotais.totalSaving) : '-'}
             </span>
           </td>
         )
@@ -303,9 +342,9 @@ export default function GrupoSection({
               <span>
                 Pago: <strong className="font-mono">{formatBRL(totalPagoGrupo)}</strong>
               </span>
-              {isNsco && nscoTotais && nscoTotais.valorFinal > 0 && (
+              {isNsco && nscoTotais && nscoTotais.finalOrc > 0 && (
                 <span>
-                  V.Final: <strong className="font-mono">{formatBRL(nscoTotais.valorFinal)}</strong>
+                  V.Final: <strong className="font-mono">{formatBRL(nscoTotais.finalOrc)}</strong>
                 </span>
               )}
             </div>

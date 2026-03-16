@@ -28,10 +28,10 @@ export default function OrcamentoPublicoPage() {
   const tipoBu = projeto?.business_units?.tipo_bu ?? null
   const isNsco = isNscoBu(tipoBu)
 
-  // Colunas: sem BV (remover bv_percentual e bv_valor)
+  // Colunas: sem saving e sem ações (público não vê)
   const activeColumns = useMemo(() => {
     const cols = getColumnsForBU(tipoBu)
-    return cols.filter((c) => c.id !== 'bv_percentual' && c.id !== 'bv_valor' && c.id !== 'acoes')
+    return cols.filter((c) => c.id !== 'saving' && c.id !== 'acoes')
   }, [tipoBu])
 
   const colMap = useMemo(() => buildColumnMap(activeColumns), [activeColumns])

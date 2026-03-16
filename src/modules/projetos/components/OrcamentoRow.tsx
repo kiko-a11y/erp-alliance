@@ -2,9 +2,9 @@ import { memo, useCallback, useMemo, useState } from 'react'
 import { Trash2, Zap, FileCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { formatBRLCompact } from '@/lib/formatters'
+import { formatBRLCompact, formatBRL, parseBRL } from '@/lib/formatters'
 import { calcTotal, useItemComprovantes } from '../useOrcamento'
-import { calcNsco, FORMA_FATURAMENTO_OPTIONS } from '../nscoCalc'
+import { calcNsco, isNscoBu, FORMA_FATURAMENTO_OPTIONS } from '../nscoCalc'
 import ComprovantesDialog from './ComprovantesDialog'
 import {
   type OrcColumnDef,
@@ -46,6 +46,131 @@ const FORMA_FAT_OPTIONS = FORMA_FATURAMENTO_OPTIONS.map((o) => ({
   label: o.label,
 }))
 
+// ── Saving Cell (inline popover) ──
+
+function SavingCell({
+  temSaving,
+  savingValor,
+  fornecedorRecebe,
+  onSave,
+}: {
+  temSaving: boolean
+  savingValor: number
+  fornecedorRecebe: boolean
+  onSave: (temSaving: boolean, valor: number, fornecedorRecebe: boolean) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const [localTem, setLocalTem] = useState(temSaving)
+  const [localValor, setLocalValor] = useState(savingValor > 0 ? formatBRL(savingValor) : '')
+  const [localFornecedor, setLocalFornecedor] = useState(fornecedorRecebe)
+
+  function handleOpen() {
+    setLocalTem(temSaving)
+    setLocalValor(savingValor > 0 ? formatBRL(savingValor) : '')
+    setLocalFornecedor(fornecedorRecebe)
+    setOpen(true)
+  }
+
+  function handleSave() {
+    const valorCentavos = localTem ? parseBRL(localValor) : 0
+    onSave(localTem, valorCentavos, localTem ? localFornecedor : false)
+    setOpen(false)
+  }
+
+  function handleCancel() {
+    setOpen(false)
+  }
+
+  function maskBRL(value: string): string {
+    const digits = value.replace(/\D/g, '')
+    if (!digits) return ''
+    return formatBRL(parseInt(digits, 10))
+  }
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={handleOpen}
+        className="w-full text-right px-1.5 py-0.5 rounded hover:bg-emerald-50 transition-colors"
+      >
+        {temSaving && savingValor > 0 ? (
+          <span className="text-xs font-mono text-emerald-600 font-semibold">
+            {formatBRLCompact(savingValor)}
+            {fornecedorRecebe && <span className="ml-0.5 text-[9px] text-amber-500" title="Credito c/ fornecedor">&#9679;</span>}
+          </span>
+        ) : (
+          <span className="text-xs text-slate-400">-</span>
+        )}
+      </button>
+    )
+  }
+
+  return (
+    <div className="absolute z-50 mt-1 right-0 w-64 rounded-lg border border-slate-200 bg-white shadow-lg p-3 space-y-3" onClick={(e) => e.stopPropagation()}>
+      <p className="text-xs font-semibold text-slate-700">Saving</p>
+
+      <label className="flex items-center gap-2 cursor-pointer">
+        <input
+          type="checkbox"
+          checked={localTem}
+          onChange={(e) => setLocalTem(e.target.checked)}
+          className="h-3.5 w-3.5 accent-emerald-600"
+        />
+        <span className="text-xs text-slate-600">Pagamento tem saving?</span>
+      </label>
+
+      {localTem && (
+        <>
+          <div className="space-y-1">
+            <label className="text-[10px] text-slate-500">Valor do saving</label>
+            <input
+              type="text"
+              value={localValor}
+              onChange={(e) => setLocalValor(maskBRL(e.target.value))}
+              placeholder="R$ 0,00"
+              className="w-full rounded border border-slate-200 px-2 py-1 text-xs focus:border-emerald-400 focus:outline-none"
+              autoFocus
+            />
+          </div>
+
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={localFornecedor}
+              onChange={(e) => setLocalFornecedor(e.target.checked)}
+              className="h-3.5 w-3.5 accent-amber-500"
+            />
+            <span className="text-xs text-slate-600">Fornecedor recebe direto do cliente?</span>
+          </label>
+          {localFornecedor && (
+            <p className="text-[10px] text-amber-600 bg-amber-50 px-2 py-1 rounded">
+              Credito ficara com o fornecedor para a naSala
+            </p>
+          )}
+        </>
+      )}
+
+      <div className="flex justify-end gap-1.5">
+        <button
+          type="button"
+          onClick={handleCancel}
+          className="px-2 py-1 text-[10px] text-slate-500 hover:text-slate-700 rounded"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          onClick={handleSave}
+          className="px-2 py-1 text-[10px] text-white bg-emerald-600 hover:bg-emerald-700 rounded font-medium"
+        >
+          Salvar
+        </button>
+      </div>
+    </div>
+  )
+}
+
 function OrcamentoRowInner({
   item,
   subgrupoOptions,
@@ -68,22 +193,43 @@ function OrcamentoRowInner({
 }: OrcamentoRowProps) {
   const [comprovantesOpen, setComprovantesOpen] = useState(false)
 
-  const totalOrcado = calcTotal(item.qtd_orcado, item.dias_orcado, item.valor_unitario_orcado)
-  const totalRealizado = calcTotal(item.qtd_realizado, item.dias_realizado, item.valor_unitario_realizado)
-  const faltaPagar = totalRealizado - totalPago
-  const canProgramar = !!item.fornecedor_id && totalRealizado > 0
-  const temPagamento = totalPago > 0
+  const totalOrcadoBase = calcTotal(item.qtd_orcado, item.dias_orcado, item.valor_unitario_orcado)
+  const totalRealizadoBase = calcTotal(item.qtd_realizado, item.dias_realizado, item.valor_unitario_realizado)
 
-  // nSco: calcular fee, imposto e valor final
-  const nscoResult = useMemo(() => {
-    if (!item.forma_faturamento || !projeto.fee_percentual) return null
+  const isNsco = isNscoBu(projeto.business_units?.tipo_bu)
+
+  // nSco: forma de faturamento efetiva (fallback para pagamento_direto)
+  const formaFat = item.forma_faturamento || (isNsco ? 'pagamento_direto' as const : null)
+
+  // nSco: calcular fee, imposto e valor final sobre orçado
+  const nscoResultOrcado = useMemo(() => {
+    if (!isNsco || !formaFat) return null
     return calcNsco({
-      valorTotal: totalOrcado,
-      formaFaturamento: item.forma_faturamento,
+      valorTotal: totalOrcadoBase,
+      formaFaturamento: formaFat,
       feePercentual: projeto.fee_percentual || 0,
       impostoPercentual: projeto.imposto_percentual || 0,
     })
-  }, [totalOrcado, item.forma_faturamento, projeto.fee_percentual, projeto.imposto_percentual])
+  }, [isNsco, totalOrcadoBase, formaFat, projeto.fee_percentual, projeto.imposto_percentual])
+
+  // nSco: calcular fee, imposto e valor final sobre realizado
+  const nscoResultRealizado = useMemo(() => {
+    if (!isNsco || !formaFat || totalRealizadoBase === 0) return null
+    return calcNsco({
+      valorTotal: totalRealizadoBase,
+      formaFaturamento: formaFat,
+      feePercentual: projeto.fee_percentual || 0,
+      impostoPercentual: projeto.imposto_percentual || 0,
+    })
+  }, [isNsco, totalRealizadoBase, formaFat, projeto.fee_percentual, projeto.imposto_percentual])
+
+  // total_orcado e total_realizado = valor base (qtd × dias × vunit)
+  // As colunas separadas mostram imposto, fee e total_final
+  const totalOrcado = totalOrcadoBase
+  const totalRealizado = totalRealizadoBase
+  const faltaPagar = totalRealizado - totalPago
+  const canProgramar = !!item.fornecedor_id && totalRealizadoBase > 0
+  const temPagamento = totalPago > 0
 
   const comprovantes = useItemComprovantes(
     projeto.id,
@@ -238,7 +384,7 @@ function OrcamentoRowInner({
           </td>
         )
 
-      // ── nSco: Faturamento ──
+      // ── nSco: Forma de faturamento (info) ──
       case 'forma_faturamento':
         return (
           <td key={colId} className={cls} style={style}>
@@ -255,61 +401,74 @@ function OrcamentoRowInner({
             />
           </td>
         )
-      case 'fee_amount':
+
+      // ── nSco: Imposto/Fee/Total Final no ORCADO ──
+      case 'imposto_orcado':
         return (
           <td key={colId} className={`${cls} text-right`} style={style}>
-            <span className="text-xs font-mono text-purple-600 px-1.5">
-              {nscoResult && nscoResult.feeAmount > 0 ? formatBRLCompact(nscoResult.feeAmount) : '-'}
+            <span className="text-xs font-mono text-blue-600 px-1.5">
+              {nscoResultOrcado && nscoResultOrcado.impostoAmount > 0 ? formatBRLCompact(nscoResultOrcado.impostoAmount) : '-'}
             </span>
           </td>
         )
-      case 'imposto_amount':
+      case 'fee_orcado':
         return (
           <td key={colId} className={`${cls} text-right`} style={style}>
-            <span className="text-xs font-mono text-purple-600 px-1.5">
-              {nscoResult && nscoResult.impostoAmount > 0 ? formatBRLCompact(nscoResult.impostoAmount) : '-'}
+            <span className="text-xs font-mono text-blue-600 px-1.5">
+              {nscoResultOrcado && nscoResultOrcado.feeAmount > 0 ? formatBRLCompact(nscoResultOrcado.feeAmount) : '-'}
             </span>
           </td>
         )
-      case 'valor_final':
+      case 'total_final_orcado':
         return (
           <td key={colId} className={`${cls} text-right`} style={style}>
-            <span className="text-xs font-mono font-semibold text-purple-700 px-1.5">
-              {nscoResult && nscoResult.valorFinal > 0 ? formatBRLCompact(nscoResult.valorFinal) : '-'}
+            <span className="text-xs font-mono font-semibold text-blue-700 px-1.5">
+              {nscoResultOrcado && nscoResultOrcado.valorFinal > 0 ? formatBRLCompact(nscoResultOrcado.valorFinal) : '-'}
             </span>
           </td>
         )
 
-      // ── BV ──
-      case 'bv_percentual':
-        return (
-          <td key={colId} className={cls} style={style}>
-            <EditableCell
-              value={item.bv_percentual ?? 0}
-              type="number"
-              onSave={(v) => {
-                onUpdate('bv_percentual', v)
-                // Auto-calcular BV valor a partir do percentual × total orçado (antes de fee/impostos)
-                const pct = typeof v === 'string' ? parseFloat(v) : (v as number)
-                if (pct > 0 && totalOrcado > 0) {
-                  const bvCalc = Math.round(totalOrcado * (pct / 100))
-                  onUpdate('bv_valor', bvCalc)
-                }
-              }}
-              placeholder="%"
-            />
-          </td>
-        )
-      case 'bv_valor': {
-        // Se tem percentual preenchido, exibe o valor calculado (read-only visual)
-        const bvCalculado = (item.bv_percentual ?? 0) > 0 && totalOrcado > 0
-          ? Math.round(totalOrcado * ((item.bv_percentual ?? 0) / 100))
-          : item.bv_valor ?? 0
+      // ── nSco: Imposto/Fee/Total Final no CONTRATADO ──
+      case 'imposto_realizado':
         return (
           <td key={colId} className={`${cls} text-right`} style={style}>
-            <span className="text-xs font-mono text-slate-600 px-1.5">
-              {bvCalculado > 0 ? formatBRLCompact(bvCalculado) : '-'}
+            <span className="text-xs font-mono text-emerald-600 px-1.5">
+              {nscoResultRealizado && nscoResultRealizado.impostoAmount > 0 ? formatBRLCompact(nscoResultRealizado.impostoAmount) : '-'}
             </span>
+          </td>
+        )
+      case 'fee_realizado':
+        return (
+          <td key={colId} className={`${cls} text-right`} style={style}>
+            <span className="text-xs font-mono text-emerald-600 px-1.5">
+              {nscoResultRealizado && nscoResultRealizado.feeAmount > 0 ? formatBRLCompact(nscoResultRealizado.feeAmount) : '-'}
+            </span>
+          </td>
+        )
+      case 'total_final_realizado':
+        return (
+          <td key={colId} className={`${cls} text-right`} style={style}>
+            <span className="text-xs font-mono font-semibold text-emerald-700 px-1.5">
+              {nscoResultRealizado && nscoResultRealizado.valorFinal > 0 ? formatBRLCompact(nscoResultRealizado.valorFinal) : '-'}
+            </span>
+          </td>
+        )
+
+      // ── Saving ──
+      case 'saving': {
+        const savingVal = item.saving_valor ?? 0
+        return (
+          <td key={colId} className={`${cls} text-right`} style={style}>
+            <SavingCell
+              temSaving={item.tem_saving ?? false}
+              savingValor={savingVal}
+              fornecedorRecebe={item.saving_fornecedor_recebe ?? false}
+              onSave={(temSaving, valor, fornecedorRecebe) => {
+                onUpdate('tem_saving', temSaving ? 1 : 0)
+                onUpdate('saving_valor', valor)
+                onUpdate('saving_fornecedor_recebe', fornecedorRecebe ? 1 : 0)
+              }}
+            />
           </td>
         )
       }

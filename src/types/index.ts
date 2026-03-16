@@ -254,10 +254,11 @@ export interface ProjetoItemOrcamento extends BaseEntity {
   // Lei incentivo (futuro)
   valor_lei_incentivo: number // centavos
   projeto_lei: string
-  // nSco: faturamento e BV
+  // nSco: faturamento e Saving
   forma_faturamento?: FormaFaturamento | null
-  bv_percentual?: number | null  // 10.00 = 10%
-  bv_valor?: number | null       // centavos
+  tem_saving?: boolean
+  saving_valor?: number | null       // centavos (valor absoluto do saving)
+  saving_fornecedor_recebe?: boolean  // fornecedor recebe direto do cliente?
   // Meta
   observacao: string
   ordem: number

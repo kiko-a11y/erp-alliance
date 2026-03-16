@@ -125,11 +125,10 @@ export async function exportStyledExcel(opts: ExportOptions) {
     { key: 'falta', header: 'Falta', width: 14, block: 'pagamento', numFmt: '#,##0.00', align: 'right' },
   )
 
-  // BV só nSco
+  // Saving só nSco
   if (isNsco) {
     cols.push(
-      { key: 'bv_perc', header: 'BV %', width: 9, block: 'extra', numFmt: '0.00"%"', align: 'center' },
-      { key: 'bv_val', header: 'BV R$', width: 12, block: 'extra', numFmt: '#,##0.00', align: 'right' },
+      { key: 'saving', header: 'Saving', width: 12, block: 'extra', numFmt: '#,##0.00', align: 'right' },
     )
   }
 
@@ -349,8 +348,7 @@ export async function exportStyledExcel(opts: ExportOptions) {
         rowData.fee = brl(nscoFee)
         rowData.enc_imp = brl(nscoImp)
         rowData.valor_final = brl(nscoVF)
-        rowData.bv_perc = item.bv_percentual || 0
-        rowData.bv_val = brl(item.bv_valor || 0)
+        rowData.saving = item.tem_saving ? brl(item.saving_valor || 0) : 0
       }
 
       const dataRow = ws.addRow(cols.map((c) => rowData[c.key] ?? ''))

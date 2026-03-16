@@ -1,7 +1,7 @@
 // Definicoes de colunas da planilha de orcamento
 // Usado por OrcamentoPage, OrcamentoRow e GrupoSection
 
-export type ColumnGroup = 'info' | 'orcado' | 'faturamento' | 'realizado' | 'pagamento' | 'extra'
+export type ColumnGroup = 'info' | 'orcado' | 'realizado' | 'pagamento' | 'extra'
 
 export interface OrcColumnDef {
   id: string
@@ -11,7 +11,7 @@ export interface OrcColumnDef {
   align: 'left' | 'right' | 'center'
 }
 
-// ── Colunas base (todos os BUs) ──
+// ── Colunas base (BUs nao-nSco) ──
 
 export const ORCAMENTO_COLUMNS: OrcColumnDef[] = [
   { id: 'subgrupo', label: 'Subgrupo', group: 'info', defaultWidth: 130, align: 'left' },
@@ -36,49 +36,50 @@ export const ORCAMENTO_COLUMNS: OrcColumnDef[] = [
   { id: 'acoes', label: 'Acoes', group: 'extra', defaultWidth: 72, align: 'center' },
 ]
 
-// ── Colunas extras para BUs nSco ──
+// ── Colunas nSco (estrutura propria) ──
+// Info + Forma Fat. → Orcado (qtd,dias,vunit,total,imposto,fee,total_final) → Contratado (idem) → Pagamento → Extra
 
-export const NSCO_FATURAMENTO_COLUMNS: OrcColumnDef[] = [
-  { id: 'forma_faturamento', label: 'Forma Fat.', group: 'faturamento', defaultWidth: 140, align: 'center' },
-  { id: 'fee_amount', label: 'Honorarios', group: 'faturamento', defaultWidth: 100, align: 'right' },
-  { id: 'imposto_amount', label: 'Enc/Impostos', group: 'faturamento', defaultWidth: 100, align: 'right' },
-  { id: 'valor_final', label: 'Valor Final', group: 'faturamento', defaultWidth: 110, align: 'right' },
+export const NSCO_COLUMNS: OrcColumnDef[] = [
+  // Info
+  { id: 'subgrupo', label: 'Subgrupo', group: 'info', defaultWidth: 130, align: 'left' },
+  { id: 'responsavel', label: 'Responsavel', group: 'info', defaultWidth: 110, align: 'left' },
+  { id: 'fornecedor', label: 'Fornecedor', group: 'info', defaultWidth: 150, align: 'left' },
+  { id: 'descricao', label: 'Descricao', group: 'info', defaultWidth: 140, align: 'left' },
+  { id: 'forma_faturamento', label: 'Forma Fat.', group: 'info', defaultWidth: 130, align: 'center' },
+  // Orcado
+  { id: 'qtd_orcado', label: 'Qtd', group: 'orcado', defaultWidth: 55, align: 'center' },
+  { id: 'dias_orcado', label: 'Dias', group: 'orcado', defaultWidth: 55, align: 'center' },
+  { id: 'vunit_orcado', label: 'V.Unit', group: 'orcado', defaultWidth: 95, align: 'center' },
+  { id: 'total_orcado', label: 'Total', group: 'orcado', defaultWidth: 100, align: 'right' },
+  { id: 'imposto_orcado', label: 'Imposto', group: 'orcado', defaultWidth: 90, align: 'right' },
+  { id: 'fee_orcado', label: 'Fee', group: 'orcado', defaultWidth: 90, align: 'right' },
+  { id: 'total_final_orcado', label: 'Total Final', group: 'orcado', defaultWidth: 105, align: 'right' },
+  // Contratado / Realizado
+  { id: 'qtd_realizado', label: 'Qtd', group: 'realizado', defaultWidth: 55, align: 'center' },
+  { id: 'dias_realizado', label: 'Dias', group: 'realizado', defaultWidth: 55, align: 'center' },
+  { id: 'vunit_realizado', label: 'V.Unit', group: 'realizado', defaultWidth: 95, align: 'center' },
+  { id: 'total_realizado', label: 'Total', group: 'realizado', defaultWidth: 100, align: 'right' },
+  { id: 'imposto_realizado', label: 'Imposto', group: 'realizado', defaultWidth: 90, align: 'right' },
+  { id: 'fee_realizado', label: 'Fee', group: 'realizado', defaultWidth: 90, align: 'right' },
+  { id: 'total_final_realizado', label: 'Total Final', group: 'realizado', defaultWidth: 105, align: 'right' },
+  // Pagamento
+  { id: 'pago', label: 'Pago', group: 'pagamento', defaultWidth: 100, align: 'right' },
+  { id: 'falta', label: 'Falta', group: 'pagamento', defaultWidth: 100, align: 'right' },
+  // Extra
+  { id: 'saving', label: 'Saving', group: 'extra', defaultWidth: 100, align: 'right' },
+  { id: 'observacao', label: 'Obs', group: 'extra', defaultWidth: 120, align: 'left' },
+  { id: 'status', label: 'Status', group: 'extra', defaultWidth: 90, align: 'center' },
+  { id: 'acoes', label: 'Acoes', group: 'extra', defaultWidth: 72, align: 'center' },
 ]
 
-export const NSCO_BV_COLUMNS: OrcColumnDef[] = [
-  { id: 'bv_percentual', label: 'BV %', group: 'extra', defaultWidth: 75, align: 'center' },
-  { id: 'bv_valor', label: 'BV R$', group: 'extra', defaultWidth: 90, align: 'right' },
-]
-
-// ── Função para montar colunas condicionais por BU ──
-
-// Colunas que nSco NÃO usa
-const NSCO_HIDDEN_COLUMNS = new Set(['data_evento', 'projeto_lei', 'lei_incentivo'])
+// ── Função para montar colunas por BU ──
 
 export function getColumnsForBU(tipoBu?: string | null): OrcColumnDef[] {
-  if (tipoBu === 'nsco') {
-    // Filtrar colunas que nSco não precisa
-    const base = ORCAMENTO_COLUMNS.filter((c) => !NSCO_HIDDEN_COLUMNS.has(c.id))
-    // Inserir colunas de faturamento depois de total_orcado (antes do bloco realizado)
-    const insertIdx = base.findIndex((c) => c.id === 'qtd_realizado')
-    if (insertIdx >= 0) {
-      base.splice(insertIdx, 0, ...NSCO_FATURAMENTO_COLUMNS)
-    } else {
-      base.push(...NSCO_FATURAMENTO_COLUMNS)
-    }
-    // Inserir BV antes de observacao (no grupo extra)
-    const bvIdx = base.findIndex((c) => c.id === 'observacao')
-    if (bvIdx >= 0) {
-      base.splice(bvIdx, 0, ...NSCO_BV_COLUMNS)
-    } else {
-      base.push(...NSCO_BV_COLUMNS)
-    }
-    return base
-  }
+  if (tipoBu === 'nsco') return NSCO_COLUMNS
   return ORCAMENTO_COLUMNS
 }
 
-// ── Maps e defaults (recalculados por BU) ──
+// ── Maps e defaults ──
 
 export function buildColumnMap(columns: OrcColumnDef[]): Map<string, OrcColumnDef> {
   return new Map(columns.map((c) => [c.id, c]))
@@ -92,8 +93,7 @@ export const DEFAULT_COLUMN_ORDER = ORCAMENTO_COLUMNS.map((c) => c.id)
 export const GROUP_LABELS: Record<string, string> = {
   info: '',
   orcado: 'Orcado',
-  faturamento: 'Faturamento',
-  realizado: 'Realizado / Contratado',
+  realizado: 'Contratado',
   pagamento: 'Pagamento',
   extra: '',
 }
@@ -101,7 +101,6 @@ export const GROUP_LABELS: Record<string, string> = {
 export const GROUP_HEADER_BG: Record<string, string> = {
   info: 'bg-slate-50',
   orcado: 'bg-blue-50/50',
-  faturamento: 'bg-purple-50/50',
   realizado: 'bg-emerald-50/50',
   pagamento: 'bg-amber-50/50',
   extra: '',
@@ -110,7 +109,6 @@ export const GROUP_HEADER_BG: Record<string, string> = {
 export const GROUP_HEADER_TEXT: Record<string, string> = {
   info: 'text-slate-500',
   orcado: 'text-blue-600',
-  faturamento: 'text-purple-600',
   realizado: 'text-emerald-600',
   pagamento: 'text-amber-600',
   extra: 'text-slate-500',
@@ -119,7 +117,6 @@ export const GROUP_HEADER_TEXT: Record<string, string> = {
 export const GROUP_CELL_BG: Record<string, string> = {
   info: '',
   orcado: 'bg-blue-50/30',
-  faturamento: 'bg-purple-50/30',
   realizado: 'bg-emerald-50/30',
   pagamento: 'bg-amber-50/30',
   extra: '',
@@ -128,7 +125,6 @@ export const GROUP_CELL_BG: Record<string, string> = {
 export const GROUP_FOOTER_BG: Record<string, string> = {
   info: 'bg-slate-100',
   orcado: 'bg-blue-50/40',
-  faturamento: 'bg-purple-50/40',
   realizado: 'bg-emerald-50/40',
   pagamento: 'bg-amber-50/40',
   extra: '',
@@ -137,7 +133,6 @@ export const GROUP_FOOTER_BG: Record<string, string> = {
 export const GROUP_BORDER: Record<string, string> = {
   info: '',
   orcado: 'border-r border-blue-100',
-  faturamento: 'border-r border-purple-100',
   realizado: 'border-r border-emerald-100',
   pagamento: 'border-r border-amber-100',
   extra: '',
@@ -169,13 +164,14 @@ export function isLastInGroup(colId: string, order: string[], colMap: Map<string
 
 // ── LocalStorage ──
 // Usa key diferente por tipo de BU para não misturar ordens
+// Versão 2: forçar reset quando colunas mudam drasticamente
 
 function lsOrderKey(tipoBu?: string | null): string {
-  return tipoBu === 'nsco' ? 'orcamento-col-order-nsco' : 'orcamento-col-order'
+  return tipoBu === 'nsco' ? 'orcamento-col-order-nsco-v2' : 'orcamento-col-order-v2'
 }
 
 function lsWidthsKey(tipoBu?: string | null): string {
-  return tipoBu === 'nsco' ? 'orcamento-col-widths-nsco' : 'orcamento-col-widths'
+  return tipoBu === 'nsco' ? 'orcamento-col-widths-nsco-v2' : 'orcamento-col-widths-v2'
 }
 
 export function loadColumnOrder(columns: OrcColumnDef[], tipoBu?: string | null): string[] {

@@ -97,9 +97,9 @@ const INITIAL_FORM: FormData = {
   multiplas_datas: false,
   competencia: '',
   orcamento_previsto: '',
-  status: 'em_orcamento',
+  status: 'aprovado',
   fee_percentual: '',
-  imposto_percentual: '',
+  imposto_percentual: '23.61',
 }
 
 // ---------- Component ----------
@@ -170,7 +170,19 @@ export default function ProjetoForm() {
   }, [projetoSocios])
 
   function updateField(field: keyof FormData, value: string | boolean) {
-    setForm((prev) => ({ ...prev, [field]: value }))
+    setForm((prev) => {
+      const next = { ...prev, [field]: value }
+      // Ao trocar BU, preencher imposto padrão 23,61% se for nsco
+      if (field === 'bu_id' && typeof value === 'string') {
+        const bu = bus?.find((b) => b.id === value)
+        if (bu?.tipo_bu === 'nsco') {
+          if (!prev.imposto_percentual) {
+            next.imposto_percentual = '23.61'
+          }
+        }
+      }
+      return next
+    })
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: undefined }))
     }
