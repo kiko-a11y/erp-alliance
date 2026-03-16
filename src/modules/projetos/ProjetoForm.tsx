@@ -98,7 +98,7 @@ const INITIAL_FORM: FormData = {
   competencia: '',
   orcamento_previsto: '',
   status: 'aprovado',
-  fee_percentual: '',
+  fee_percentual: '15',
   imposto_percentual: '23.61',
 }
 
@@ -172,12 +172,15 @@ export default function ProjetoForm() {
   function updateField(field: keyof FormData, value: string | boolean) {
     setForm((prev) => {
       const next = { ...prev, [field]: value }
-      // Ao trocar BU, preencher imposto padrão 23,61% se for nsco
+      // Ao trocar BU, preencher imposto padrão 23,61% se for nsco e campo vazio
       if (field === 'bu_id' && typeof value === 'string') {
         const bu = bus?.find((b) => b.id === value)
         if (bu?.tipo_bu === 'nsco') {
-          if (!prev.imposto_percentual) {
+          if (!prev.imposto_percentual || prev.imposto_percentual === '0') {
             next.imposto_percentual = '23.61'
+          }
+          if (!prev.fee_percentual || prev.fee_percentual === '0') {
+            next.fee_percentual = '15'
           }
         }
       }
