@@ -1,0 +1,419 @@
+import { useQuery } from '@tanstack/react-query'
+import { supabase } from '@/lib/supabase'
+import type { DREProjetoData } from '@/modules/dre/useDRE'
+import type { ProjetoReceita, FormaFaturamento } from '@/types'
+import { calcTotal } from '@/modules/projetos/useOrcamento'
+import { calcNsco, FORMA_FATURAMENTO_LABELS } from '@/modules/projetos/nscoCalc'
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const db = supabase as any
+
+// ─── Types ──────────────────────────────────────────────
+
+export interface TopFornecedor {
+  nome: string
+  total: number   // centavos
+  pago: number    // centavos
+}
+
+export interface ContasPagarResumo {
+  total: number
+  pago: number
+  pendente: number
+  vencido: number
+  count: number
+  proximosVencimentos: { descricao: string; valor: number; vencimento: string; fornecedor?: string }[]
+}
+
+export interface ContasReceberResumo {
+  total: number
+  recebido: number
+  pendente: number
+  count: number
+  proximosRecebimentos: { descricao: string; valor: number; data_prevista: string }[]
+}
+
+export interface NscoFaturamentoItem {
+  forma: string
+  label: string
+  totalBase: number
+  fee: number
+  imposto: number
+  valorFinal: number
+}
+
+export interface CustoGrupoItem {
+  nome: string
+  orcado: number
+  realizado: number
+  pago: number
+}
+
+export interface ProjetoInfo {
+  id: string
+  nome: string
+  cliente?: string
+  bu_nome?: string
+  tipo_bu?: string
+  status: string
+  data_inicio?: string
+  data_fim?: string
+  fee_percentual?: number | null
+  imposto_percentual?: number | null
+}
+
+export interface ProjetoDashboardData {
+  projeto: ProjetoInfo
+  dre: DREProjetoData
+  receitas: ProjetoReceita[]
+  custosGrupos: CustoGrupoItem[]
+  topFornecedores: TopFornecedor[]
+  contasPagar: ContasPagarResumo
+  contasReceber: ContasReceberResumo
+  nscoBreakdown: NscoFaturamentoItem[] | null
+}
+
+// ─── Status constants ───────────────────────────────────
+
+const STATUS_PAGO = ['pago', 'parcial', 'conciliado']
+
+// ─── Fetch DRE (inline — reuses same logic as useDRE.ts fetchDREProjeto) ─
+
+// We import useDRE's fetchDREProjeto indirectly by calling the same queries.
+// To avoid coupling, we replicate the DRE fetch inline, which also avoids
+// exporting the internal function from useDRE.ts.
+
+async function fetchDREForDashboard(projetoId: string): Promise<DREProjetoData> {
+  const [resProjeto, resReceitas, resItens, resGrupos, resPagos, resPagosInterno] = await Promise.all([
+    db.from('projetos')
+      .select('id, nome, status, clientes(razao_social), business_units(nome)')
+      .eq('id', projetoId)
+      .single(),
+    db.from('projeto_receitas')
+      .select('tipo_receita, descricao, valor_previsto, valor_realizado')
+      .eq('projeto_id', projetoId)
+      .order('created_at'),
+    db.from('projeto_itens_orcamento')
+      .select('id, grupo_id, subgrupo_id, qtd_orcado, dias_orcado, valor_unitario_orcado, qtd_realizado, dias_realizado, valor_unitario_realizado, descricao, projeto_subgrupos(nome), fornecedores(is_interno)')
+      .eq('projeto_id', projetoId)
+      .eq('is_template_row', false),
+    db.from('projeto_grupos')
+      .select('id, numero, nome, ordem')
+      .eq('projeto_id', projetoId)
+      .order('ordem'),
+    db.from('contas_pagar')
+      .select('projeto_subgrupo_id, valor_pago, projeto_subgrupos(grupo_id)')
+      .eq('projeto_id', projetoId)
+      .in('status', STATUS_PAGO),
+    db.from('contas_pagar')
+      .select('item_orcamento_id, valor, valor_pago, status')
+      .eq('projeto_id', projetoId)
+      .not('item_orcamento_id', 'is', null),
+  ])
+
+  if (resProjeto.error) throw resProjeto.error
+
+  const projeto = resProjeto.data
+  const receitas = resReceitas.data || []
+  const itens = resItens.data || []
+  const grupos = (resGrupos.data || []) as { id: string; numero: number; nome: string; ordem: number }[]
+  const pagos = resPagos.data || []
+  const pagosInterno = resPagosInterno.data || []
+
+  let totalReceitasOrcado = 0
+  let totalReceitasRealizado = 0
+  const linhas: DREProjetoData['linhas'] = []
+
+  linhas.push({ label: 'RECEITAS', nivel: 0, tipo: 'receita', valores: [0, 0] })
+
+  for (const r of receitas as { tipo_receita: string; descricao?: string; valor_previsto: number; valor_realizado: number }[]) {
+    const orcado = r.valor_previsto || 0
+    const realizado = r.valor_realizado || 0
+    totalReceitasOrcado += orcado
+    totalReceitasRealizado += realizado
+    linhas.push({
+      label: r.tipo_receita + (r.descricao ? ` — ${r.descricao}` : ''),
+      nivel: 1, tipo: 'receita', valores: [orcado, realizado],
+    })
+  }
+
+  linhas.push({ label: 'TOTAL RECEITAS', nivel: 0, tipo: 'total', valores: [totalReceitasOrcado, totalReceitasRealizado], destaque: true })
+
+  let totalCustosOrcado = 0
+  let totalCustosRealizado = 0
+  let totalCustosPago = 0
+
+  const pagosPorGrupo = new Map<string, number>()
+  for (const p of pagos as { projeto_subgrupo_id: string; valor_pago: number; projeto_subgrupos: { grupo_id: string } | null }[]) {
+    const grupoId = p.projeto_subgrupos?.grupo_id
+    if (!grupoId) continue
+    pagosPorGrupo.set(grupoId, (pagosPorGrupo.get(grupoId) || 0) + (p.valor_pago || 0))
+  }
+
+  linhas.push({ label: 'CUSTOS', nivel: 0, tipo: 'custo', valores: [0, 0, 0] })
+
+  for (const grupo of grupos) {
+    const grupoItens = (itens as { grupo_id: string; qtd_orcado: number; dias_orcado: number; valor_unitario_orcado: number; qtd_realizado: number; dias_realizado: number; valor_unitario_realizado: number }[]).filter((i) => i.grupo_id === grupo.id)
+    let grupoOrcado = 0
+    let grupoRealizado = 0
+    for (const item of grupoItens) {
+      grupoOrcado += calcTotal(item.qtd_orcado, item.dias_orcado, item.valor_unitario_orcado)
+      grupoRealizado += calcTotal(item.qtd_realizado, item.dias_realizado, item.valor_unitario_realizado)
+    }
+    const grupoPago = pagosPorGrupo.get(grupo.id) || 0
+    totalCustosOrcado += grupoOrcado
+    totalCustosRealizado += grupoRealizado
+    totalCustosPago += grupoPago
+    linhas.push({ label: `${grupo.numero}. ${grupo.nome}`, nivel: 1, tipo: 'custo', valores: [grupoOrcado, grupoRealizado, grupoPago] })
+  }
+
+  linhas.push({ label: 'TOTAL CUSTOS', nivel: 0, tipo: 'total', valores: [totalCustosOrcado, totalCustosRealizado, totalCustosPago], destaque: true })
+
+  // Margem interna
+  const itensInternos = (itens as { id: string; fornecedores: { is_interno: boolean } | null; qtd_orcado: number; dias_orcado: number; valor_unitario_orcado: number; qtd_realizado: number; dias_realizado: number; valor_unitario_realizado: number }[]).filter((i) => i.fornecedores?.is_interno === true)
+  const itensInternosIds = new Set(itensInternos.map((i) => i.id))
+
+  let custoInternoCobrado = 0
+  for (const item of itensInternos) {
+    const real = calcTotal(item.qtd_realizado, item.dias_realizado, item.valor_unitario_realizado)
+    custoInternoCobrado += real > 0 ? real : calcTotal(item.qtd_orcado, item.dias_orcado, item.valor_unitario_orcado)
+  }
+
+  let custoInternoReal = 0
+  for (const cp of pagosInterno as { item_orcamento_id: string; valor: number; valor_pago: number; status: string }[]) {
+    if (itensInternosIds.has(cp.item_orcamento_id)) {
+      custoInternoReal += STATUS_PAGO.includes(cp.status) ? (cp.valor_pago || cp.valor) : cp.valor
+    }
+  }
+
+  const margemInterna = custoInternoCobrado - custoInternoReal
+  const margemOrcada = totalReceitasOrcado - totalCustosOrcado
+  const margemRealizada = totalReceitasRealizado - totalCustosRealizado
+
+  linhas.push({ label: 'MARGEM LIQUIDA', nivel: 0, tipo: 'margem', valores: [margemOrcada, margemRealizada], destaque: true })
+
+  return {
+    projeto: {
+      id: projeto.id,
+      nome: projeto.nome,
+      cliente: (projeto.clientes as { razao_social: string } | null)?.razao_social,
+      bu: (projeto.business_units as { nome: string } | null)?.nome,
+      status: projeto.status,
+    },
+    linhas,
+    totalReceitasOrcado, totalReceitasRealizado,
+    totalCustosOrcado, totalCustosRealizado, totalCustosPago,
+    margemOrcada, margemRealizada,
+    custoInternoCobrado, custoInternoReal, margemInterna,
+  }
+}
+
+// ─── Main fetch ─────────────────────────────────────────
+
+async function fetchProjetoDashboard(projetoId: string): Promise<ProjetoDashboardData> {
+  // 1. DRE data
+  const dre = await fetchDREForDashboard(projetoId)
+
+  // 2. Projeto full info
+  const { data: projFull } = await db
+    .from('projetos')
+    .select('id, nome, status, data_inicio, data_fim, fee_percentual, imposto_percentual, clientes(razao_social), business_units(nome, tipo_bu)')
+    .eq('id', projetoId)
+    .single()
+
+  const projetoInfo: ProjetoInfo = {
+    id: projFull.id,
+    nome: projFull.nome,
+    cliente: projFull.clientes?.razao_social,
+    bu_nome: projFull.business_units?.nome,
+    tipo_bu: projFull.business_units?.tipo_bu,
+    status: projFull.status,
+    data_inicio: projFull.data_inicio,
+    data_fim: projFull.data_fim,
+    fee_percentual: projFull.fee_percentual,
+    imposto_percentual: projFull.imposto_percentual,
+  }
+
+  // 3. Receitas
+  const { data: receitasRaw } = await db
+    .from('projeto_receitas')
+    .select('*')
+    .eq('projeto_id', projetoId)
+    .order('created_at')
+
+  const receitas = (receitasRaw ?? []) as ProjetoReceita[]
+
+  // 4. Custos por grupo (extrair do DRE linhas)
+  const custosGrupos: CustoGrupoItem[] = dre.linhas
+    .filter(l => l.tipo === 'custo' && l.nivel === 1)
+    .map(l => ({
+      nome: l.label,
+      orcado: l.valores[0] || 0,
+      realizado: l.valores[1] || 0,
+      pago: l.valores[2] || 0,
+    }))
+    .filter(g => g.orcado > 0 || g.realizado > 0 || g.pago > 0)
+    .sort((a, b) => b.realizado - a.realizado)
+
+  // 5-8: Parallel fetches for additional data
+  const hoje = new Date().toISOString().split('T')[0]
+
+  const [resFornecedores, resCPTotal, resCPPendentes, resCPVencidas, resCPProximos, resCR, resCRProximos, resItensNsco] = await Promise.all([
+    // Top fornecedores
+    db.from('contas_pagar')
+      .select('fornecedor_id, valor, valor_pago, fornecedores(razao_social)')
+      .eq('projeto_id', projetoId)
+      .not('fornecedor_id', 'is', null),
+    // Contas a pagar — totais
+    db.from('contas_pagar')
+      .select('valor, valor_pago, status')
+      .eq('projeto_id', projetoId),
+    // Contas a pagar — pendentes count
+    db.from('contas_pagar')
+      .select('id', { count: 'exact', head: true })
+      .eq('projeto_id', projetoId)
+      .not('status', 'in', '(pago,conciliado)'),
+    // Contas a pagar — vencidas
+    db.from('contas_pagar')
+      .select('valor, valor_pago')
+      .eq('projeto_id', projetoId)
+      .not('status', 'in', '(pago,conciliado)')
+      .lt('data_vencimento', hoje),
+    // Contas a pagar — próximos vencimentos
+    db.from('contas_pagar')
+      .select('descricao, valor, data_vencimento, fornecedores(razao_social)')
+      .eq('projeto_id', projetoId)
+      .not('status', 'in', '(pago,conciliado)')
+      .gte('data_vencimento', hoje)
+      .order('data_vencimento', { ascending: true })
+      .limit(5),
+    // Contas a receber
+    db.from('contas_receber')
+      .select('valor, valor_recebido, status')
+      .eq('projeto_id', projetoId),
+    // Contas a receber — próximos
+    db.from('contas_receber')
+      .select('descricao, valor, data_prevista')
+      .eq('projeto_id', projetoId)
+      .not('status', 'in', '(recebido,conciliado)')
+      .order('data_prevista', { ascending: true })
+      .limit(5),
+    // nSco itens de orçamento
+    projetoInfo.tipo_bu === 'nsco'
+      ? db.from('projeto_itens_orcamento')
+          .select('forma_faturamento, qtd_realizado, dias_realizado, valor_unitario_realizado, qtd_orcado, dias_orcado, valor_unitario_orcado')
+          .eq('projeto_id', projetoId)
+          .eq('is_template_row', false)
+      : Promise.resolve({ data: null }),
+  ])
+
+  // ─ Top Fornecedores
+  const fornMap = new Map<string, { nome: string; total: number; pago: number }>()
+  for (const cp of (resFornecedores.data ?? []) as { fornecedor_id: string; valor: number; valor_pago: number; fornecedores: { razao_social: string } | null }[]) {
+    const nome = cp.fornecedores?.razao_social ?? 'Sem nome'
+    const existing = fornMap.get(cp.fornecedor_id) ?? { nome, total: 0, pago: 0 }
+    existing.total += cp.valor || 0
+    existing.pago += cp.valor_pago || 0
+    fornMap.set(cp.fornecedor_id, existing)
+  }
+  const topFornecedores = Array.from(fornMap.values())
+    .sort((a, b) => b.total - a.total)
+    .slice(0, 10)
+
+  // ─ Contas a Pagar
+  let cpTotal = 0, cpPago = 0
+  for (const cp of (resCPTotal.data ?? []) as { valor: number; valor_pago: number; status: string }[]) {
+    cpTotal += cp.valor || 0
+    cpPago += cp.valor_pago || 0
+  }
+  let cpVencido = 0
+  for (const cp of (resCPVencidas.data ?? []) as { valor: number; valor_pago: number }[]) {
+    cpVencido += (cp.valor || 0) - (cp.valor_pago || 0)
+  }
+  const contasPagar: ContasPagarResumo = {
+    total: cpTotal,
+    pago: cpPago,
+    pendente: cpTotal - cpPago,
+    vencido: cpVencido,
+    count: resCPPendentes.count ?? 0,
+    proximosVencimentos: ((resCPProximos.data ?? []) as { descricao: string; valor: number; data_vencimento: string; fornecedores: { razao_social: string } | null }[]).map(cp => ({
+      descricao: cp.descricao,
+      valor: cp.valor,
+      vencimento: cp.data_vencimento,
+      fornecedor: cp.fornecedores?.razao_social,
+    })),
+  }
+
+  // ─ Contas a Receber
+  let crTotal = 0, crRecebido = 0, crPendenteCount = 0
+  for (const cr of (resCR.data ?? []) as { valor: number; valor_recebido: number; status: string }[]) {
+    crTotal += cr.valor || 0
+    crRecebido += cr.valor_recebido || 0
+    if (!['recebido', 'conciliado'].includes(cr.status)) crPendenteCount++
+  }
+  const contasReceber: ContasReceberResumo = {
+    total: crTotal,
+    recebido: crRecebido,
+    pendente: crTotal - crRecebido,
+    count: crPendenteCount,
+    proximosRecebimentos: ((resCRProximos.data ?? []) as { descricao: string; valor: number; data_prevista: string }[]).map(cr => ({
+      descricao: cr.descricao,
+      valor: cr.valor,
+      data_prevista: cr.data_prevista,
+    })),
+  }
+
+  // ─ nSco Breakdown
+  let nscoBreakdown: NscoFaturamentoItem[] | null = null
+  if (projetoInfo.tipo_bu === 'nsco' && resItensNsco.data) {
+    const byForma = new Map<string, { totalBase: number; fee: number; imposto: number; valorFinal: number }>()
+
+    for (const item of resItensNsco.data as { forma_faturamento: FormaFaturamento | null; qtd_realizado: number; dias_realizado: number; valor_unitario_realizado: number; qtd_orcado: number; dias_orcado: number; valor_unitario_orcado: number }[]) {
+      const forma = item.forma_faturamento || 'pagamento_direto'
+      let total = calcTotal(item.qtd_realizado, item.dias_realizado, item.valor_unitario_realizado)
+      if (total === 0) total = calcTotal(item.qtd_orcado, item.dias_orcado, item.valor_unitario_orcado)
+      if (total === 0) continue
+
+      const calc = calcNsco({
+        valorTotal: total,
+        formaFaturamento: forma,
+        feePercentual: projetoInfo.fee_percentual ?? 0,
+        impostoPercentual: projetoInfo.imposto_percentual ?? 0,
+      })
+
+      const existing = byForma.get(forma) ?? { totalBase: 0, fee: 0, imposto: 0, valorFinal: 0 }
+      existing.totalBase += calc.valorTotal
+      existing.fee += calc.feeAmount
+      existing.imposto += calc.impostoAmount
+      existing.valorFinal += calc.valorFinal
+      byForma.set(forma, existing)
+    }
+
+    nscoBreakdown = Array.from(byForma.entries()).map(([forma, vals]) => ({
+      forma,
+      label: FORMA_FATURAMENTO_LABELS[forma as FormaFaturamento] ?? forma,
+      ...vals,
+    }))
+  }
+
+  return {
+    projeto: projetoInfo,
+    dre,
+    receitas,
+    custosGrupos,
+    topFornecedores,
+    contasPagar,
+    contasReceber,
+    nscoBreakdown,
+  }
+}
+
+// ─── Hook ───────────────────────────────────────────────
+
+export function useProjetoDashboard(projetoId: string | undefined) {
+  return useQuery({
+    queryKey: ['projeto-dashboard', projetoId],
+    queryFn: () => fetchProjetoDashboard(projetoId!),
+    enabled: !!projetoId,
+  })
+}

@@ -1,0 +1,105 @@
+import { cn } from '@/lib/utils'
+import { formatBRL } from '@/lib/formatters'
+import type { DRELinha } from '../useDRE'
+
+interface Props {
+  linhas: DRELinha[]
+  colunas: string[]   // headers das colunas de valor
+  isPercentRow?: (label: string) => boolean
+}
+
+export default function DRETable({ linhas, colunas, isPercentRow }: Props) {
+  const isPct = isPercentRow || ((label: string) => label.includes('MARGEM %'))
+
+  return (
+    <div className="overflow-x-auto rounded-lg border bg-white">
+      <table className="w-full text-sm">
+        <thead className="bg-slate-50">
+          <tr>
+            <th className="sticky left-0 z-10 min-w-[250px] bg-slate-50 px-4 py-3 text-left font-medium text-slate-600">
+              &nbsp;
+            </th>
+            {colunas.map((col, i) => (
+              <th
+                key={i}
+                className="min-w-[130px] px-4 py-3 text-right font-medium text-slate-600"
+              >
+                {col}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {linhas.map((linha, idx) => {
+            const isSection = linha.nivel === 0 && !linha.destaque
+            const isTotal = linha.destaque
+            const isPercent = isPct(linha.label)
+
+            return (
+              <tr
+                key={idx}
+                className={cn(
+                  'border-t',
+                  isSection && 'bg-slate-50',
+                  isTotal && linha.tipo === 'margem' && 'bg-slate-100 border-t-2 border-slate-300',
+                  isTotal && linha.tipo === 'margem_interna' && 'bg-teal-50 border-t-2 border-teal-300',
+                  !isTotal && linha.tipo === 'margem_interna' && 'bg-teal-50/50',
+                  isTotal && linha.tipo === 'total' && 'bg-slate-50 font-semibold',
+                )}
+              >
+                <td
+                  className={cn(
+                    'sticky left-0 z-10 bg-inherit px-4 py-2.5',
+                    linha.nivel === 0 && 'font-semibold text-slate-900',
+                    linha.nivel === 1 && 'pl-8 text-slate-700',
+                    linha.nivel === 2 && 'pl-12 text-slate-500 text-xs',
+                    isTotal && 'font-bold',
+                  )}
+                >
+                  {linha.label}
+                </td>
+                {linha.valores.map((val, vi) => {
+                  // Seções sem valor (headers)
+                  if (isSection && val === 0 && !isTotal) {
+                    return <td key={vi} className="px-4 py-2.5" />
+                  }
+
+                  const color = isPercent
+                    ? val >= 0 ? 'text-green-700' : 'text-red-700'
+                    : linha.tipo === 'margem'
+                      ? val >= 0 ? 'text-green-700' : 'text-red-700'
+                      : linha.tipo === 'margem_interna'
+                        ? 'text-teal-700'
+                        : linha.tipo === 'custo'
+                          ? 'text-red-600'
+                          : linha.tipo === 'receita'
+                            ? 'text-green-700'
+                            : 'text-slate-900'
+
+                  return (
+                    <td
+                      key={vi}
+                      className={cn(
+                        'whitespace-nowrap px-4 py-2.5 text-right font-mono',
+                        color,
+                        isTotal && 'font-bold',
+                      )}
+                    >
+                      {val === 0 && !isTotal ? (
+                        <span className="text-slate-300">—</span>
+                      ) : isPercent ? (
+                        `${(val / 100).toFixed(1)}%`
+                      ) : (
+                        formatBRL(Math.abs(val))
+                      )}
+                    </td>
+                  )
+                })}
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}

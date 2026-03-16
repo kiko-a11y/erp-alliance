@@ -1,0 +1,512 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { supabase } from '@/lib/supabase'
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Database type is placeholder until generated via Supabase CLI
+const db = supabase as any
+
+// ---------- Types ----------
+
+export interface FolhaFilters {
+  competencia?: string
+  bu_id?: string
+  status?: string
+  page: number
+  pageSize: number
+}
+
+interface FolhaListResult {
+  data: any[]
+  count: number
+}
+
+// ---------- Selects ----------
+
+const FOLHA_LIST_SELECT = `
+  *,
+  business_units(nome)
+`
+
+const FOLHA_DETAIL_SELECT = `
+  *,
+  business_units(nome),
+  folha_itens(*, funcionarios(nome, cpf, cargo))
+`
+
+// ---------- API functions ----------
+
+async function fetchFolhasPagamento(filters: FolhaFilters): Promise<FolhaListResult> {
+  const { competencia, bu_id, status, page, pageSize } = filters
+
+  let query = db
+    .from('folhas_pagamento')
+    .select(FOLHA_LIST_SELECT, { count: 'exact' })
+
+  if (competencia) {
+    query = query.eq('competencia', competencia)
+  }
+
+  if (bu_id) {
+    query = query.eq('bu_id', bu_id)
+  }
+
+  if (status) {
+    query = query.eq('status', status)
+  }
+
+  const from = (page - 1) * pageSize
+  const to = from + pageSize - 1
+
+  query = query.order('created_at', { ascending: false }).range(from, to)
+
+  const { data, error, count } = await query
+
+  if (error) throw new Error(error.message)
+
+  return {
+    data: data ?? [],
+    count: count ?? 0,
+  }
+}
+
+async function fetchFolhaPagamento(id: string) {
+  const { data, error } = await db
+    .from('folhas_pagamento')
+    .select(FOLHA_DETAIL_SELECT)
+    .eq('id', id)
+    .single()
+
+  if (error) throw new Error(error.message)
+  return data
+}
+
+async function deleteFolha(id: string): Promise<void> {
+  const { data: folha, error: fetchError } = await db
+    .from('folhas_pagamento')
+    .select('status')
+    .eq('id', id)
+    .single()
+
+  if (fetchError) throw new Error(fetchError.message)
+  if (folha.status !== 'rascunho') throw new Error('Só é possível excluir folhas com status rascunho.')
+
+  const { error: itensError } = await db
+    .from('folha_itens')
+    .delete()
+    .eq('folha_id', id)
+
+  if (itensError) throw new Error(itensError.message)
+
+  const { error } = await db
+    .from('folhas_pagamento')
+    .delete()
+    .eq('id', id)
+
+  if (error) throw new Error(error.message)
+}
+
+async function createFolha(input: {
+  competencia: string
+  bu_id: string
+  userId: string
+}): Promise<string> {
+  const { competencia, bu_id, userId } = input
+
+  const { data: folha, error: folhaError } = await db
+    .from('folhas_pagamento')
+    .insert({
+      competencia,
+      bu_id,
+      status: 'rascunho',
+      total_bruto: 0,
+      total_liquido: 0,
+      total_encargos: 0,
+      total_beneficios: 0,
+      created_by: userId,
+    })
+    .select()
+    .single()
+
+  if (folhaError) throw new Error(folhaError.message)
+
+  const { data: funcionarios, error: funcError } = await db
+    .from('funcionarios')
+    .select('id, salario_bruto')
+    .eq('bu_id', bu_id)
+    .eq('ativo', true)
+
+  if (funcError) throw new Error(funcError.message)
+
+  if (funcionarios && funcionarios.length > 0) {
+    const itens = funcionarios.map((func: any) => ({
+      folha_id: folha.id,
+      funcionario_id: func.id,
+      salario_bruto: func.salario_bruto,
+      inss_desconto: 0,
+      irrf_desconto: 0,
+      vt_desconto: 0,
+      outros_descontos: 0,
+      fgts_empresa: Math.round(func.salario_bruto * 0.08),
+      inss_patronal: 0,
+      vale_refeicao: 0,
+      vale_transporte: 0,
+      plano_saude: 0,
+      outros_beneficios: 0,
+    }))
+
+    const { error: itensError } = await db
+      .from('folha_itens')
+      .insert(itens)
+
+    if (itensError) throw new Error(itensError.message)
+
+    const totalBruto = itens.reduce((sum: number, i: any) => sum + i.salario_bruto, 0)
+    const totalEncargos = itens.reduce((sum: number, i: any) => sum + i.fgts_empresa + i.inss_patronal, 0)
+
+    const { error: updateError } = await db
+      .from('folhas_pagamento')
+      .update({
+        total_bruto: totalBruto,
+        total_liquido: totalBruto,
+        total_encargos: totalEncargos,
+        total_beneficios: 0,
+      })
+      .eq('id', folha.id)
+
+    if (updateError) throw new Error(updateError.message)
+  }
+
+  return folha.id
+}
+
+async function updateFolhaItem(input: {
+  itemId: string
+  data: Record<string, any>
+}): Promise<void> {
+  const { itemId, data: updateData } = input
+
+  const { data: updated, error } = await db
+    .from('folha_itens')
+    .update(updateData)
+    .eq('id', itemId)
+    .select('folha_id')
+    .single()
+
+  if (error) throw new Error(error.message)
+
+  const folhaId = updated.folha_id
+
+  const { data: allItens, error: itensError } = await db
+    .from('folha_itens')
+    .select('salario_bruto, inss_desconto, irrf_desconto, vt_desconto, outros_descontos, salario_liquido, fgts_empresa, inss_patronal, vale_refeicao, vale_transporte, plano_saude, outros_beneficios')
+    .eq('folha_id', folhaId)
+
+  if (itensError) throw new Error(itensError.message)
+
+  let totalBruto = 0
+  let totalLiquido = 0
+  let totalEncargos = 0
+  let totalBeneficios = 0
+
+  for (const item of allItens ?? []) {
+    totalBruto += item.salario_bruto || 0
+    totalLiquido += item.salario_liquido || 0
+    totalEncargos += (item.fgts_empresa || 0) + (item.inss_patronal || 0)
+    totalBeneficios += (item.vale_refeicao || 0) + (item.vale_transporte || 0) + (item.plano_saude || 0) + (item.outros_beneficios || 0)
+  }
+
+  const { error: updateError } = await db
+    .from('folhas_pagamento')
+    .update({
+      total_bruto: totalBruto,
+      total_liquido: totalLiquido,
+      total_encargos: totalEncargos,
+      total_beneficios: totalBeneficios,
+    })
+    .eq('id', folhaId)
+
+  if (updateError) throw new Error(updateError.message)
+}
+
+const VALID_TRANSITIONS: Record<string, string[]> = {
+  rascunho: ['conferido'],
+  conferido: ['aprovado', 'rascunho'],
+  aprovado: ['pago'],
+}
+
+async function atualizarStatusFolha(input: {
+  folhaId: string
+  novoStatus: string
+  userId: string
+}): Promise<void> {
+  const { folhaId, novoStatus, userId } = input
+
+  const { data: folha, error: fetchError } = await db
+    .from('folhas_pagamento')
+    .select('status')
+    .eq('id', folhaId)
+    .single()
+
+  if (fetchError) throw new Error(fetchError.message)
+
+  const allowed = VALID_TRANSITIONS[folha.status]
+  if (!allowed || !allowed.includes(novoStatus)) {
+    throw new Error(`Transição inválida: ${folha.status} → ${novoStatus}`)
+  }
+
+  const update: Record<string, any> = { status: novoStatus }
+
+  if (novoStatus === 'aprovado') {
+    update.aprovado_por = userId
+    update.aprovado_em = new Date().toISOString()
+  }
+
+  const { error } = await db
+    .from('folhas_pagamento')
+    .update(update)
+    .eq('id', folhaId)
+
+  if (error) throw new Error(error.message)
+}
+
+function getDataPagamentoDesejada(competencia: string): string {
+  const [year, month] = competencia.split('-').map(Number)
+  let nextMonth = month + 1
+  let nextYear = year
+  if (nextMonth > 12) {
+    nextMonth = 1
+    nextYear += 1
+  }
+  const mm = String(nextMonth).padStart(2, '0')
+  return `${nextYear}-${mm}-05`
+}
+
+function getLastDayOfMonth(competencia: string): string {
+  const [year, month] = competencia.split('-').map(Number)
+  const lastDay = new Date(year, month, 0).getDate()
+  const mm = String(month).padStart(2, '0')
+  return `${year}-${mm}-${String(lastDay).padStart(2, '0')}`
+}
+
+async function gerarContasPagarFolha(input: {
+  folhaId: string
+  userId: string
+}): Promise<void> {
+  const { folhaId, userId } = input
+
+  const { data: folha, error: folhaError } = await db
+    .from('folhas_pagamento')
+    .select(FOLHA_DETAIL_SELECT)
+    .eq('id', folhaId)
+    .single()
+
+  if (folhaError) throw new Error(folhaError.message)
+  if (folha.status !== 'aprovado') throw new Error('Folha precisa estar aprovada para gerar contas a pagar.')
+
+  const { data: fornecedorInterno, error: fornError } = await db
+    .from('fornecedores')
+    .select('id')
+    .eq('is_interno', true)
+    .limit(1)
+    .single()
+
+  if (fornError || !fornecedorInterno) throw new Error('Fornecedor interno não encontrado. Cadastre um fornecedor com is_interno=true.')
+
+  const { data: planoContas, error: planoError } = await db
+    .from('plano_contas_admin')
+    .select('id, codigo')
+    .in('codigo', ['ADM-002', 'ADM-003', 'ADM-004', 'ADM-005'])
+
+  if (planoError) throw new Error(planoError.message)
+
+  const planoMap = new Map<string, string>()
+  for (const pc of planoContas ?? []) {
+    planoMap.set(pc.codigo, pc.id)
+  }
+
+  const salarioPlanoId = planoMap.get('ADM-002')
+  const beneficiosPlanoId = planoMap.get('ADM-003')
+  const vtPlanoId = planoMap.get('ADM-004')
+  const encargosPlanoId = planoMap.get('ADM-005')
+
+  const dataPagamento = getDataPagamentoDesejada(folha.competencia)
+  const dataVencimento = getLastDayOfMonth(folha.competencia)
+  const itens = folha.folha_itens ?? []
+  const linkRecords: Array<{ folha_id: string; conta_pagar_id: string; tipo: string }> = []
+
+  for (const item of itens) {
+    const funcNome = item.funcionarios?.nome ?? 'Funcionário'
+
+    const { data: cp, error: cpError } = await db
+      .from('contas_pagar')
+      .insert({
+        fornecedor_id: fornecedorInterno.id,
+        bu_id: folha.bu_id,
+        plano_contas_admin_id: salarioPlanoId,
+        descricao: `Salário ${folha.competencia} - ${funcNome}`,
+        valor: item.salario_liquido,
+        quantidade: 1,
+        valor_unitario: item.salario_liquido,
+        status: 'pendente',
+        origem: 'folha',
+        forma_pagamento: 'ted',
+        data_pagamento_desejada: dataPagamento,
+        data_vencimento: dataVencimento,
+        created_by: userId,
+      })
+      .select('id')
+      .single()
+
+    if (cpError) throw new Error(cpError.message)
+
+    linkRecords.push({ folha_id: folhaId, conta_pagar_id: cp.id, tipo: 'salario' })
+  }
+
+  let totalFgts = 0
+  let totalInssPatronal = 0
+  let totalVR = 0
+  let totalVT = 0
+  let totalPlanoSaude = 0
+
+  for (const item of itens) {
+    totalFgts += item.fgts_empresa || 0
+    totalInssPatronal += item.inss_patronal || 0
+    totalVR += item.vale_refeicao || 0
+    totalVT += item.vale_transporte || 0
+    totalPlanoSaude += item.plano_saude || 0
+  }
+
+  const aggregates: Array<{ valor: number; descricao: string; planoId: string | undefined; tipo: string }> = []
+
+  if (totalFgts > 0) {
+    aggregates.push({ valor: totalFgts, descricao: `FGTS ${folha.competencia}`, planoId: encargosPlanoId, tipo: 'fgts' })
+  }
+  if (totalInssPatronal > 0) {
+    aggregates.push({ valor: totalInssPatronal, descricao: `INSS Patronal ${folha.competencia}`, planoId: encargosPlanoId, tipo: 'inss_patronal' })
+  }
+  if (totalVR > 0) {
+    aggregates.push({ valor: totalVR, descricao: `Vale Refeição ${folha.competencia}`, planoId: beneficiosPlanoId, tipo: 'vr' })
+  }
+  if (totalVT > 0) {
+    aggregates.push({ valor: totalVT, descricao: `Vale Transporte ${folha.competencia}`, planoId: vtPlanoId, tipo: 'vt' })
+  }
+  if (totalPlanoSaude > 0) {
+    aggregates.push({ valor: totalPlanoSaude, descricao: `Plano de Saúde ${folha.competencia}`, planoId: beneficiosPlanoId, tipo: 'plano_saude' })
+  }
+
+  for (const agg of aggregates) {
+    const { data: cp, error: cpError } = await db
+      .from('contas_pagar')
+      .insert({
+        fornecedor_id: fornecedorInterno.id,
+        bu_id: folha.bu_id,
+        plano_contas_admin_id: agg.planoId,
+        descricao: agg.descricao,
+        valor: agg.valor,
+        quantidade: 1,
+        valor_unitario: agg.valor,
+        status: 'pendente',
+        origem: 'folha',
+        forma_pagamento: 'ted',
+        data_pagamento_desejada: dataPagamento,
+        data_vencimento: dataVencimento,
+        created_by: userId,
+      })
+      .select('id')
+      .single()
+
+    if (cpError) throw new Error(cpError.message)
+
+    linkRecords.push({ folha_id: folhaId, conta_pagar_id: cp.id, tipo: agg.tipo })
+  }
+
+  if (linkRecords.length > 0) {
+    const { error: linkError } = await db
+      .from('folha_contas_pagar')
+      .insert(linkRecords)
+
+    if (linkError) throw new Error(linkError.message)
+  }
+
+  const { error: statusError } = await db
+    .from('folhas_pagamento')
+    .update({ status: 'pago' })
+    .eq('id', folhaId)
+
+  if (statusError) throw new Error(statusError.message)
+}
+
+// ---------- Hooks ----------
+
+export function useFolhasPagamento(filters: FolhaFilters) {
+  return useQuery({
+    queryKey: ['folhas-pagamento', filters],
+    queryFn: () => fetchFolhasPagamento(filters),
+  })
+}
+
+export function useFolhaPagamento(id: string | undefined) {
+  return useQuery({
+    queryKey: ['folha-pagamento', id],
+    queryFn: () => fetchFolhaPagamento(id!),
+    enabled: !!id,
+  })
+}
+
+export function useCreateFolha() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: createFolha,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['folhas-pagamento'] })
+    },
+  })
+}
+
+export function useDeleteFolha() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: deleteFolha,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['folhas-pagamento'] })
+    },
+  })
+}
+
+export function useUpdateFolhaItem() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: updateFolhaItem,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['folhas-pagamento'] })
+      queryClient.invalidateQueries({ queryKey: ['folha-pagamento'] })
+    },
+  })
+}
+
+export function useAtualizarStatusFolha() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: atualizarStatusFolha,
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['folhas-pagamento'] })
+      queryClient.invalidateQueries({ queryKey: ['folha-pagamento', variables.folhaId] })
+    },
+  })
+}
+
+export function useGerarContasPagarFolha() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: gerarContasPagarFolha,
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['folhas-pagamento'] })
+      queryClient.invalidateQueries({ queryKey: ['folha-pagamento', variables.folhaId] })
+      queryClient.invalidateQueries({ queryKey: ['contas-pagar'] })
+    },
+  })
+}

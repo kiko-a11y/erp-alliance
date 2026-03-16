@@ -1,0 +1,296 @@
+import { useState, useEffect } from 'react'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { useCreateOperacao, useUpdateOperacao, useTeamMembers, type OperacaoInsert } from './useOperacoes'
+import { STATUS_OPERACAO_OPTIONS, buildOperacaoNome } from './operacoesHelpers'
+import type { Operacao, StatusOperacao } from '@/types'
+import { supabase } from '@/lib/supabase'
+import { Loader2 } from 'lucide-react'
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const db = supabase as any
+
+interface Props {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  operacao?: Operacao | null
+}
+
+export default function OperacaoForm({ open, onOpenChange, operacao }: Props) {
+  const isEdit = !!operacao
+
+  const [escritorio, setEscritorio] = useState('')
+  const [clienteNome, setClienteNome] = useState('')
+  const [projetoNome, setProjetoNome] = useState('')
+  const [descricaoExtra, setDescricaoExtra] = useState('')
+  const [responsavelId, setResponsavelId] = useState('')
+  const [status, setStatus] = useState<StatusOperacao>('novo_briefing')
+  const [buId, setBuId] = useState('')
+  const [dataDeadline, setDataDeadline] = useState('')
+  const [dataEvento, setDataEvento] = useState('')
+  const [observacao, setObservacao] = useState('')
+
+  const [bus, setBus] = useState<{ id: string; nome: string }[]>([])
+  const [clientes, setClientes] = useState<{ id: string; razao_social: string; nome_fantasia?: string }[]>([])
+  const [clienteId, setClienteId] = useState('')
+  const [clienteBusca, setClienteBusca] = useState('')
+
+  const { data: teamMembers } = useTeamMembers()
+  const createMutation = useCreateOperacao()
+  const updateMutation = useUpdateOperacao()
+
+  // Load BUs
+  useEffect(() => {
+    db.from('business_units').select('id, nome').order('nome').then(({ data }: any) => {
+      setBus(data || [])
+    })
+  }, [])
+
+  // Load clientes (with search)
+  useEffect(() => {
+    let q = db.from('clientes').select('id, razao_social, nome_fantasia').eq('ativo', true).order('razao_social').limit(50)
+    if (clienteBusca) {
+      q = q.or(`razao_social.ilike.%${clienteBusca}%,nome_fantasia.ilike.%${clienteBusca}%`)
+    }
+    q.then(({ data }: any) => {
+      setClientes(data || [])
+    })
+  }, [clienteBusca])
+
+  // Populate form when editing
+  useEffect(() => {
+    if (operacao) {
+      setEscritorio(operacao.escritorio || '')
+      setClienteNome(operacao.cliente_nome || '')
+      setProjetoNome(operacao.projeto_nome || '')
+      setDescricaoExtra(operacao.descricao_extra || '')
+      setResponsavelId(operacao.responsavel_id || '')
+      setStatus(operacao.status)
+      setBuId(operacao.bu_id || '')
+      setClienteId(operacao.cliente_id || '')
+      setDataDeadline(operacao.data_deadline || '')
+      setDataEvento(operacao.data_evento || '')
+      setObservacao(operacao.observacao || '')
+    } else {
+      setEscritorio('')
+      setClienteNome('')
+      setProjetoNome('')
+      setDescricaoExtra('')
+      setResponsavelId('')
+      setStatus('novo_briefing')
+      setBuId('')
+      setClienteId('')
+      setDataDeadline('')
+      setDataEvento('')
+      setObservacao('')
+    }
+  }, [operacao, open])
+
+  // Derive grupo from responsavel
+  function getGrupo(): string {
+    if (!responsavelId || !teamMembers) return ''
+    const member = teamMembers.find(m => m.id === responsavelId)
+    if (!member) return ''
+    const firstName = member.nome.split(' ')[0].toUpperCase()
+    return firstName
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+
+    const nome = buildOperacaoNome({ escritorio, cliente: clienteNome, projeto: projetoNome, extra: descricaoExtra })
+
+    const input: OperacaoInsert = {
+      nome,
+      escritorio: escritorio || undefined,
+      cliente_nome: clienteNome || undefined,
+      projeto_nome: projetoNome || undefined,
+      descricao_extra: descricaoExtra || undefined,
+      responsavel_id: responsavelId || null,
+      status,
+      bu_id: buId || null,
+      cliente_id: clienteId || null,
+      data_deadline: dataDeadline || null,
+      data_evento: dataEvento || null,
+      observacao: observacao || undefined,
+      grupo: getGrupo(),
+    }
+
+    try {
+      if (isEdit && operacao) {
+        await updateMutation.mutateAsync({ id: operacao.id, ...input })
+      } else {
+        await createMutation.mutateAsync(input)
+      }
+      onOpenChange(false)
+    } catch (err) {
+      console.error('Erro ao salvar operacao:', err)
+    }
+  }
+
+  const isPending = createMutation.isPending || updateMutation.isPending
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{isEdit ? 'Editar Operacao' : 'Nova Operacao'}</DialogTitle>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Row 1: Escritorio + Cliente */}
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label>Escritorio</Label>
+              <Select value={escritorio} onValueChange={setEscritorio}>
+                <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="BH">BH</SelectItem>
+                  <SelectItem value="SP">SP</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Cliente (nome)</Label>
+              <Input
+                value={clienteNome}
+                onChange={e => setClienteNome(e.target.value)}
+                placeholder="Nome do cliente"
+              />
+            </div>
+          </div>
+
+          {/* Row 2: Projeto + Extra */}
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label>Projeto / Evento *</Label>
+              <Input
+                value={projetoNome}
+                onChange={e => setProjetoNome(e.target.value)}
+                placeholder="Nome do projeto"
+                required
+              />
+            </div>
+            <div>
+              <Label>Info Extra</Label>
+              <Input
+                value={descricaoExtra}
+                onChange={e => setDescricaoExtra(e.target.value)}
+                placeholder="Datas, detalhes..."
+              />
+            </div>
+          </div>
+
+          {/* Row 3: Responsavel + Status */}
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label>Responsavel</Label>
+              <Select value={responsavelId} onValueChange={setResponsavelId}>
+                <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
+                <SelectContent>
+                  {(teamMembers || []).map(m => (
+                    <SelectItem key={m.id} value={m.id}>{m.nome}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Status</Label>
+              <Select value={status} onValueChange={v => setStatus(v as StatusOperacao)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {STATUS_OPERACAO_OPTIONS.map(o => (
+                    <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          {/* Row 4: BU + Cliente vinculado */}
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label>Business Unit</Label>
+              <Select value={buId} onValueChange={setBuId}>
+                <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
+                <SelectContent>
+                  {bus.map(b => (
+                    <SelectItem key={b.id} value={b.id}>{b.nome}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Vincular Cliente (cadastro)</Label>
+              <div className="space-y-1">
+                <Input
+                  value={clienteBusca}
+                  onChange={e => setClienteBusca(e.target.value)}
+                  placeholder="Buscar cliente..."
+                  className="text-xs"
+                />
+                <Select value={clienteId || 'none'} onValueChange={v => setClienteId(v === 'none' ? '' : v)}>
+                  <SelectTrigger><SelectValue placeholder="Nenhum" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Nenhum</SelectItem>
+                    {clientes.map(c => (
+                      <SelectItem key={c.id} value={c.id}>
+                        {c.nome_fantasia || c.razao_social}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </div>
+
+          {/* Row 5: Datas */}
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label>Data Deadline</Label>
+              <Input type="date" value={dataDeadline} onChange={e => setDataDeadline(e.target.value)} />
+            </div>
+            <div>
+              <Label>Data Evento</Label>
+              <Input type="date" value={dataEvento} onChange={e => setDataEvento(e.target.value)} />
+            </div>
+          </div>
+
+          {/* Observacao */}
+          <div>
+            <Label>Observacao</Label>
+            <Textarea
+              value={observacao}
+              onChange={e => setObservacao(e.target.value)}
+              placeholder="Notas adicionais..."
+              rows={3}
+            />
+          </div>
+
+          {/* Preview do nome */}
+          <div className="rounded bg-slate-50 p-3">
+            <p className="text-xs text-slate-500">Nome gerado:</p>
+            <p className="text-sm font-medium">
+              {buildOperacaoNome({ escritorio, cliente: clienteNome, projeto: projetoNome, extra: descricaoExtra }) || '(preencha os campos acima)'}
+            </p>
+          </div>
+
+          {/* Actions */}
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={isPending || !projetoNome}>
+              {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {isEdit ? 'Salvar' : 'Criar'}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
