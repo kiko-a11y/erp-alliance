@@ -65,8 +65,7 @@ export const NSCO_COLUMNS: OrcColumnDef[] = [
   // Pagamento
   { id: 'pago', label: 'Pago', group: 'pagamento', defaultWidth: 100, align: 'right' },
   { id: 'falta', label: 'Falta', group: 'pagamento', defaultWidth: 100, align: 'right' },
-  // Extra
-  { id: 'saving', label: 'Saving', group: 'extra', defaultWidth: 100, align: 'right' },
+  // Extra (saving removido — configurado no formulário de Programar Pagamento)
   { id: 'observacao', label: 'Obs', group: 'extra', defaultWidth: 120, align: 'left' },
   { id: 'status', label: 'Status', group: 'extra', defaultWidth: 90, align: 'center' },
   { id: 'acoes', label: 'Acoes', group: 'extra', defaultWidth: 72, align: 'center' },

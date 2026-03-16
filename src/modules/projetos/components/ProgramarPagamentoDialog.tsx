@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { Loader2, Upload, FileText, X, Receipt, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -18,11 +18,12 @@ import {
   DialogFooter,
   DialogDescription,
 } from '@/components/ui/dialog'
+import { Checkbox } from '@/components/ui/checkbox'
 import { formatBRL, parseBRL } from '@/lib/formatters'
 import { calcTotal } from '../useOrcamento'
-import { calcSaving } from '../nscoCalc'
 import type { ProjetoItemOrcamento } from '@/types'
 import { useCreateContaPagar, useUploadNF } from '@/modules/contas-a-pagar/useContasPagar'
+import { supabase } from '@/lib/supabase'
 import { useNFsPendentesByFornecedor } from '@/modules/fiscal/useFiscal'
 import { useAuth } from '@/contexts/AuthContext'
 
@@ -68,6 +69,19 @@ export default function ProgramarPagamentoDialog({
   })
   const [parcelas, setParcelas] = useState<Parcela[]>([{ data: '', valor: '' }])
   const [nfFile, setNfFile] = useState<File | null>(null)
+  const [temSaving, setTemSaving] = useState(false)
+  const [savingValorStr, setSavingValorStr] = useState('')
+
+  // Reset saving ao trocar de item
+  useEffect(() => {
+    if (item) {
+      setTemSaving(item.tem_saving ?? false)
+      setSavingValorStr(item.saving_valor ? formatBRL(item.saving_valor) : '')
+    } else {
+      setTemSaving(false)
+      setSavingValorStr('')
+    }
+  }, [item?.id])
 
   if (!item) return null
 
@@ -77,12 +91,9 @@ export default function ProgramarPagamentoDialog({
     item.valor_unitario_realizado
   )
 
-  // Saving: se tem saving, o valor programado é total - saving
-  const { valorProgramado, savingAmount } = calcSaving(
-    totalRealizado,
-    item.tem_saving,
-    item.saving_valor
-  )
+  // Saving calculado dos campos locais
+  const savingAmount = temSaving ? (parseBRL(savingValorStr) || 0) : 0
+  const valorProgramado = Math.max(totalRealizado - savingAmount, 0)
 
   // Soma das parcelas
   const totalParcelas = parcelas.reduce((sum, p) => sum + (p.valor ? parseBRL(p.valor) : 0), 0)
@@ -125,6 +136,15 @@ export default function ProgramarPagamentoDialog({
 
   async function handleSubmit() {
     if (!item || !user) return
+
+    // Salvar saving no item do orcamento
+    await supabase
+      .from('projeto_itens_orcamento')
+      .update({
+        tem_saving: temSaving,
+        saving_valor: temSaving ? savingAmount : 0,
+      })
+      .eq('id', item.id)
 
     const totalParcelas = parcelas.length
     const basePayload = {
@@ -229,28 +249,45 @@ export default function ProgramarPagamentoDialog({
             </div>
           </div>
 
-          {/* Saving info */}
-          {savingAmount > 0 && (
-            <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 space-y-1.5 text-sm">
-              <div className="flex justify-between">
-                <span className="text-emerald-700 font-medium">Saving</span>
-                <span className="font-bold text-emerald-700 font-mono">
-                  - {formatBRL(savingAmount)}
-                </span>
-              </div>
-              <div className="flex justify-between border-t border-emerald-200 pt-1.5">
-                <span className="text-emerald-700 font-medium">Valor a Programar</span>
-                <span className="font-bold text-emerald-800 font-mono">
-                  {formatBRL(valorProgramado)}
-                </span>
-              </div>
-              {item.saving_fornecedor_recebe && (
-                <p className="text-xs text-emerald-600 mt-1">
-                  Fornecedor recebe direto do cliente. Saving fica como credito para a naSala.
-                </p>
-              )}
+          {/* Saving */}
+          <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 space-y-2">
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="tem_saving"
+                checked={temSaving}
+                onCheckedChange={(checked) => {
+                  setTemSaving(!!checked)
+                  if (!checked) setSavingValorStr('')
+                }}
+              />
+              <label htmlFor="tem_saving" className="text-sm font-medium text-emerald-700 cursor-pointer">
+                Este pagamento tem saving?
+              </label>
             </div>
-          )}
+
+            {temSaving && (
+              <div className="space-y-2 pt-1">
+                <div className="space-y-1">
+                  <Label className="text-xs text-emerald-600">Valor do saving</Label>
+                  <Input
+                    type="text"
+                    value={savingValorStr}
+                    onChange={(e) => setSavingValorStr(e.target.value)}
+                    placeholder="R$ 0,00"
+                    className="border-emerald-300 focus:border-emerald-500"
+                  />
+                </div>
+                {savingAmount > 0 && (
+                  <div className="flex justify-between text-sm pt-1 border-t border-emerald-200">
+                    <span className="text-emerald-700">Saving: <strong className="font-mono">- {formatBRL(savingAmount)}</strong></span>
+                    <span className="text-emerald-800 font-bold font-mono">
+                      A pagar: {formatBRL(valorProgramado)}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
 
           {/* NFs pendentes do fornecedor */}
           {nfsPendentes && nfsPendentes.length > 0 && (
