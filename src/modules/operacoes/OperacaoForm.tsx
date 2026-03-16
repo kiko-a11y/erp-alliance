@@ -7,10 +7,10 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useCreateOperacao, useUpdateOperacao, useTeamMembers, type OperacaoInsert } from './useOperacoes'
 import { STATUS_OPERACAO_OPTIONS, buildOperacaoNome, statusToGrupo } from './operacoesHelpers'
-import type { Operacao, StatusOperacao, QuadroOperacao } from '@/types'
+import type { Operacao, StatusOperacao, QuadroOperacao, EquipeOperacao } from '@/types'
 import { useAuth } from '@/contexts/AuthContext'
 import { supabase } from '@/lib/supabase'
-import { Loader2 } from 'lucide-react'
+import { Loader2, X, Plus } from 'lucide-react'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any
@@ -36,6 +36,7 @@ export default function OperacaoForm({ open, onOpenChange, operacao, quadro }: P
   const [dataDeadline, setDataDeadline] = useState('')
   const [dataEvento, setDataEvento] = useState('')
   const [observacao, setObservacao] = useState('')
+  const [equipe, setEquipe] = useState<EquipeOperacao>({})
 
   const [bus, setBus] = useState<{ id: string; nome: string; fluxo?: string }[]>([])
   const [clientes, setClientes] = useState<{ id: string; razao_social: string; nome_fantasia?: string }[]>([])
@@ -78,6 +79,7 @@ export default function OperacaoForm({ open, onOpenChange, operacao, quadro }: P
       setDataDeadline(operacao.data_deadline || '')
       setDataEvento(operacao.data_evento || '')
       setObservacao(operacao.observacao || '')
+      setEquipe(operacao.equipe || {})
     } else {
       setEscritorio('')
       setClienteNome('')
@@ -90,6 +92,7 @@ export default function OperacaoForm({ open, onOpenChange, operacao, quadro }: P
       setDataDeadline('')
       setDataEvento('')
       setObservacao('')
+      setEquipe({})
     }
   }, [operacao, open])
 
@@ -130,6 +133,9 @@ export default function OperacaoForm({ open, onOpenChange, operacao, quadro }: P
       observacao: observacao || undefined,
       grupo: getGrupo(),
       quadro: getQuadro(),
+      equipe: Object.fromEntries(
+        Object.entries(equipe).filter(([, v]) => v && v.length > 0)
+      ) as EquipeOperacao,
     }
 
     try {
@@ -296,6 +302,68 @@ export default function OperacaoForm({ open, onOpenChange, operacao, quadro }: P
               <Label>Data Evento</Label>
               <Input type="date" value={dataEvento} onChange={e => setDataEvento(e.target.value)} />
             </div>
+          </div>
+
+          {/* Row 6: Equipe */}
+          <div className="space-y-2">
+            <Label className="text-sm font-semibold">Equipe</Label>
+            {([
+              { key: 'planejamento' as const, label: 'Planejamento' },
+              { key: 'criacao' as const, label: 'Criação' },
+              { key: 'arquitetura' as const, label: 'Arquitetura' },
+              { key: 'producao' as const, label: 'Produção' },
+              { key: 'squad' as const, label: 'Squad' },
+            ]).map(({ key, label }) => (
+              <div key={key} className="flex items-start gap-2">
+                <span className="w-28 shrink-0 text-xs font-medium text-slate-600 pt-2">{label}</span>
+                <div className="flex-1">
+                  <div className="flex flex-wrap gap-1 mb-1">
+                    {(equipe[key] || []).map((nome, idx) => (
+                      <span
+                        key={idx}
+                        className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-xs text-indigo-700"
+                      >
+                        {nome}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const arr = [...(equipe[key] || [])]
+                            arr.splice(idx, 1)
+                            setEquipe({ ...equipe, [key]: arr })
+                          }}
+                          className="rounded-full p-0.5 hover:bg-indigo-200"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                  <Select
+                    value=""
+                    onValueChange={(memberId) => {
+                      const membro = teamMembers?.find(m => m.id === memberId)
+                      if (!membro) return
+                      const current = equipe[key] || []
+                      if (current.includes(membro.nome)) return
+                      setEquipe({ ...equipe, [key]: [...current, membro.nome] })
+                    }}
+                  >
+                    <SelectTrigger className="h-7 text-xs">
+                      <span className="text-slate-400 flex items-center gap-1">
+                        <Plus className="h-3 w-3" /> Adicionar
+                      </span>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(teamMembers || [])
+                        .filter(m => !(equipe[key] || []).includes(m.nome))
+                        .map(m => (
+                          <SelectItem key={m.id} value={m.id}>{m.nome}</SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            ))}
           </div>
 
           {/* Observacao */}
