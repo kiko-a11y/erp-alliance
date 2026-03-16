@@ -14,7 +14,7 @@ import {
   useUpdateOperacao,
   type OperacaoFilters,
 } from './useOperacoes'
-import { STATUS_OPERACAO_MAP, STATUS_BY_QUADRO, QUADRO_OPTIONS } from './operacoesHelpers'
+import { STATUS_OPERACAO_MAP, STATUS_BY_QUADRO, QUADRO_OPTIONS, EQUIPE_FIELDS_VALIDOS } from './operacoesHelpers'
 import OperacaoForm from './OperacaoForm'
 import ImportarOperacoesDialog from './ImportarOperacoesDialog'
 import type { Operacao, StatusOperacao, QuadroOperacao } from '@/types'
@@ -467,7 +467,7 @@ function OperacaoCard({
         {operacao.equipe && (
           <p className="truncate text-xs text-slate-400">
             {Object.entries(operacao.equipe)
-              .filter(([, v]) => v && v.length > 0)
+              .filter(([k, v]) => v && (v as string[]).length > 0 && (EQUIPE_FIELDS_VALIDOS as readonly string[]).includes(k))
               .map(([k, v]) => `${k}: ${(v as string[]).join(', ')}`)
               .join(' · ')}
           </p>

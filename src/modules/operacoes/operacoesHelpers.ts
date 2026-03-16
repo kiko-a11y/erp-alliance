@@ -123,6 +123,26 @@ export const STATUS_BY_QUADRO: Record<QuadroOperacao, StatusOperacao[]> = {
   fluxo_cidade: FLUXO_STATUSES,
 }
 
+// ---------- Status → Grupo padrão ----------
+
+/** Mapeia o status de uma operação para o grupo-padrão no board.
+ *  Operações com status "validação" → grupo VALIDAÇÃO, etc.
+ *  Quando o status é proximo_evento, o grupo vira o nome do responsável (comportamento original).
+ */
+export function statusToGrupo(status: StatusOperacao, responsavelNome?: string): string {
+  switch (status) {
+    case 'validacao': return 'VALIDAÇÃO'
+    case 'proximo_evento': return responsavelNome?.split(' ')[0]?.toUpperCase() || 'PROXIMOS EVENTOS'
+    case 'entregue': return 'EVENTOS ENTREGUES'
+    case 'standby': return 'STAND BY'
+    case 'cancelado': return 'CANCELADOS'
+  }
+}
+
+// ---------- Campos válidos de equipe ----------
+
+export const EQUIPE_FIELDS_VALIDOS = ['planejamento', 'criacao', 'arquitetura', 'producao', 'squad'] as const
+
 // ---------- BU → Fluxo mapping ----------
 
 /** Mapeia um BU para o fluxo correspondente. Retorna null se não tem fluxo (ex: Complex). */

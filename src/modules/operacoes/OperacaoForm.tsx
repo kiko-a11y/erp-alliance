@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useCreateOperacao, useUpdateOperacao, useTeamMembers, type OperacaoInsert } from './useOperacoes'
-import { STATUS_OPERACAO_OPTIONS, buildOperacaoNome } from './operacoesHelpers'
+import { STATUS_OPERACAO_OPTIONS, buildOperacaoNome, statusToGrupo } from './operacoesHelpers'
 import type { Operacao, StatusOperacao, QuadroOperacao } from '@/types'
 import { supabase } from '@/lib/supabase'
 import { Loader2 } from 'lucide-react'
@@ -91,13 +91,12 @@ export default function OperacaoForm({ open, onOpenChange, operacao, quadro }: P
     }
   }, [operacao, open])
 
-  // Derive grupo from responsavel
+  // Derive grupo from status + responsavel
   function getGrupo(): string {
-    if (!responsavelId || !teamMembers) return ''
-    const member = teamMembers.find(m => m.id === responsavelId)
-    if (!member) return ''
-    const firstName = member.nome.split(' ')[0].toUpperCase()
-    return firstName
+    const responsavelNome = responsavelId && teamMembers
+      ? teamMembers.find(m => m.id === responsavelId)?.nome
+      : undefined
+    return statusToGrupo(status, responsavelNome)
   }
 
   // Derive quadro from BU selection
