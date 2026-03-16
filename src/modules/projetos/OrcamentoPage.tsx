@@ -658,16 +658,37 @@ export default function OrcamentoPage() {
   )
 
   const handleAddItem = useCallback(
-    (grupoId: string) => {
+    async (grupoId: string) => {
       if (!id || !user) return
       const currentGrupos = gruposRef.current
       const grupo = currentGrupos?.find((g: any) => g.id === grupoId)
-      const firstSubgrupo = grupo?.subgrupos?.[0]
-      if (!firstSubgrupo) return
+      let subgrupoId: string | undefined = grupo?.subgrupos?.[0]?.id
+
+      // Se não tem subgrupo, criar um padrão "Geral"
+      if (!subgrupoId) {
+        try {
+          const { supabase } = await import('@/lib/supabase')
+          const { data: newSub, error } = await (supabase as any)
+            .from('projeto_subgrupos')
+            .insert({ grupo_id: grupoId, nome: 'Geral' })
+            .select('id')
+            .single()
+          if (error || !newSub) {
+            console.error('Erro ao criar subgrupo:', error)
+            return
+          }
+          subgrupoId = newSub.id
+        } catch (err) {
+          console.error('Erro ao criar subgrupo:', err)
+          return
+        }
+      }
+
+      if (!subgrupoId) return
       createItem.mutate({
         projeto_id: id,
         grupo_id: grupoId,
-        subgrupo_id: firstSubgrupo.id,
+        subgrupo_id: subgrupoId,
         created_by: user.id,
       })
     },
@@ -849,8 +870,7 @@ export default function OrcamentoPage() {
         .eq('projeto_id', id)
 
       setShareLink(null)
-      setShareDialogOpen(false)
-      alert('Link de compartilhamento desativado com sucesso.')
+      // Não fecha o dialog — mostra opção de gerar novo
     } catch (err) {
       console.error('Erro ao revogar link:', err)
     }
@@ -1383,7 +1403,7 @@ export default function OrcamentoPage() {
 
       {/* Planilha */}
       <div className="rounded-lg border border-slate-200 bg-white shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" style={{ maxHeight: 'calc(100vh - 280px)', overflowY: 'auto' }}>
           <table className="w-full text-sm border-collapse" style={{ minWidth: 1500 }}>
             <thead>
               {/* Linha 1: Grupos (ORCADO / REALIZADO / PAGAMENTO) */}
@@ -1663,6 +1683,14 @@ export default function OrcamentoPage() {
                 <p>• O cliente pode exportar em Excel e salvar como PDF</p>
                 <p>• Colunas de saving nao aparecem na visao publica</p>
               </div>
+            </div>
+          ) : !shareLoading ? (
+            <div className="space-y-4 py-4 text-center">
+              <p className="text-sm text-slate-500">Nenhum link ativo. Gere um novo link para compartilhar.</p>
+              <Button onClick={handleShareLink}>
+                <Link2 className="h-4 w-4 mr-2" />
+                Gerar Novo Link
+              </Button>
             </div>
           ) : null}
 

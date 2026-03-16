@@ -125,12 +125,7 @@ export async function exportStyledExcel(opts: ExportOptions) {
     { key: 'falta', header: 'Falta', width: 14, block: 'pagamento', numFmt: '#,##0.00', align: 'right' },
   )
 
-  // Saving só nSco
-  if (isNsco) {
-    cols.push(
-      { key: 'saving', header: 'Saving', width: 12, block: 'extra', numFmt: '#,##0.00', align: 'right' },
-    )
-  }
+  // Saving removido do export — informação sigilosa
 
   cols.push(
     { key: 'obs', header: 'Obs', width: 24, block: 'extra', align: 'left' },
@@ -348,11 +343,49 @@ export async function exportStyledExcel(opts: ExportOptions) {
         rowData.fee = brl(nscoFee)
         rowData.enc_imp = brl(nscoImp)
         rowData.valor_final = brl(nscoVF)
-        rowData.saving = item.tem_saving ? brl(item.saving_valor || 0) : 0
       }
 
       const dataRow = ws.addRow(cols.map((c) => rowData[c.key] ?? ''))
       dataRow.height = 20
+      const rowNum = dataRow.number
+
+      // Adicionar fórmulas nas colunas calculadas
+      const colIndex = (key: string) => cols.findIndex(c => c.key === key) + 1
+      const colLetter = (idx: number) => String.fromCharCode(64 + idx)
+
+      // Total Orçado = Qtd × Dias × V.Unit / 100
+      const qtdOrcIdx = colIndex('qtd_orc')
+      const diasOrcIdx = colIndex('dias_orc')
+      const vunitOrcIdx = colIndex('vunit_orc')
+      const totalOrcIdx = colIndex('total_orc')
+      if (qtdOrcIdx > 0 && diasOrcIdx > 0 && vunitOrcIdx > 0 && totalOrcIdx > 0) {
+        dataRow.getCell(totalOrcIdx).value = {
+          formula: `${colLetter(qtdOrcIdx)}${rowNum}*${colLetter(diasOrcIdx)}${rowNum}*${colLetter(vunitOrcIdx)}${rowNum}`,
+          result: brl(totalOrc),
+        } as any
+      }
+
+      // Total Realizado = Qtd × Dias × V.Unit / 100
+      const qtdRealIdx = colIndex('qtd_real')
+      const diasRealIdx = colIndex('dias_real')
+      const vunitRealIdx = colIndex('vunit_real')
+      const totalRealIdx = colIndex('total_real')
+      if (qtdRealIdx > 0 && diasRealIdx > 0 && vunitRealIdx > 0 && totalRealIdx > 0) {
+        dataRow.getCell(totalRealIdx).value = {
+          formula: `${colLetter(qtdRealIdx)}${rowNum}*${colLetter(diasRealIdx)}${rowNum}*${colLetter(vunitRealIdx)}${rowNum}`,
+          result: brl(totalReal),
+        } as any
+      }
+
+      // Falta = Total Realizado - Pago
+      const pagoIdx = colIndex('pago')
+      const faltaIdx = colIndex('falta')
+      if (totalRealIdx > 0 && pagoIdx > 0 && faltaIdx > 0) {
+        dataRow.getCell(faltaIdx).value = {
+          formula: `MAX(${colLetter(totalRealIdx)}${rowNum}-${colLetter(pagoIdx)}${rowNum},0)`,
+          result: brl(faltaPagar),
+        } as any
+      }
 
       // Estilizar células
       const isEven = itemIdx % 2 === 0
