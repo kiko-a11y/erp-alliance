@@ -29,7 +29,6 @@ import {
   Briefcase,
   AlertTriangle,
   CheckCircle2,
-  Clock,
   CalendarDays,
   Sparkles,
   Truck,

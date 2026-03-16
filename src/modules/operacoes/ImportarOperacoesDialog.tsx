@@ -82,64 +82,6 @@ export default function ImportarOperacoesDialog({ open, onOpenChange, quadro }: 
     reader.readAsBinaryString(file)
   }
 
-  // ---------- Parser: Atendimento (items + subitems) ----------
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  function parseMondayAtendimento(rows: any[][]): ParsedItem[] {
-    const items: ParsedItem[] = []
-    let currentGrupo = ''
-    let currentItem: ParsedItem | null = null
-    let inSubitems = false
-
-    for (let i = 0; i < rows.length; i++) {
-      const row = rows[i]
-      const col0 = String(row[0] || '').trim()
-      const col1 = String(row[1] || '').trim()
-      const col2 = String(row[2] || '').trim()
-      const col3 = String(row[3] || '').trim()
-      const col4 = String(row[4] || '').trim()
-
-      if (col0 === 'Name' && (col1 === 'Subelementos' || col2 === 'Pessoa')) continue
-      if (col0 === 'Subitems') { inSubitems = true; continue }
-
-      if (col0 && !col1 && !col2 && !col3 && !col4 && !col0.includes('|') && !col0.includes(' to ')) {
-        currentGrupo = col0.toUpperCase()
-        inSubitems = false
-        continue
-      }
-
-      if (col4 && String(col4).includes(' to ')) continue
-      if (col0 && String(col0).includes(' to ')) continue
-
-      if (inSubitems && !col0 && col1) {
-        if (currentItem) {
-          const tarefaData = row[4] instanceof Date
-            ? row[4].toISOString().split('T')[0]
-            : String(col4 || '').split(' ')[0] || ''
-          currentItem.tarefas.push({ nome: col1, responsavel: col2, status: col3, data: tarefaData })
-        }
-        continue
-      }
-
-      if (col0 && col0 !== 'Subitems') {
-        inSubitems = false
-        const parts = col0.split('|').map((s: string) => s.trim())
-        const escritorio = parts.length > 1 ? parts[0] : ''
-        const clienteNome = parts.length > 2 ? parts[1] : parts.length > 1 ? parts[1] : ''
-        const projetoNome = parts.length > 2 ? parts[2] : parts.length === 1 ? parts[0] : ''
-        const extra = parts.length > 3 ? parts.slice(3).join(' | ') : ''
-        const itemData = row[4] instanceof Date ? row[4].toISOString().split('T')[0] : String(col4 || '').split(' ')[0] || ''
-
-        currentItem = {
-          nome: col0, escritorio, clienteNome, projetoNome, extra,
-          responsavel: col2, status: col3, data: itemData, grupo: currentGrupo, tarefas: [],
-        }
-        items.push(currentItem)
-      }
-    }
-    return items
-  }
-
   // ---------- Parser: Quadro Geral (19 colunas, sem subitems) ----------
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -205,7 +147,7 @@ export default function ImportarOperacoesDialog({ open, onOpenChange, quadro }: 
         const col7 = String(row[7] || '').trim()  // Planejamento
         const col8 = String(row[8] || '').trim()  // Producao
         const col9 = String(row[9] || '').trim()  // Criacao
-        const col10 = String(row[10] || '').trim() // Cenografia
+        // col10 = Cenografia (não utilizado)
         const statusEvento = String(row[12] || '').trim()
         const idEvento = String(row[13] || '').trim()
 
