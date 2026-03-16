@@ -282,16 +282,16 @@ function DashboardContent({ data }: { data: ProjetoDashboardData }) {
             iconColor="text-emerald-600"
             title="nSala Recebe"
             value={formatBRL(nscoTotalFee + nscoTotalImposto)}
-            detail="Fee + Impostos"
+            detail="Fee + Impostos cobrados"
           />
           {nscoMargem && (
             <KpiCard
               icon={nscoMargem.margemNsco >= 0 ? TrendingUp : TrendingDown}
               iconBg={nscoMargem.margemNsco >= 0 ? 'bg-green-100' : 'bg-red-100'}
               iconColor={nscoMargem.margemNsco >= 0 ? 'text-green-600' : 'text-red-600'}
-              title="Margem nSco"
+              title="Margem de Contribuição"
               value={formatBRL(nscoMargem.margemNsco)}
-              detail={`Fee${nscoMargem.totalSaving > 0 ? ' + Saving' : ''} - Imp.Real(${projeto.imposto_real_percentual ?? 12}%)`}
+              detail={`${nscoTotalFinal > 0 ? safePct(nscoMargem.margemNsco, nscoTotalFinal) : 0}%`}
             />
           )}
         </div>
@@ -301,41 +301,67 @@ function DashboardContent({ data }: { data: ProjetoDashboardData }) {
       {nscoMargem && (
         <Card>
           <CardHeader>
-            <CardTitle>Composição da Margem nSco</CardTitle>
-            <p className="text-sm text-muted-foreground">
-              Imposto real: {projeto.imposto_real_percentual ?? 12}% sobre NFs emitidas
-            </p>
+            <div className="flex items-center justify-between">
+              <CardTitle>Composição da Margem nSco</CardTitle>
+              <span className="text-sm text-muted-foreground">
+                Imposto real: {projeto.imposto_real_percentual ?? 12}% sobre o Fee
+              </span>
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-5 text-center">
-              <div>
-                <p className="text-sm text-muted-foreground">Fee</p>
-                <p className="text-lg font-semibold text-indigo-600">
-                  + {formatBRL(nscoMargem.totalFee)}
-                </p>
+            <div className="space-y-3">
+              {/* Linha: Valor Final Cliente */}
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">Valor Final Cliente</span>
+                <span className="font-semibold">{formatBRL(nscoMargem.valorFinalCliente)}</span>
               </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Saving</p>
-                <p className="text-lg font-semibold text-emerald-600">
-                  {nscoMargem.totalSaving > 0 ? `+ ${formatBRL(nscoMargem.totalSaving)}` : '—'}
-                </p>
+              {/* Linha: Custo Fornecedores */}
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">(−) Custo Fornecedores</span>
+                <span className="font-semibold text-red-600">− {formatBRL(nscoMargem.custoFornecedores)}</span>
               </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Margem Interna</p>
-                <p className="text-lg font-semibold text-purple-600">
-                  {nscoMargem.margemInterna > 0 ? `+ ${formatBRL(nscoMargem.margemInterna)}` : '—'}
-                </p>
+              {/* Linha: Imposto Real */}
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">
+                  (−) Imposto Real ({projeto.imposto_real_percentual ?? 12}% × Fee {formatBRL(nscoMargem.totalFee)})
+                </span>
+                <span className="font-semibold text-red-600">− {formatBRL(nscoMargem.impostoRealPago)}</span>
               </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Imp. Real Pago</p>
-                <p className="text-lg font-semibold text-red-600">
-                  - {formatBRL(nscoMargem.impostoRealPago)}
-                </p>
+              {/* Linha: Margem Interna (se houver) */}
+              {nscoMargem.margemInterna > 0 && (
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">(+) Margem Interna</span>
+                  <span className="font-semibold text-purple-600">+ {formatBRL(nscoMargem.margemInterna)}</span>
+                </div>
+              )}
+              {/* Linha: Saving (se houver) */}
+              {nscoMargem.totalSaving > 0 && (
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">(+) Saving</span>
+                  <span className="font-semibold text-emerald-600">+ {formatBRL(nscoMargem.totalSaving)}</span>
+                </div>
+              )}
+              {/* Separador */}
+              <Separator />
+              {/* Resultado */}
+              <div className="flex items-center justify-between">
+                <span className="font-semibold">Margem de Contribuição</span>
+                <div className="text-right">
+                  <span className={`text-xl font-bold ${nscoMargem.margemNsco >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                    {formatBRL(nscoMargem.margemNsco)}
+                  </span>
+                  <span className={`ml-2 text-sm ${nscoMargem.margemNsco >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                    ({nscoMargem.valorFinalCliente > 0 ? safePct(nscoMargem.margemNsco, nscoMargem.valorFinalCliente) : 0}%)
+                  </span>
+                </div>
               </div>
-              <div>
-                <p className="text-sm text-muted-foreground font-semibold">Resultado</p>
-                <p className={`text-xl font-bold ${nscoMargem.margemNsco >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                  = {formatBRL(nscoMargem.margemNsco)}
+              {/* Detalhamento resumido */}
+              <div className="rounded-md bg-slate-50 p-3 text-xs text-muted-foreground">
+                <p>
+                  Custo total: {formatBRL(nscoMargem.custoFornecedores + nscoMargem.impostoRealPago)} (fornecedores + imposto real)
+                </p>
+                <p>
+                  Impostos cobrados do cliente: {formatBRL(nscoMargem.totalImpostoCobrado)} ({projeto.imposto_percentual ?? 0}% sobre fee) — retido pela nSala
                 </p>
               </div>
             </div>

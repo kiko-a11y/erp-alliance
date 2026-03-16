@@ -88,7 +88,6 @@ interface FormData {
   // nSco
   fee_percentual: string
   imposto_percentual: string
-  imposto_real_percentual: string
 }
 
 const INITIAL_FORM: FormData = {
@@ -103,7 +102,6 @@ const INITIAL_FORM: FormData = {
   status: 'aprovado',
   fee_percentual: '15',
   imposto_percentual: '23.61',
-  imposto_real_percentual: '12',
 }
 
 // ---------- Component ----------
@@ -148,7 +146,6 @@ export default function ProjetoForm() {
         status: projeto.status,
         fee_percentual: projeto.fee_percentual != null ? String(projeto.fee_percentual) : '',
         imposto_percentual: projeto.imposto_percentual != null ? String(projeto.imposto_percentual) : '',
-        imposto_real_percentual: projeto.imposto_real_percentual != null ? String(projeto.imposto_real_percentual) : '12',
       })
       setTemSocios(projeto.tem_socios_externos || false)
     }
@@ -186,9 +183,6 @@ export default function ProjetoForm() {
           }
           if (!prev.fee_percentual || prev.fee_percentual === '0') {
             next.fee_percentual = '15'
-          }
-          if (!prev.imposto_real_percentual || prev.imposto_real_percentual === '0') {
-            next.imposto_real_percentual = '12'
           }
         }
       }
@@ -350,7 +344,6 @@ export default function ProjetoForm() {
     const isNsco = getTipoBu() === 'nsco'
     const feePercentual = isNsco && form.fee_percentual ? parseFloat(form.fee_percentual) : null
     const impostoPercentual = isNsco && form.imposto_percentual ? parseFloat(form.imposto_percentual) : null
-    const impostoRealPercentual = isNsco && form.imposto_real_percentual ? parseFloat(form.imposto_real_percentual) : null
 
     if (isEditing) {
       updateMutation.mutate(
@@ -368,7 +361,6 @@ export default function ProjetoForm() {
           tem_socios_externos: temSocios,
           fee_percentual: feePercentual,
           imposto_percentual: impostoPercentual,
-          imposto_real_percentual: impostoRealPercentual,
           datas: form.multiplas_datas ? datas : [],
           socios: sociosPayload,
         },
@@ -389,7 +381,6 @@ export default function ProjetoForm() {
           tem_socios_externos: temSocios,
           fee_percentual: feePercentual,
           imposto_percentual: impostoPercentual,
-          imposto_real_percentual: impostoRealPercentual,
           created_by: user!.id,
           tipo_bu_valor: getTipoBu(),
           datas: form.multiplas_datas ? datas : [],
@@ -694,7 +685,7 @@ export default function ProjetoForm() {
               <p className="text-xs text-slate-500">
                 Defina os percentuais de fee e imposto para este projeto. Eles serao aplicados automaticamente na planilha de orcamento conforme a forma de faturamento de cada item.
               </p>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label>Fee / Honorarios (%)</Label>
                   <div className="relative">
@@ -726,24 +717,8 @@ export default function ProjetoForm() {
                     />
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">%</span>
                   </div>
-                </div>
-                <div className="space-y-1.5">
-                  <Label>Imposto Real Pago (%)</Label>
-                  <div className="relative">
-                    <Input
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      max="100"
-                      value={form.imposto_real_percentual}
-                      onChange={(e) => updateField('imposto_real_percentual', e.target.value)}
-                      placeholder="Ex: 12.00"
-                      className="pr-8"
-                    />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">%</span>
-                  </div>
                   <p className="text-xs text-slate-400">
-                    Imposto efetivo sobre as NFs emitidas pela nSala
+                    Imposto cobrado do cliente na composicao de preco
                   </p>
                 </div>
               </div>

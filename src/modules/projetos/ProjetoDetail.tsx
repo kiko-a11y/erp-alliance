@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft,
   Loader2,
   Pencil,
+  Check,
   ChevronDown,
   ChevronRight,
   Plus,
@@ -43,6 +45,7 @@ import {
 } from '@/components/ui/dialog'
 import { useAuth } from '@/contexts/AuthContext'
 import { cn } from '@/lib/utils'
+import { supabase } from '@/lib/supabase'
 import { formatBRL, parseBRL } from '@/lib/formatters'
 import type {
   StatusProjeto,
@@ -129,6 +132,7 @@ function formatCompetencia(comp: string): string {
 export default function ProjetoDetail() {
   const { user } = useAuth()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { id } = useParams<{ id: string }>()
   const isConvidado = user?.role === 'convidado'
 
@@ -169,6 +173,32 @@ export default function ProjetoDetail() {
 
   // Dialog de confirmacao para apagar projeto
   const [deleteDialog, setDeleteDialog] = useState(false)
+
+  // Imposto real editável
+  const [editingImpostoReal, setEditingImpostoReal] = useState(false)
+  const [impostoRealInput, setImpostoRealInput] = useState('')
+
+  const updateImpostoReal = useMutation({
+    mutationFn: async (percentual: number) => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { error: err } = await (supabase as any)
+        .from('projetos')
+        .update({ imposto_real_percentual: percentual })
+        .eq('id', id)
+      if (err) throw err
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['projeto', id] })
+      queryClient.invalidateQueries({ queryKey: ['projeto-dashboard', id] })
+      setEditingImpostoReal(false)
+    },
+  })
+
+  function handleSaveImpostoReal() {
+    const val = parseFloat(impostoRealInput.replace(',', '.'))
+    if (isNaN(val) || val < 0 || val > 100) return
+    updateImpostoReal.mutate(val)
+  }
 
   if (isLoading) {
     return (
@@ -541,6 +571,53 @@ export default function ProjetoDetail() {
               label="Competencia"
               value={projeto.competencia ? formatCompetencia(projeto.competencia) : '-'}
             />
+            {/* Imposto Real — apenas nSco, inline no grid */}
+            {projeto.business_units?.tipo_bu === 'nsco' && (
+              <div>
+                <dt className="text-xs font-medium text-slate-500">Imposto Real</dt>
+                <dd className="mt-0.5">
+                  {editingImpostoReal ? (
+                    <div className="flex items-center gap-1.5">
+                      <Input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        max="100"
+                        value={impostoRealInput}
+                        onChange={(e) => setImpostoRealInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') handleSaveImpostoReal()
+                          if (e.key === 'Escape') setEditingImpostoReal(false)
+                        }}
+                        className="h-8 w-20 text-sm text-right"
+                        autoFocus
+                      />
+                      <span className="text-sm text-slate-500">%</span>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={handleSaveImpostoReal}
+                        disabled={updateImpostoReal.isPending}
+                      >
+                        <Check className="h-4 w-4 text-green-600" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => {
+                        setImpostoRealInput(String(projeto.imposto_real_percentual ?? 12))
+                        setEditingImpostoReal(true)
+                      }}
+                      className="flex items-center gap-1 text-sm font-medium text-slate-800 hover:text-blue-600 transition-colors"
+                    >
+                      {projeto.imposto_real_percentual ?? 12}%
+                      <Pencil className="h-3 w-3 ml-1 text-slate-400" />
+                    </button>
+                  )}
+                </dd>
+              </div>
+            )}
           </dl>
 
           {/* Sócios */}

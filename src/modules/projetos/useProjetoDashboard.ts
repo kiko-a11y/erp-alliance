@@ -50,11 +50,14 @@ export interface CustoGrupoItem {
 }
 
 export interface NscoMargemData {
+  valorFinalCliente: number // total cobrado do cliente (base + fee + imposto cobrado)
+  custoFornecedores: number // total base dos fornecedores
   totalFee: number
+  totalImpostoCobrado: number // imposto cobrado do cliente (23.61%)
   totalSaving: number
-  impostoRealPago: number   // imposto efetivo sobre NFs emitidas
+  impostoRealPago: number   // imposto efetivo: fee × imposto_real_percentual
   margemInterna: number     // margem de fornecedores internos
-  margemNsco: number        // fee + saving - impostoReal + margemInterna
+  margemNsco: number        // valorFinal - custoFornecedores - impostoReal + margemInterna + saving
 }
 
 export interface ProjetoInfo {
@@ -444,20 +447,25 @@ async function fetchProjetoDashboard(projetoId: string): Promise<ProjetoDashboar
     }))
 
     // Calcular margem nSco
-    // NFs emitidas = contasReceber.total (valor total das NFs emitidas para o cliente)
-    // Se não tiver NFs ainda, usar nscoTotalFinal como estimativa
+    // Fórmula correta:
+    // Margem = Valor Final Cliente - Custo Fornecedores - (Fee × Imposto Real %) + Margem Interna + Saving
     const nscoTotalFinal = nscoBreakdown.reduce((s, n) => s + n.valorFinal, 0)
-    const valorNFsEmitidas = crTotal > 0 ? crTotal : nscoTotalFinal
+    const nscoTotalBase = nscoBreakdown.reduce((s, n) => s + n.totalBase, 0)
+    const nscoTotalImpostoCobrado = nscoBreakdown.reduce((s, n) => s + n.imposto, 0)
     const impostoRealPct = projetoInfo.imposto_real_percentual ?? 12
-    const impostoRealPago = Math.round(valorNFsEmitidas * impostoRealPct / 100)
+    // Imposto real incide APENAS sobre o fee (não sobre o valor final)
+    const impostoRealPago = Math.round(totalFeeNsco * impostoRealPct / 100)
     const margemInternaNsco = dre.margemInterna || 0
 
     nscoMargem = {
+      valorFinalCliente: nscoTotalFinal,
+      custoFornecedores: nscoTotalBase,
       totalFee: totalFeeNsco,
+      totalImpostoCobrado: nscoTotalImpostoCobrado,
       totalSaving: totalSaving,
       impostoRealPago,
       margemInterna: margemInternaNsco,
-      margemNsco: totalFeeNsco + totalSaving + margemInternaNsco - impostoRealPago,
+      margemNsco: nscoTotalFinal - nscoTotalBase - impostoRealPago + margemInternaNsco + totalSaving,
     }
   }
 
