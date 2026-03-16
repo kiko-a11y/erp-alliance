@@ -38,6 +38,7 @@ import {
 } from 'lucide-react'
 
 type ViewMode = 'board' | 'lista'
+type BoardSort = 'data_evento' | 'data_adicionado' | 'empresa' | 'padrao'
 
 // ---------- Status Multi-Select ----------
 
@@ -146,6 +147,7 @@ export default function OperacoesPage() {
   const [importOpen, setImportOpen] = useState(false)
   const [editingOperacao, setEditingOperacao] = useState<Operacao | null>(null)
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set())
+  const [boardSort, setBoardSort] = useState<BoardSort>('padrao')
 
   // Filters
   const [busca, setBusca] = useState('')
@@ -178,6 +180,39 @@ export default function OperacoesPage() {
       groups[key].push(op)
     }
 
+    // Sort items within each group
+    if (boardSort !== 'padrao') {
+      for (const ops of Object.values(groups)) {
+        ops.sort((a, b) => {
+          switch (boardSort) {
+            case 'data_evento': {
+              const dA = a.data_evento || a.data_deadline || ''
+              const dB = b.data_evento || b.data_deadline || ''
+              if (!dA && !dB) return 0
+              if (!dA) return 1
+              if (!dB) return -1
+              return dA.localeCompare(dB)
+            }
+            case 'data_adicionado': {
+              const cA = a.created_at || ''
+              const cB = b.created_at || ''
+              return cB.localeCompare(cA) // mais recente primeiro
+            }
+            case 'empresa': {
+              const eA = (a.cliente_nome || '').toLowerCase()
+              const eB = (b.cliente_nome || '').toLowerCase()
+              if (!eA && !eB) return 0
+              if (!eA) return 1
+              if (!eB) return -1
+              return eA.localeCompare(eB)
+            }
+            default:
+              return 0
+          }
+        })
+      }
+    }
+
     const specialOrder = ['VALIDAÇÃO', 'VALIDACAO', 'PROXIMOS EVENTOS']
     const endGroups = ['EVENTOS ENTREGUES', 'STAND BY', 'CANCELADOS']
 
@@ -196,7 +231,7 @@ export default function OperacoesPage() {
     })
 
     return entries
-  }, [operacoes])
+  }, [operacoes, boardSort])
 
   function toggleGroup(group: string) {
     setCollapsedGroups(prev => {
@@ -328,6 +363,22 @@ export default function OperacoesPage() {
             ))}
           </SelectContent>
         </Select>
+        {viewMode === 'board' && (
+          <Select value={boardSort} onValueChange={v => setBoardSort(v as BoardSort)}>
+            <SelectTrigger className="w-44">
+              <span className="flex items-center gap-1">
+                <ArrowUpDown className="h-3.5 w-3.5 text-slate-400" />
+                <SelectValue placeholder="Ordenar por" />
+              </span>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="padrao">Ordem padrão</SelectItem>
+              <SelectItem value="data_evento">Data do evento</SelectItem>
+              <SelectItem value="data_adicionado">Data adicionada</SelectItem>
+              <SelectItem value="empresa">Empresa (A-Z)</SelectItem>
+            </SelectContent>
+          </Select>
+        )}
         {(busca || statusFilters.length > 0 || responsavelFilter) && (
           <Button variant="ghost" size="sm" onClick={clearFilters}>Limpar</Button>
         )}
