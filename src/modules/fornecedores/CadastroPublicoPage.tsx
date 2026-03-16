@@ -248,6 +248,22 @@ export default function CadastroPublicoPage() {
     }
 
     try {
+      // Verificar se já existe fornecedor com mesmo CNPJ/CPF
+      const docField = payload.cnpj ? 'cnpj' : 'cpf'
+      const docValue = payload.cnpj || payload.cpf
+      if (docValue) {
+        const { data: existing } = await supabase
+          .from('fornecedores')
+          .select('id')
+          .eq(docField, docValue)
+          .limit(1)
+        if (existing && existing.length > 0) {
+          setSubmitError('Este CNPJ/CPF já está cadastrado. Seu cadastro está em análise ou já foi aprovado.')
+          setSubmitting(false)
+          return
+        }
+      }
+
       const { error } = await supabase.from('fornecedores').insert({
         cnpj: payload.cnpj || null,
         cpf: payload.cpf || null,
