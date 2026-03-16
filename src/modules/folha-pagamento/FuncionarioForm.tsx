@@ -1,11 +1,12 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Loader2 } from 'lucide-react'
+import { ArrowLeft, Loader2, UserX, ArrowUpDown, DollarSign, History } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
+import { Badge } from '@/components/ui/badge'
 import {
   Select,
   SelectContent,
@@ -16,10 +17,14 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/contexts/AuthContext'
 import { supabase } from '@/lib/supabase'
+import { formatBRL } from '@/lib/formatters'
 import {
   useFuncionario,
   useCreateFuncionario,
   useUpdateFuncionario,
+  useDesligarFuncionario,
+  useReajusteSalario,
+  useMudarCargo,
   type FuncionarioInsert,
 } from './useFuncionarios'
 
@@ -163,6 +168,17 @@ export default function FuncionarioForm() {
   const { data: funcionario, isLoading: loadingFuncionario } = useFuncionario(id)
   const createMutation = useCreateFuncionario()
   const updateMutation = useUpdateFuncionario()
+  const desligarMutation = useDesligarFuncionario()
+  const reajusteMutation = useReajusteSalario()
+  const mudarCargoMutation = useMudarCargo()
+
+  // Estados dos dialogs de ação rápida
+  const [showDesligar, setShowDesligar] = useState(false)
+  const [showReajuste, setShowReajuste] = useState(false)
+  const [showMudarCargo, setShowMudarCargo] = useState(false)
+  const [novoSalarioDisplay, setNovoSalarioDisplay] = useState('')
+  const [novoCargo, setNovoCargo] = useState('')
+  const [novoNivel, setNovoNivel] = useState('-')
 
   // BU selecionada é a "naSala"?
   const selectedBu = bus.find((b) => b.id === form.bu_id)
@@ -241,6 +257,50 @@ export default function FuncionarioForm() {
 
   const totalRateio = Object.values(form.rateio_bus).reduce((sum, v) => sum + (v || 0), 0)
 
+  // ---------- Ações rápidas ----------
+
+  function handleDesligar() {
+    if (!id) return
+    desligarMutation.mutate(id, {
+      onSuccess: () => {
+        setShowDesligar(false)
+        navigate('/funcionarios')
+      },
+    })
+  }
+
+  function handleReajuste() {
+    if (!id) return
+    const novoSalario = parseBRLInput(novoSalarioDisplay)
+    if (novoSalario <= 0) return
+    reajusteMutation.mutate(
+      { id, novoSalario, salarioAnterior: form.salario_bruto_centavos },
+      {
+        onSuccess: () => {
+          setShowReajuste(false)
+          setForm((prev) => ({
+            ...prev,
+            salario_bruto_centavos: novoSalario,
+            salario_bruto_display: formatCentavosInput(novoSalario),
+          }))
+        },
+      }
+    )
+  }
+
+  function handleMudarCargo() {
+    if (!id || !novoCargo) return
+    mudarCargoMutation.mutate(
+      { id, novoCargo, cargoAnterior: form.cargo || '-', novoNivel },
+      {
+        onSuccess: () => {
+          setShowMudarCargo(false)
+          setForm((prev) => ({ ...prev, cargo: novoCargo, nivel: novoNivel }))
+        },
+      }
+    )
+  }
+
   function validate(): boolean {
     const newErrors: Partial<Record<string, string>> = {}
 
@@ -313,21 +373,189 @@ export default function FuncionarioForm() {
     )
   }
 
+  const historico = funcionario?.historico ?? []
+
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate('/funcionarios')}>
-          <ArrowLeft className="h-5 w-5" />
-        </Button>
-        <div>
-          <h1 className="text-2xl font-bold text-slate-800">
-            {isEditing ? 'Editar Funcionario' : 'Novo Funcionario'}
-          </h1>
-          <p className="text-sm text-slate-500">
-            {isEditing ? 'Atualize os dados do funcionario' : 'Preencha os dados para cadastrar'}
-          </p>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="icon" onClick={() => navigate('/funcionarios')}>
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-800">
+              {isEditing ? 'Editar Funcionario' : 'Novo Funcionario'}
+            </h1>
+            <p className="text-sm text-slate-500">
+              {isEditing ? 'Atualize os dados do funcionario' : 'Preencha os dados para cadastrar'}
+            </p>
+          </div>
         </div>
+
+        {isEditing && funcionario?.ativo && (
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setNovoSalarioDisplay(formatCentavosInput(form.salario_bruto_centavos))
+                setShowReajuste(true)
+              }}
+            >
+              <DollarSign className="h-4 w-4 mr-1" />
+              Reajuste
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setNovoCargo(form.cargo || '')
+                setNovoNivel(form.nivel || '-')
+                setShowMudarCargo(true)
+              }}
+            >
+              <ArrowUpDown className="h-4 w-4 mr-1" />
+              Mudar Cargo
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="text-red-600 border-red-200 hover:bg-red-50"
+              onClick={() => setShowDesligar(true)}
+            >
+              <UserX className="h-4 w-4 mr-1" />
+              Desligar
+            </Button>
+          </div>
+        )}
       </div>
+
+      {/* Dialog: Desligar */}
+      {showDesligar && (
+        <div className="rounded-lg border border-red-200 bg-red-50 p-4 space-y-3">
+          <p className="text-sm font-medium text-red-800">
+            Confirma o desligamento de <strong>{form.nome}</strong>?
+          </p>
+          <p className="text-xs text-red-600">
+            A data de demissão será preenchida com hoje ({new Date().toLocaleDateString('pt-BR')}) e o funcionário será marcado como inativo.
+          </p>
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setShowDesligar(false)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              className="bg-red-600 hover:bg-red-700 text-white"
+              onClick={handleDesligar}
+              disabled={desligarMutation.isPending}
+            >
+              {desligarMutation.isPending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
+              Confirmar Desligamento
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Dialog: Reajuste Salarial */}
+      {showReajuste && (
+        <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 space-y-3">
+          <p className="text-sm font-medium text-blue-800">
+            Reajuste salarial - {form.nome}
+          </p>
+          <p className="text-xs text-blue-600">
+            Salário atual: {formatBRL(form.salario_bruto_centavos)}
+          </p>
+          <div className="flex items-center gap-3">
+            <Label className="text-sm whitespace-nowrap">Novo salário:</Label>
+            <div className="relative w-48">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-500">R$</span>
+              <Input
+                value={novoSalarioDisplay}
+                onChange={(e) => setNovoSalarioDisplay(e.target.value)}
+                className="pl-10"
+                placeholder="0,00"
+              />
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <Button type="button" size="sm" variant="outline" onClick={() => setShowReajuste(false)}>
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleReajuste}
+              disabled={reajusteMutation.isPending || parseBRLInput(novoSalarioDisplay) <= 0}
+            >
+              {reajusteMutation.isPending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
+              Confirmar Reajuste
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Dialog: Mudar Cargo */}
+      {showMudarCargo && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 space-y-3">
+          <p className="text-sm font-medium text-amber-800">
+            Mudança de cargo - {form.nome}
+          </p>
+          <p className="text-xs text-amber-600">
+            Cargo atual: {form.cargo || '-'} {form.nivel && form.nivel !== '-' ? `· N${form.nivel}` : ''}
+          </p>
+          <div className="flex items-center gap-3">
+            <div className="space-y-1">
+              <Label className="text-sm">Novo cargo</Label>
+              <Select value={novoCargo} onValueChange={setNovoCargo}>
+                <SelectTrigger className="w-48">
+                  <SelectValue placeholder="Selecione" />
+                </SelectTrigger>
+                <SelectContent>
+                  {CARGOS_FUNCIONARIO.map((c) => (
+                    <SelectItem key={c} value={c}>{c}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <Label className="text-sm">Nível</Label>
+              <Select value={novoNivel} onValueChange={setNovoNivel}>
+                <SelectTrigger className="w-32">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {NIVEIS_FUNCIONARIO.map((n) => (
+                    <SelectItem key={n} value={n}>{n === '-' ? 'Sem nível' : `N${n}`}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <Button type="button" size="sm" variant="outline" onClick={() => setShowMudarCargo(false)}>
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleMudarCargo}
+              disabled={mudarCargoMutation.isPending || !novoCargo}
+            >
+              {mudarCargoMutation.isPending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
+              Confirmar Mudança
+            </Button>
+          </div>
+        </div>
+      )}
 
       {mutationError && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
@@ -676,6 +904,45 @@ export default function FuncionarioForm() {
             />
           </CardContent>
         </Card>
+
+        {/* Histórico */}
+        {isEditing && historico.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base flex items-center gap-2">
+                <History className="h-4 w-4" />
+                Histórico
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                {[...historico].reverse().map((evt, i) => (
+                  <div key={i} className="flex items-center gap-3 text-sm border-b border-slate-100 pb-2 last:border-0">
+                    <Badge variant="outline" className="text-xs shrink-0">
+                      {new Date(evt.data + 'T12:00:00').toLocaleDateString('pt-BR')}
+                    </Badge>
+                    {evt.tipo === 'reajuste_salario' && (
+                      <span>
+                        Reajuste salarial: {formatBRL(evt.de as number)} → {formatBRL(evt.para as number)}
+                      </span>
+                    )}
+                    {evt.tipo === 'mudanca_cargo' && (
+                      <span>
+                        Mudança de cargo: {evt.de as string} → {evt.para as string}
+                      </span>
+                    )}
+                    {evt.tipo === 'desligamento' && (
+                      <span className="text-red-600">Desligamento</span>
+                    )}
+                    {evt.tipo === 'admissao' && (
+                      <span className="text-green-600">Admissão</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         <Separator />
 

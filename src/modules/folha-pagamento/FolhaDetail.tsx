@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { formatBRL } from '@/lib/formatters'
-import { ArrowLeft, Loader2, CheckCircle2, FileText, Lock } from 'lucide-react'
+import { ArrowLeft, Loader2, CheckCircle2, FileText, Lock, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -19,6 +19,7 @@ import {
   useUpdateFolhaItem,
   useAtualizarStatusFolha,
   useGerarContasPagarFolha,
+  useDeleteFolha,
 } from './useFolhaPagamento'
 import { useAuth } from '@/contexts/AuthContext'
 
@@ -126,6 +127,7 @@ export default function FolhaDetail() {
   const updateItemMutation = useUpdateFolhaItem()
   const statusMutation = useAtualizarStatusFolha()
   const gerarCPMutation = useGerarContasPagarFolha()
+  const deleteMutation = useDeleteFolha()
 
   if (isLoading) {
     return (
@@ -187,6 +189,14 @@ export default function FolhaDetail() {
     gerarCPMutation.mutate({ folhaId: id, userId: user.id })
   }
 
+  function handleExcluir() {
+    if (!id) return
+    if (!confirm('Tem certeza que deseja excluir esta folha? Esta ação não pode ser desfeita.')) return
+    deleteMutation.mutate(id, {
+      onSuccess: () => navigate('/folha-pagamento'),
+    })
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -204,6 +214,21 @@ export default function FolhaDetail() {
         </div>
 
         <div className="flex items-center gap-2">
+          {(isRascunho || isConferido) && (
+            <Button
+              variant="outline"
+              onClick={handleExcluir}
+              disabled={deleteMutation.isPending}
+              className="text-red-600 border-red-200 hover:bg-red-50"
+            >
+              {deleteMutation.isPending ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <Trash2 className="h-4 w-4 mr-2" />
+              )}
+              Excluir
+            </Button>
+          )}
           {isRascunho && (
             <Button
               onClick={() => handleChangeStatus('conferido')}

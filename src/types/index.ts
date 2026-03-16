@@ -946,11 +946,20 @@ export interface Funcionario extends BaseEntity {
     tipo_pix?: 'cpf' | 'cnpj' | 'email' | 'telefone' | 'aleatoria'
   }
   rateio_bus?: Record<string, number> // { bu_id: percentual }
+  historico?: FuncionarioHistorico[]
   ativo: boolean
   observacoes?: string
   created_by: string
   // joins
   business_units?: { nome: string } | null
+}
+
+export interface FuncionarioHistorico {
+  tipo: 'admissao' | 'reajuste_salario' | 'mudanca_cargo' | 'desligamento'
+  data: string
+  de?: string | number
+  para?: string | number
+  observacao?: string
 }
 
 // Folha de pagamento (header mensal)

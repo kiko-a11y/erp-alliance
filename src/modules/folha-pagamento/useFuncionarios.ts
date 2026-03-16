@@ -145,6 +145,85 @@ async function deleteFuncionario(id: string): Promise<void> {
   if (error) throw new Error(error.message)
 }
 
+async function desligarFuncionario(id: string): Promise<void> {
+  const { data: func, error: fetchError } = await db
+    .from('funcionarios')
+    .select('historico')
+    .eq('id', id)
+    .single()
+
+  if (fetchError) throw new Error(fetchError.message)
+
+  const hoje = new Date().toISOString().split('T')[0]
+  const historico = [...(func.historico || [])]
+  historico.push({ tipo: 'desligamento', data: hoje })
+
+  const { error } = await db
+    .from('funcionarios')
+    .update({ ativo: false, data_demissao: hoje, historico })
+    .eq('id', id)
+
+  if (error) throw new Error(error.message)
+}
+
+async function reajusteSalario(input: {
+  id: string
+  novoSalario: number
+  salarioAnterior: number
+}): Promise<void> {
+  const { id, novoSalario, salarioAnterior } = input
+
+  const { data: func, error: fetchError } = await db
+    .from('funcionarios')
+    .select('historico')
+    .eq('id', id)
+    .single()
+
+  if (fetchError) throw new Error(fetchError.message)
+
+  const hoje = new Date().toISOString().split('T')[0]
+  const historico = [...(func.historico || [])]
+  historico.push({ tipo: 'reajuste_salario', data: hoje, de: salarioAnterior, para: novoSalario })
+
+  const { error } = await db
+    .from('funcionarios')
+    .update({ salario_bruto: novoSalario, historico })
+    .eq('id', id)
+
+  if (error) throw new Error(error.message)
+}
+
+async function mudarCargo(input: {
+  id: string
+  novoCargo: string
+  cargoAnterior: string
+  novoNivel?: string
+}): Promise<void> {
+  const { id, novoCargo, cargoAnterior, novoNivel } = input
+
+  const { data: func, error: fetchError } = await db
+    .from('funcionarios')
+    .select('historico')
+    .eq('id', id)
+    .single()
+
+  if (fetchError) throw new Error(fetchError.message)
+
+  const hoje = new Date().toISOString().split('T')[0]
+  const historico = [...(func.historico || [])]
+  historico.push({ tipo: 'mudanca_cargo', data: hoje, de: cargoAnterior, para: novoCargo })
+
+  const updates: Record<string, unknown> = { cargo: novoCargo, historico }
+  if (novoNivel !== undefined) updates.nivel = novoNivel
+
+  const { error } = await db
+    .from('funcionarios')
+    .update(updates)
+    .eq('id', id)
+
+  if (error) throw new Error(error.message)
+}
+
 async function fetchFuncionariosAtivos(buId?: string): Promise<Funcionario[]> {
   let query = db
     .from('funcionarios')
@@ -209,6 +288,42 @@ export function useDeleteFuncionario() {
     mutationFn: (id: string) => deleteFuncionario(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['funcionarios'] })
+    },
+  })
+}
+
+export function useDesligarFuncionario() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: desligarFuncionario,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['funcionarios'] })
+      queryClient.invalidateQueries({ queryKey: ['funcionario'] })
+    },
+  })
+}
+
+export function useReajusteSalario() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: reajusteSalario,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['funcionarios'] })
+      queryClient.invalidateQueries({ queryKey: ['funcionario'] })
+    },
+  })
+}
+
+export function useMudarCargo() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: mudarCargo,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['funcionarios'] })
+      queryClient.invalidateQueries({ queryKey: ['funcionario'] })
     },
   })
 }

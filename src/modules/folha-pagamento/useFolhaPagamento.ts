@@ -87,7 +87,7 @@ async function deleteFolha(id: string): Promise<void> {
     .single()
 
   if (fetchError) throw new Error(fetchError.message)
-  if (folha.status !== 'rascunho') throw new Error('Só é possível excluir folhas com status rascunho.')
+  if (folha.status !== 'rascunho' && folha.status !== 'conferido') throw new Error('Só é possível excluir folhas com status rascunho ou conferido.')
 
   const { error: itensError } = await db
     .from('folha_itens')
