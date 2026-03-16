@@ -320,8 +320,11 @@ async function aprovarContaPagar(
 
   if (acao === 'aprovado') {
     novoStatus = nivel === 'gerente' ? 'aprovado_gerente' : 'aprovado_diretoria'
+  } else if (acao === 'rejeitado') {
+    novoStatus = 'rejeitado'
+  } else if (acao === 'devolvido') {
+    novoStatus = 'devolvido'
   }
-  // rejeitado/devolvido → volta para pendente
 
   const { error: statusError } = await db
     .from('contas_pagar')

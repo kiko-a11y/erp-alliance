@@ -13,6 +13,8 @@ export type StatusPagamento =
   | 'pago'
   | 'parcial'
   | 'conciliado'
+  | 'rejeitado'
+  | 'devolvido'
 
 // Status de projeto
 export type StatusProjeto =
