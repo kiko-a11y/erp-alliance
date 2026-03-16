@@ -7,7 +7,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useCreateOperacao, useUpdateOperacao, useTeamMembers, type OperacaoInsert } from './useOperacoes'
 import { STATUS_OPERACAO_OPTIONS, buildOperacaoNome } from './operacoesHelpers'
-import type { Operacao, StatusOperacao } from '@/types'
+import type { Operacao, StatusOperacao, QuadroOperacao } from '@/types'
 import { supabase } from '@/lib/supabase'
 import { Loader2 } from 'lucide-react'
 
@@ -18,9 +18,10 @@ interface Props {
   open: boolean
   onOpenChange: (open: boolean) => void
   operacao?: Operacao | null
+  quadro?: QuadroOperacao
 }
 
-export default function OperacaoForm({ open, onOpenChange, operacao }: Props) {
+export default function OperacaoForm({ open, onOpenChange, operacao, quadro }: Props) {
   const isEdit = !!operacao
 
   const [escritorio, setEscritorio] = useState('')
@@ -28,13 +29,13 @@ export default function OperacaoForm({ open, onOpenChange, operacao }: Props) {
   const [projetoNome, setProjetoNome] = useState('')
   const [descricaoExtra, setDescricaoExtra] = useState('')
   const [responsavelId, setResponsavelId] = useState('')
-  const [status, setStatus] = useState<StatusOperacao>('novo_briefing')
+  const [status, setStatus] = useState<StatusOperacao>('validacao')
   const [buId, setBuId] = useState('')
   const [dataDeadline, setDataDeadline] = useState('')
   const [dataEvento, setDataEvento] = useState('')
   const [observacao, setObservacao] = useState('')
 
-  const [bus, setBus] = useState<{ id: string; nome: string }[]>([])
+  const [bus, setBus] = useState<{ id: string; nome: string; fluxo?: string }[]>([])
   const [clientes, setClientes] = useState<{ id: string; razao_social: string; nome_fantasia?: string }[]>([])
   const [clienteId, setClienteId] = useState('')
   const [clienteBusca, setClienteBusca] = useState('')
@@ -45,7 +46,7 @@ export default function OperacaoForm({ open, onOpenChange, operacao }: Props) {
 
   // Load BUs
   useEffect(() => {
-    db.from('business_units').select('id, nome').order('nome').then(({ data }: any) => {
+    db.from('business_units').select('id, nome, fluxo').order('nome').then(({ data }: any) => {
       setBus(data || [])
     })
   }, [])
@@ -81,7 +82,7 @@ export default function OperacaoForm({ open, onOpenChange, operacao }: Props) {
       setProjetoNome('')
       setDescricaoExtra('')
       setResponsavelId('')
-      setStatus('novo_briefing')
+      setStatus('validacao')
       setBuId('')
       setClienteId('')
       setDataDeadline('')
@@ -97,6 +98,15 @@ export default function OperacaoForm({ open, onOpenChange, operacao }: Props) {
     if (!member) return ''
     const firstName = member.nome.split(' ')[0].toUpperCase()
     return firstName
+  }
+
+  // Derive quadro from BU selection
+  function getQuadro(): QuadroOperacao {
+    if (buId && bus.length > 0) {
+      const bu = bus.find(b => b.id === buId)
+      if (bu?.fluxo) return bu.fluxo as QuadroOperacao
+    }
+    return quadro || 'fluxo_nsco'
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -118,6 +128,7 @@ export default function OperacaoForm({ open, onOpenChange, operacao }: Props) {
       data_evento: dataEvento || null,
       observacao: observacao || undefined,
       grupo: getGrupo(),
+      quadro: getQuadro(),
     }
 
     try {
@@ -138,14 +149,14 @@ export default function OperacaoForm({ open, onOpenChange, operacao }: Props) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{isEdit ? 'Editar Operacao' : 'Nova Operacao'}</DialogTitle>
+          <DialogTitle>{isEdit ? 'Editar Operação' : 'Nova Operação'}</DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Row 1: Escritorio + Cliente */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label>Escritorio</Label>
+              <Label>Escritório</Label>
               <Select value={escritorio} onValueChange={setEscritorio}>
                 <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
                 <SelectContent>
@@ -188,7 +199,7 @@ export default function OperacaoForm({ open, onOpenChange, operacao }: Props) {
           {/* Row 3: Responsavel + Status */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label>Responsavel</Label>
+              <Label>Responsável</Label>
               <Select value={responsavelId} onValueChange={setResponsavelId}>
                 <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
                 <SelectContent>
@@ -262,7 +273,7 @@ export default function OperacaoForm({ open, onOpenChange, operacao }: Props) {
 
           {/* Observacao */}
           <div>
-            <Label>Observacao</Label>
+            <Label>Observação</Label>
             <Textarea
               value={observacao}
               onChange={e => setObservacao(e.target.value)}

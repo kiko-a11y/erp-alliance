@@ -83,7 +83,7 @@ const NAV_SECTIONS: NavSection[] = [
       { label: 'Programar Pagamento', href: '/contas-a-pagar/nova', icon: CalendarCheck, roles: ALL_ROLES },
       { label: 'Painel Financeiro', href: '/painel-financeiro', icon: CircleDollarSign, roles: FINANCEIRO_UP },
       { label: 'Calendario', href: '/calendario-projetos', icon: CalendarDays, roles: ALL_ROLES },
-      { label: 'Monday nSco', href: '/operacoes', icon: Kanban, roles: ALL_ROLES },
+      { label: 'Fluxos', href: '/operacoes', icon: Kanban, roles: ALL_ROLES },
       { label: 'Formularios', href: '/formularios', icon: ClipboardCheck, roles: ALL_ROLES },
     ],
   },

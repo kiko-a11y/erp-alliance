@@ -30,7 +30,6 @@ import {
   AlertTriangle,
   CheckCircle2,
   Clock,
-  FileText,
   CalendarDays,
   Sparkles,
   Truck,
@@ -57,7 +56,6 @@ function StatusMultiSelect({
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
-  // Fechar ao clicar fora
   useEffect(() => {
     function handleClick(e: MouseEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) {
@@ -89,7 +87,6 @@ function StatusMultiSelect({
 
       {open && (
         <div className="absolute top-10 left-0 z-50 w-52 rounded-md border bg-white py-1 shadow-lg">
-          {/* Todos / Limpar */}
           <button
             type="button"
             onClick={() => { onClear(); setOpen(false) }}
@@ -102,7 +99,6 @@ function StatusMultiSelect({
           </button>
           <div className="my-1 border-t border-slate-100" />
 
-          {/* Status options */}
           {options.map(s => {
             const info = STATUS_OPERACAO_MAP[s]
             const isSelected = selected.includes(s)
@@ -132,29 +128,20 @@ function StatusMultiSelect({
   )
 }
 
-// Stats card configs per quadro
-const STATS_CONFIG = {
-  atendimento: [
-    { key: 'total', label: 'Total', icon: Briefcase, color: 'text-blue-500' },
-    { key: 'novo_briefing', label: 'Novos Briefings', icon: FileText, color: 'text-purple-500' },
-    { key: 'em_andamento', label: 'Em Andamento', icon: Clock, color: 'text-blue-500' },
-    { key: 'concluido', label: 'Concluidos', icon: CheckCircle2, color: 'text-green-500' },
-    { key: 'atrasados', label: 'Atrasados', icon: AlertTriangle, color: 'text-red-500' },
-  ],
-  geral: [
-    { key: 'total', label: 'Total', icon: Briefcase, color: 'text-blue-500' },
-    { key: 'validacao', label: 'Validacao', icon: Sparkles, color: 'text-indigo-500' },
-    { key: 'proximo_evento', label: 'Proximos', icon: CalendarDays, color: 'text-cyan-500' },
-    { key: 'entregue', label: 'Entregues', icon: Truck, color: 'text-emerald-500' },
-    { key: 'atrasados', label: 'Atrasados', icon: AlertTriangle, color: 'text-red-500' },
-  ],
-}
+// Stats cards (mesmo para todos os fluxos)
+const STATS_CONFIG = [
+  { key: 'total', label: 'Total', icon: Briefcase, color: 'text-blue-500' },
+  { key: 'validacao', label: 'Validação', icon: Sparkles, color: 'text-indigo-500' },
+  { key: 'proximo_evento', label: 'Próximos', icon: CalendarDays, color: 'text-cyan-500' },
+  { key: 'entregue', label: 'Entregues', icon: Truck, color: 'text-emerald-500' },
+  { key: 'atrasados', label: 'Atrasados', icon: AlertTriangle, color: 'text-red-500' },
+]
 
 export default function OperacoesPage() {
   const navigate = useNavigate()
 
   // State
-  const [quadro, setQuadro] = useState<QuadroOperacao>('atendimento')
+  const [quadro, setQuadro] = useState<QuadroOperacao>('fluxo_nsco')
   const [viewMode, setViewMode] = useState<ViewMode>('board')
   const [formOpen, setFormOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
@@ -181,8 +168,7 @@ export default function OperacoesPage() {
 
   const operacoes = result?.data ?? []
   const statusOptions = STATUS_BY_QUADRO[quadro]
-  const statsConfig = STATS_CONFIG[quadro]
-  const quadroLabel = QUADRO_OPTIONS.find(q => q.value === quadro)?.label ?? 'Operacoes'
+  const quadroLabel = QUADRO_OPTIONS.find(q => q.value === quadro)?.label ?? 'Fluxo'
 
   // Group by grupo for board view
   const grouped = useMemo(() => {
@@ -193,30 +179,25 @@ export default function OperacoesPage() {
       groups[key].push(op)
     }
 
-    const specialOrder = quadro === 'atendimento'
-      ? ['NOVOS BRIEFINGS', 'COLETIVO', 'SAO PAULO']
-      : ['VALIDAÇÃO', 'VALIDACAO', 'PROXIMOS EVENTOS']
-
-    const endGroups = quadro === 'atendimento'
-      ? ['CONCLUIDOS', 'CANCELADOS']
-      : ['EVENTOS ENTREGUES - 2025', 'STAND BY', 'EVENTOS CANCELADOS 2025', 'EVENTOS CANCELADOS 2024', 'EVENTOS ENTREGUES - 2024']
+    const specialOrder = ['VALIDAÇÃO', 'VALIDACAO', 'PROXIMOS EVENTOS']
+    const endGroups = ['EVENTOS ENTREGUES', 'STAND BY', 'CANCELADOS']
 
     const entries = Object.entries(groups)
     entries.sort(([a], [b]) => {
-      const aSpecial = specialOrder.indexOf(a)
-      const bSpecial = specialOrder.indexOf(b)
+      const aSpecial = specialOrder.findIndex(s => a.toUpperCase().includes(s))
+      const bSpecial = specialOrder.findIndex(s => b.toUpperCase().includes(s))
       if (aSpecial >= 0 && bSpecial >= 0) return aSpecial - bSpecial
       if (aSpecial >= 0) return -1
       if (bSpecial >= 0) return 1
-      const aEnd = endGroups.indexOf(a) >= 0
-      const bEnd = endGroups.indexOf(b) >= 0
+      const aEnd = endGroups.some(s => a.toUpperCase().includes(s))
+      const bEnd = endGroups.some(s => b.toUpperCase().includes(s))
       if (aEnd && !bEnd) return 1
       if (!aEnd && bEnd) return -1
       return a.localeCompare(b)
     })
 
     return entries
-  }, [operacoes, quadro])
+  }, [operacoes])
 
   function toggleGroup(group: string) {
     setCollapsedGroups(prev => {
@@ -258,7 +239,7 @@ export default function OperacoesPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">{quadroLabel}</h1>
-          <p className="text-sm text-slate-500">Gestao de operacoes e projetos</p>
+          <p className="text-sm text-slate-500">Gestão de operações e projetos</p>
         </div>
         <div className="flex items-center gap-2">
           <HelpButton pageId="operacoes" />
@@ -266,7 +247,7 @@ export default function OperacoesPage() {
             <Upload className="mr-1 h-4 w-4" /> Importar
           </Button>
           <Button size="sm" onClick={() => { setEditingOperacao(null); setFormOpen(true) }}>
-            <Plus className="mr-1 h-4 w-4" /> Nova Operacao
+            <Plus className="mr-1 h-4 w-4" /> Nova Operação
           </Button>
           <div className="ml-2 flex rounded-md border">
             <Button
@@ -289,12 +270,12 @@ export default function OperacoesPage() {
         </div>
       </div>
 
-      {/* Quadro Tabs */}
+      {/* Fluxo Tabs */}
       <div className="flex gap-1 rounded-lg bg-slate-100 p-1">
         {QUADRO_OPTIONS.map(q => (
           <button
             key={q.value}
-            onClick={() => handleQuadroChange(q.value as QuadroOperacao)}
+            onClick={() => handleQuadroChange(q.value)}
             className={`flex-1 rounded-md px-4 py-2 text-sm font-medium transition-colors ${
               quadro === q.value
                 ? 'bg-white text-slate-800 shadow-sm'
@@ -309,7 +290,7 @@ export default function OperacoesPage() {
       {/* Stats Cards */}
       {stats && (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-          {statsConfig.map(({ key, label, icon: Icon, color }) => (
+          {STATS_CONFIG.map(({ key, label, icon: Icon, color }) => (
             <Card key={key}>
               <CardContent className="flex items-center gap-3 p-4">
                 <Icon className={`h-8 w-8 ${color}`} />
@@ -340,7 +321,7 @@ export default function OperacoesPage() {
           onClear={() => setStatusFilters([])}
         />
         <Select value={responsavelFilter || 'all'} onValueChange={v => setResponsavelFilter(v === 'all' ? '' : v)}>
-          <SelectTrigger className="w-40"><SelectValue placeholder="Responsavel" /></SelectTrigger>
+          <SelectTrigger className="w-40"><SelectValue placeholder="Responsável" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Todos</SelectItem>
             {teamMembers.map(m => (
@@ -367,7 +348,6 @@ export default function OperacoesPage() {
           onEdit={handleEdit}
           onStatusChange={(op, status) => updateOperacao.mutate({ id: op.id, status })}
           teamMembers={teamMembers}
-          quadro={quadro}
         />
       ) : (
         <ListView
@@ -375,7 +355,6 @@ export default function OperacoesPage() {
           onNavigate={id => navigate(`/operacoes/${id}`)}
           onEdit={handleEdit}
           teamMembers={teamMembers}
-          quadro={quadro}
         />
       )}
 
@@ -384,6 +363,7 @@ export default function OperacoesPage() {
         open={formOpen}
         onOpenChange={open => { setFormOpen(open); if (!open) setEditingOperacao(null) }}
         operacao={editingOperacao}
+        quadro={quadro}
       />
       <ImportarOperacoesDialog open={importOpen} onOpenChange={setImportOpen} quadro={quadro} />
     </div>
@@ -400,7 +380,6 @@ function BoardView({
   onEdit: _onEdit,
   onStatusChange: _onStatusChange,
   teamMembers,
-  quadro,
 }: {
   grouped: [string, Operacao[]][]
   collapsedGroups: Set<string>
@@ -409,13 +388,12 @@ function BoardView({
   onEdit: (op: Operacao) => void
   onStatusChange: (op: Operacao, status: StatusOperacao) => void
   teamMembers: { id: string; nome: string }[]
-  quadro: QuadroOperacao
 }) {
   if (grouped.length === 0) {
-    return <div className="py-16 text-center text-slate-500">Nenhuma operacao encontrada.</div>
+    return <div className="py-16 text-center text-slate-500">Nenhuma operação encontrada.</div>
   }
 
-  const finishedStatuses = ['concluido', 'cancelado', 'entregue']
+  const finishedStatuses = ['cancelado', 'entregue']
 
   return (
     <div className="space-y-4">
@@ -445,7 +423,6 @@ function BoardView({
                       operacao={op}
                       onNavigate={onNavigate}
                       teamMembers={teamMembers}
-                      quadro={quadro}
                     />
                   ))}
                 </div>
@@ -464,17 +441,15 @@ function OperacaoCard({
   operacao,
   onNavigate,
   teamMembers,
-  quadro,
 }: {
   operacao: Operacao
   onNavigate: (id: string) => void
   teamMembers: { id: string; nome: string }[]
-  quadro: QuadroOperacao
 }) {
   const statusInfo = STATUS_OPERACAO_MAP[operacao.status]
   const today = new Date().toISOString().split('T')[0]
   const deadline = operacao.data_deadline || operacao.data_evento
-  const finishedStatuses = ['concluido', 'cancelado', 'entregue']
+  const finishedStatuses = ['cancelado', 'entregue']
   const isOverdue = deadline && deadline < today && !finishedStatuses.includes(operacao.status)
   const responsavelNome = teamMembers.find(m => m.id === operacao.responsavel_id)?.nome?.split(' ')[0]
   const tarefasCount = operacao.tarefas_count || 0
@@ -490,16 +465,13 @@ function OperacaoCard({
           {operacao.cliente_nome && <span className="text-slate-500">{operacao.cliente_nome} | </span>}
           <span>{operacao.projeto_nome || operacao.nome}</span>
         </p>
-        {quadro === 'geral' && operacao.equipe && (
+        {operacao.equipe && (
           <p className="truncate text-xs text-slate-400">
             {Object.entries(operacao.equipe)
               .filter(([, v]) => v && v.length > 0)
               .map(([k, v]) => `${k}: ${(v as string[]).join(', ')}`)
               .join(' · ')}
           </p>
-        )}
-        {quadro === 'atendimento' && operacao.descricao_extra && (
-          <p className="truncate text-xs text-slate-400">{operacao.descricao_extra}</p>
         )}
       </div>
 
@@ -512,9 +484,11 @@ function OperacaoCard({
 
       {responsavelNome && <span className="shrink-0 text-xs text-slate-400">{responsavelNome}</span>}
 
-      <Badge className={`${statusInfo.bg} ${statusInfo.color} shrink-0 border-0 text-xs`}>
-        {statusInfo.label}
-      </Badge>
+      {statusInfo && (
+        <Badge className={`${statusInfo.bg} ${statusInfo.color} shrink-0 border-0 text-xs`}>
+          {statusInfo.label}
+        </Badge>
+      )}
 
       {deadline && (
         <span className={`shrink-0 text-xs ${isOverdue ? 'font-medium text-red-600' : 'text-slate-400'}`}>
@@ -569,13 +543,11 @@ function ListView({
   onNavigate,
   onEdit: _onEdit,
   teamMembers,
-  quadro,
 }: {
   operacoes: Operacao[]
   onNavigate: (id: string) => void
   onEdit: (op: Operacao) => void
   teamMembers: { id: string; nome: string }[]
-  quadro: QuadroOperacao
 }) {
   const [sortField, setSortField] = useState<SortField | null>(null)
   const [sortDir, setSortDir] = useState<SortDir>('asc')
@@ -589,10 +561,8 @@ function ListView({
     }
   }
 
-  const isGeral = quadro === 'geral'
-  const finishedStatuses = ['concluido', 'cancelado', 'entregue']
+  const finishedStatuses = ['cancelado', 'entregue']
 
-  // Helpers para extrair valor de sort
   const getResponsavelNome = (op: Operacao) => teamMembers.find(m => m.id === op.responsavel_id)?.nome || ''
 
   const sortedOperacoes = useMemo(() => {
@@ -608,22 +578,12 @@ function ListView({
           valB = (b.projeto_nome || b.nome).toLowerCase()
           break
         case 'cliente':
-          if (isGeral) {
-            valA = (a.cliente_nome || '').toLowerCase()
-            valB = (b.cliente_nome || '').toLowerCase()
-          } else {
-            valA = getResponsavelNome(a).toLowerCase()
-            valB = getResponsavelNome(b).toLowerCase()
-          }
+          valA = (a.cliente_nome || '').toLowerCase()
+          valB = (b.cliente_nome || '').toLowerCase()
           break
         case 'atendimento':
-          if (isGeral) {
-            valA = (a.equipe?.atendimento?.join(', ') || '').toLowerCase()
-            valB = (b.equipe?.atendimento?.join(', ') || '').toLowerCase()
-          } else {
-            valA = (a.cliente_nome || '').toLowerCase()
-            valB = (b.cliente_nome || '').toLowerCase()
-          }
+          valA = getResponsavelNome(a).toLowerCase()
+          valB = getResponsavelNome(b).toLowerCase()
           break
         case 'status': {
           const labelA = STATUS_OPERACAO_MAP[a.status]?.label || ''
@@ -633,24 +593,12 @@ function ListView({
           break
         }
         case 'data':
-          if (isGeral) {
-            valA = a.data_evento || ''
-            valB = b.data_evento || ''
-          } else {
-            // Tarefas: ordena por % concluida
-            const pctA = (a.tarefas_count || 0) > 0 ? (a.tarefas_feitas || 0) / a.tarefas_count! : -1
-            const pctB = (b.tarefas_count || 0) > 0 ? (b.tarefas_feitas || 0) / b.tarefas_count! : -1
-            return sortDir === 'asc' ? pctA - pctB : pctB - pctA
-          }
+          valA = a.data_evento || ''
+          valB = b.data_evento || ''
           break
         case 'extra':
-          if (isGeral) {
-            valA = (a.id_evento || '').toLowerCase()
-            valB = (b.id_evento || '').toLowerCase()
-          } else {
-            valA = a.data_deadline || a.data_evento || ''
-            valB = b.data_deadline || b.data_evento || ''
-          }
+          valA = (a.id_evento || '').toLowerCase()
+          valB = (b.id_evento || '').toLowerCase()
           break
       }
 
@@ -660,10 +608,10 @@ function ListView({
     })
 
     return sorted
-  }, [operacoes, sortField, sortDir, isGeral, teamMembers])
+  }, [operacoes, sortField, sortDir, teamMembers])
 
   if (operacoes.length === 0) {
-    return <div className="py-16 text-center text-slate-500">Nenhuma operacao encontrada.</div>
+    return <div className="py-16 text-center text-slate-500">Nenhuma operação encontrada.</div>
   }
 
   return (
@@ -672,11 +620,11 @@ function ListView({
         <TableHeader>
           <TableRow>
             <SortableHead label="Nome" field="nome" currentField={sortField} currentDir={sortDir} onSort={handleSort} />
-            <SortableHead label={isGeral ? 'Cliente' : 'Responsavel'} field="cliente" currentField={sortField} currentDir={sortDir} onSort={handleSort} />
-            <SortableHead label={isGeral ? 'Atendimento' : 'Cliente'} field="atendimento" currentField={sortField} currentDir={sortDir} onSort={handleSort} />
+            <SortableHead label="Cliente" field="cliente" currentField={sortField} currentDir={sortDir} onSort={handleSort} />
+            <SortableHead label="Responsável" field="atendimento" currentField={sortField} currentDir={sortDir} onSort={handleSort} />
             <SortableHead label="Status" field="status" currentField={sortField} currentDir={sortDir} onSort={handleSort} />
-            <SortableHead label={isGeral ? 'Data Evento' : 'Tarefas'} field="data" currentField={sortField} currentDir={sortDir} onSort={handleSort} />
-            <SortableHead label={isGeral ? 'ID Evento' : 'Deadline'} field="extra" currentField={sortField} currentDir={sortDir} onSort={handleSort} />
+            <SortableHead label="Data Evento" field="data" currentField={sortField} currentDir={sortDir} onSort={handleSort} />
+            <SortableHead label="Tarefas" field="extra" currentField={sortField} currentDir={sortDir} onSort={handleSort} />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -686,31 +634,28 @@ function ListView({
             const today = new Date().toISOString().split('T')[0]
             const deadline = op.data_deadline || op.data_evento
             const isOverdue = deadline && deadline < today && !finishedStatuses.includes(op.status)
-            const equipeAtendimento = op.equipe?.atendimento?.join(', ') || '-'
+            const tarefasCount = op.tarefas_count || 0
+            const tarefasFeitas = op.tarefas_feitas || 0
 
             return (
               <TableRow key={op.id} className="cursor-pointer hover:bg-slate-50" onClick={() => onNavigate(op.id)}>
                 <TableCell className="max-w-xs">
                   <p className="truncate text-sm font-medium">{op.projeto_nome || op.nome}</p>
                 </TableCell>
-                <TableCell className="text-sm">{isGeral ? (op.cliente_nome || '-') : responsavelNome}</TableCell>
-                <TableCell className="text-sm">{isGeral ? equipeAtendimento : (op.cliente_nome || '-')}</TableCell>
+                <TableCell className="text-sm">{op.cliente_nome || '-'}</TableCell>
+                <TableCell className="text-sm">{responsavelNome}</TableCell>
                 <TableCell>
-                  <Badge className={`${statusInfo.bg} ${statusInfo.color} border-0 text-xs`}>
-                    {statusInfo.label}
-                  </Badge>
+                  {statusInfo && (
+                    <Badge className={`${statusInfo.bg} ${statusInfo.color} border-0 text-xs`}>
+                      {statusInfo.label}
+                    </Badge>
+                  )}
                 </TableCell>
                 <TableCell className={`text-sm ${isOverdue ? 'font-medium text-red-600' : ''}`}>
-                  {isGeral
-                    ? (op.data_evento ? new Date(op.data_evento + 'T12:00:00').toLocaleDateString('pt-BR') : '-')
-                    : ((op.tarefas_count || 0) > 0 ? `${op.tarefas_feitas}/${op.tarefas_count}` : '-')
-                  }
+                  {op.data_evento ? new Date(op.data_evento + 'T12:00:00').toLocaleDateString('pt-BR') : '-'}
                 </TableCell>
                 <TableCell className="text-sm">
-                  {isGeral
-                    ? (op.id_evento || '-')
-                    : (deadline ? new Date(deadline + 'T12:00:00').toLocaleDateString('pt-BR') : '-')
-                  }
+                  {tarefasCount > 0 ? `${tarefasFeitas}/${tarefasCount}` : '-'}
                 </TableCell>
               </TableRow>
             )

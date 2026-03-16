@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useQueryClient } from '@tanstack/react-query'
 import { createOperacaoDirect, createTarefaDirect, type OperacaoInsert, type TarefaInsert } from './useOperacoes'
-import { mapMondayStatusToOperacao, mapMondayStatusToTarefa, mapQuadroGeralStatus } from './operacoesHelpers'
+import { mapMondayStatusToTarefa, mapQuadroGeralStatus, QUADRO_OPTIONS } from './operacoesHelpers'
 import { supabase } from '@/lib/supabase'
 import type { QuadroOperacao, EquipeOperacao } from '@/types'
 import { Upload, Loader2, CheckCircle2 } from 'lucide-react'
@@ -71,7 +71,7 @@ export default function ImportarOperacoesDialog({ open, onOpenChange, quadro }: 
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const rows: any[][] = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' })
 
-        const items = quadro === 'geral' ? parseQuadroGeral(rows) : parseMondayAtendimento(rows)
+        const items = parseQuadroGeral(rows)
         setParsed(items)
         setStage('preview')
       } catch (err) {
@@ -213,14 +213,12 @@ export default function ImportarOperacoesDialog({ open, onOpenChange, quadro }: 
           s.split(',').map(p => p.trim()).filter(p => p && p !== 'Membro excluído')
 
         const equipe: EquipeOperacao = {}
-        if (col6) equipe.atendimento = splitPeople(col6)
         if (col7) equipe.planejamento = splitPeople(col7)
         if (col8) equipe.producao = splitPeople(col8)
         if (col9) equipe.criacao = splitPeople(col9)
-        if (col10) equipe.cenografia = splitPeople(col10)
 
-        // First person from atendimento as main responsavel
-        const responsavel = equipe.atendimento?.[0] || ''
+        // First person from planejamento as main responsavel
+        const responsavel = equipe.planejamento?.[0] || col6 || ''
 
         items.push({
           nome: col0,
@@ -296,15 +294,9 @@ export default function ImportarOperacoesDialog({ open, onOpenChange, quadro }: 
         const responsavelId = findUserId(item.responsavel)
         const buId = findBuId(item.escritorio)
 
-        let grupo = item.grupo
-        if (quadro === 'atendimento' && responsavelId && !['NOVOS BRIEFINGS', 'COLETIVO', 'SAO PAULO', 'CONCLUIDOS', 'CANCELADOS'].includes(grupo)) {
-          const member = (users || []).find((u: any) => u.id === responsavelId)
-          if (member?.nome) grupo = member.nome.split(' ')[0].toUpperCase()
-        }
+        const grupo = item.grupo
 
-        const status = quadro === 'geral'
-          ? mapQuadroGeralStatus(item.status, item.grupo)
-          : mapMondayStatusToOperacao(item.status)
+        const status = mapQuadroGeralStatus(item.status, item.grupo)
 
         const input: OperacaoInsert = {
           nome: item.nome,
@@ -354,8 +346,8 @@ export default function ImportarOperacoesDialog({ open, onOpenChange, quadro }: 
     queryClient.invalidateQueries({ queryKey: ['operacoes-stats'] })
   }
 
-  const isGeral = quadro === 'geral'
-  const title = isGeral ? 'Importar Quadro Geral' : 'Importar Operacoes do Monday'
+  const quadroLabel = QUADRO_OPTIONS.find(q => q.value === quadro)?.label ?? 'Fluxo'
+  const title = `Importar ${quadroLabel}`
 
   return (
     <Dialog open={open} onOpenChange={v => { onOpenChange(v); if (!v) resetState() }}>
@@ -367,7 +359,7 @@ export default function ImportarOperacoesDialog({ open, onOpenChange, quadro }: 
         {stage === 'upload' && (
           <div className="space-y-4">
             <p className="text-sm text-slate-600">
-              {isGeral
+              {true
                 ? 'Exporte o Quadro nSco do Monday como Excel (.xlsx) e envie aqui. O sistema vai parsear os eventos com equipe, status e datas.'
                 : 'Exporte o board do Monday como Excel (.xlsx) e envie aqui. O sistema vai parsear os items (projetos) e subitems (tarefas).'
               }
@@ -386,7 +378,7 @@ export default function ImportarOperacoesDialog({ open, onOpenChange, quadro }: 
           <div className="space-y-4">
             <p className="text-sm text-slate-600">
               Encontrados <strong>{parsed.length}</strong> items
-              {!isGeral && <> com <strong>{parsed.reduce((acc, p) => acc + p.tarefas.length, 0)}</strong> tarefas</>}.
+              {!true && <> com <strong>{parsed.reduce((acc, p) => acc + p.tarefas.length, 0)}</strong> tarefas</>}.
               Confira e clique em Importar.
             </p>
 
@@ -396,9 +388,9 @@ export default function ImportarOperacoesDialog({ open, onOpenChange, quadro }: 
                   <TableRow>
                     <TableHead>Grupo</TableHead>
                     <TableHead>Nome</TableHead>
-                    <TableHead>{isGeral ? 'Cliente' : 'Responsavel'}</TableHead>
+                    <TableHead>{true ? 'Cliente' : 'Responsavel'}</TableHead>
                     <TableHead>Status</TableHead>
-                    {isGeral ? <TableHead>Data Evento</TableHead> : <TableHead>Tarefas</TableHead>}
+                    {true ? <TableHead>Data Evento</TableHead> : <TableHead>Tarefas</TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -406,11 +398,11 @@ export default function ImportarOperacoesDialog({ open, onOpenChange, quadro }: 
                     <TableRow key={i}>
                       <TableCell className="text-xs">{item.grupo}</TableCell>
                       <TableCell className="max-w-xs truncate text-sm">{item.nome}</TableCell>
-                      <TableCell className="text-xs">{isGeral ? item.clienteNome : item.responsavel || '-'}</TableCell>
+                      <TableCell className="text-xs">{true ? item.clienteNome : item.responsavel || '-'}</TableCell>
                       <TableCell>
                         <Badge variant="outline" className="text-xs">{item.status || '-'}</Badge>
                       </TableCell>
-                      {isGeral
+                      {true
                         ? <TableCell className="text-xs">{item.dataEvento || '-'}</TableCell>
                         : <TableCell className="text-xs">{item.tarefas.length}</TableCell>
                       }
@@ -440,14 +432,14 @@ export default function ImportarOperacoesDialog({ open, onOpenChange, quadro }: 
               <CheckCircle2 className="h-12 w-12 text-green-500" />
               <h3 className="text-lg font-semibold">Importacao Concluida!</h3>
             </div>
-            <div className={`grid ${isGeral ? 'grid-cols-2' : 'grid-cols-3'} gap-4`}>
+            <div className={`grid ${true ? 'grid-cols-2' : 'grid-cols-3'} gap-4`}>
               <Card>
                 <CardContent className="p-4 text-center">
                   <p className="text-2xl font-bold text-green-600">{results.criados}</p>
                   <p className="text-xs text-slate-500">Operacoes criadas</p>
                 </CardContent>
               </Card>
-              {!isGeral && (
+              {!true && (
                 <Card>
                   <CardContent className="p-4 text-center">
                     <p className="text-2xl font-bold text-blue-600">{results.tarefas}</p>

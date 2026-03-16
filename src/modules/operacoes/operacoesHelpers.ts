@@ -1,18 +1,13 @@
-import type { StatusOperacao, StatusTarefaOperacao } from '@/types'
+import type { StatusOperacao, StatusTarefaOperacao, QuadroOperacao } from '@/types'
 
-// ---------- Status da Operacao (item) ----------
+// ---------- Status da Operacao (unificado para todos os fluxos) ----------
 
 export const STATUS_OPERACAO_MAP: Record<StatusOperacao, { label: string; color: string; bg: string }> = {
-  novo_briefing: { label: 'Novo Briefing', color: 'text-purple-700', bg: 'bg-purple-100' },
-  em_andamento: { label: 'Em Andamento', color: 'text-blue-700', bg: 'bg-blue-100' },
-  standby: { label: 'Standby', color: 'text-amber-700', bg: 'bg-amber-100' },
-  concluido: { label: 'Concluido', color: 'text-green-700', bg: 'bg-green-100' },
-  administrativo: { label: 'Administrativo', color: 'text-slate-700', bg: 'bg-slate-100' },
-  cancelado: { label: 'Cancelado', color: 'text-red-700', bg: 'bg-red-100' },
-  // Quadro Geral
-  validacao: { label: 'Validacao', color: 'text-indigo-700', bg: 'bg-indigo-100' },
-  proximo_evento: { label: 'Proximo Evento', color: 'text-cyan-700', bg: 'bg-cyan-100' },
+  validacao: { label: 'Validação', color: 'text-indigo-700', bg: 'bg-indigo-100' },
+  proximo_evento: { label: 'Próximo Evento', color: 'text-cyan-700', bg: 'bg-cyan-100' },
   entregue: { label: 'Entregue', color: 'text-emerald-700', bg: 'bg-emerald-100' },
+  standby: { label: 'Standby', color: 'text-amber-700', bg: 'bg-amber-100' },
+  cancelado: { label: 'Cancelado', color: 'text-red-700', bg: 'bg-red-100' },
 }
 
 export const STATUS_OPERACAO_OPTIONS = Object.entries(STATUS_OPERACAO_MAP).map(([value, { label }]) => ({
@@ -71,14 +66,12 @@ export function getUserName(user: { raw_user_meta_data?: { nome?: string } } | n
 
 export function mapMondayStatusToOperacao(mondayStatus: string): StatusOperacao {
   const s = mondayStatus.toUpperCase().trim()
-  if (s.includes('NOVO BRIEFING') || s === 'NOVO BRIEFING') return 'novo_briefing'
-  if (s.includes('EM ANDAMENTO')) return 'em_andamento'
-  if (s.includes('STANDBY')) return 'standby'
-  if (s.includes('CONCLUIDO') || s.includes('CONCLUÍDO')) return 'concluido'
-  if (s.includes('ADMINISTRATIVO')) return 'administrativo'
+  if (s.includes('VALIDAÇÃO') || s.includes('VALIDACAO') || s.includes('NOVO BRIEFING')) return 'validacao'
+  if (s.includes('PROXIMO') || s.includes('PRÓXIMO') || s.includes('EM ANDAMENTO')) return 'proximo_evento'
+  if (s.includes('ENTREGUE') || s.includes('CONCLUIDO') || s.includes('CONCLUÍDO')) return 'entregue'
+  if (s.includes('STANDBY') || s.includes('STAND BY')) return 'standby'
   if (s.includes('CANCELADO')) return 'cancelado'
-  if (s.includes('SÃO PAULO') || s.includes('SAO PAULO')) return 'em_andamento'
-  return 'em_andamento'
+  return 'validacao'
 }
 
 export function mapMondayStatusToTarefa(mondayStatus: string): StatusTarefaOperacao {
@@ -93,7 +86,7 @@ export function mapMondayStatusToTarefa(mondayStatus: string): StatusTarefaOpera
   return 'a_fazer'
 }
 
-// ---------- Mapper de Status Evento do Quadro Geral ----------
+// ---------- Mapper de Status Evento ----------
 
 export function mapQuadroGeralStatus(statusEvento: string, grupo: string): StatusOperacao {
   const s = statusEvento.toLowerCase().trim()
@@ -114,14 +107,28 @@ export function mapQuadroGeralStatus(statusEvento: string, grupo: string): Statu
   return 'validacao'
 }
 
-// ---------- Quadro configs ----------
+// ---------- Fluxo configs ----------
 
 export const QUADRO_OPTIONS = [
-  { value: 'atendimento', label: 'Atendimento' },
-  { value: 'geral', label: 'Quadro Geral' },
+  { value: 'fluxo_nsco' as QuadroOperacao, label: 'Fluxo nSco' },
+  { value: 'fluxo_ns_eventos' as QuadroOperacao, label: 'Fluxo nS Eventos' },
+  { value: 'fluxo_cidade' as QuadroOperacao, label: 'Fluxo Cidade' },
 ] as const
 
-export const STATUS_BY_QUADRO = {
-  atendimento: ['novo_briefing', 'em_andamento', 'standby', 'concluido', 'administrativo', 'cancelado'] as StatusOperacao[],
-  geral: ['validacao', 'proximo_evento', 'entregue', 'standby', 'cancelado'] as StatusOperacao[],
+export const FLUXO_STATUSES: StatusOperacao[] = ['validacao', 'proximo_evento', 'entregue', 'standby', 'cancelado']
+
+export const STATUS_BY_QUADRO: Record<QuadroOperacao, StatusOperacao[]> = {
+  fluxo_nsco: FLUXO_STATUSES,
+  fluxo_ns_eventos: FLUXO_STATUSES,
+  fluxo_cidade: FLUXO_STATUSES,
+}
+
+// ---------- BU → Fluxo mapping ----------
+
+/** Mapeia um BU para o fluxo correspondente. Retorna null se não tem fluxo (ex: Complex). */
+export function buToFluxo(buFluxo?: string | null): QuadroOperacao | null {
+  if (buFluxo === 'fluxo_nsco' || buFluxo === 'fluxo_ns_eventos' || buFluxo === 'fluxo_cidade') {
+    return buFluxo
+  }
+  return null
 }

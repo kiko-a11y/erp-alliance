@@ -118,6 +118,7 @@ export interface BusinessUnit extends BaseEntity {
   cnpj: string
   cidade: string
   ativo: boolean
+  fluxo?: QuadroOperacao | null
 }
 
 // Usuário
@@ -1090,28 +1091,46 @@ export interface PublicoIngresso {
   sympla_eventos?: { nome: string; start_date?: string } | null
 }
 
-// ==================== Operacoes / Atendimento ====================
+// ==================== Operacoes / Fluxos ====================
 
 export type StatusOperacao =
-  | 'novo_briefing'
-  | 'em_andamento'
-  | 'standby'
-  | 'concluido'
-  | 'administrativo'
-  | 'cancelado'
-  // Quadro Geral
   | 'validacao'
   | 'proximo_evento'
   | 'entregue'
+  | 'standby'
+  | 'cancelado'
 
-export type QuadroOperacao = 'atendimento' | 'geral'
+export type QuadroOperacao = 'fluxo_nsco' | 'fluxo_ns_eventos' | 'fluxo_cidade'
 
 export interface EquipeOperacao {
-  atendimento?: string[]
   planejamento?: string[]
-  producao?: string[]
   criacao?: string[]
-  cenografia?: string[]
+  arquitetura?: string[]
+  producao?: string[]
+  squad?: string[]
+}
+
+// ==================== Projeto Membros ====================
+
+export type RoleMembro = 'responsavel_geral' | 'planejamento' | 'criacao' | 'arquitetura' | 'producao' | 'squad'
+
+export const ROLE_MEMBRO_LABELS: Record<RoleMembro, string> = {
+  responsavel_geral: 'Responsável Geral',
+  planejamento: 'Planejamento',
+  criacao: 'Criação',
+  arquitetura: 'Arquitetura',
+  producao: 'Produção',
+  squad: 'Squad',
+}
+
+export interface ProjetoMembro {
+  id: string
+  projeto_id: string
+  user_id: string
+  role: RoleMembro
+  created_at: string
+  // joins
+  users?: { nome: string; avatar_url?: string } | null
 }
 
 export type StatusTarefaOperacao =

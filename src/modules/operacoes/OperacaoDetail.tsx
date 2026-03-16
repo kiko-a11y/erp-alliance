@@ -374,7 +374,7 @@ export default function OperacaoDetail() {
       <ChatOperacao operacaoId={id!} />
 
       {/* Edit dialog */}
-      <OperacaoForm open={editOpen} onOpenChange={setEditOpen} operacao={operacao} />
+      <OperacaoForm open={editOpen} onOpenChange={setEditOpen} operacao={operacao} quadro={operacao?.quadro} />
     </div>
   )
 }
