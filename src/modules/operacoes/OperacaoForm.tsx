@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useCreateOperacao, useUpdateOperacao, useTeamMembers, type OperacaoInsert } from './useOperacoes'
 import { STATUS_OPERACAO_OPTIONS, buildOperacaoNome, statusToGrupo } from './operacoesHelpers'
 import type { Operacao, StatusOperacao, QuadroOperacao } from '@/types'
+import { useAuth } from '@/contexts/AuthContext'
 import { supabase } from '@/lib/supabase'
 import { Loader2 } from 'lucide-react'
 
@@ -22,6 +23,7 @@ interface Props {
 }
 
 export default function OperacaoForm({ open, onOpenChange, operacao, quadro }: Props) {
+  const { user } = useAuth()
   const isEdit = !!operacao
 
   const [escritorio, setEscritorio] = useState('')
@@ -134,7 +136,33 @@ export default function OperacaoForm({ open, onOpenChange, operacao, quadro }: P
       if (isEdit && operacao) {
         await updateMutation.mutateAsync({ id: operacao.id, ...input })
       } else {
-        await createMutation.mutateAsync(input)
+        const novaOp = await createMutation.mutateAsync(input)
+        // Auto-criar projeto vinculado
+        if (buId && user?.id) {
+          try {
+            const { data: projeto } = await db
+              .from('projetos')
+              .insert({
+                nome: projetoNome.trim(),
+                bu_id: buId,
+                cliente_id: clienteId || null,
+                responsavel_id: responsavelId || null,
+                data_inicio: dataEvento || null,
+                created_by: user.id,
+              })
+              .select('id')
+              .single()
+            // Vincular operação ao projeto
+            if (projeto?.id && novaOp?.id) {
+              await db
+                .from('operacoes')
+                .update({ projeto_id: projeto.id })
+                .eq('id', novaOp.id)
+            }
+          } catch {
+            // Erro ao criar projeto não bloqueia criação da operação
+          }
+        }
       }
       onOpenChange(false)
     } catch (err) {
