@@ -360,6 +360,28 @@ export function useDeleteItemOrcamento() {
   })
 }
 
+// ---------- Hook: Baixa Direta ----------
+
+export function useBaixaDireta() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ itemId, userId }: { itemId: string; projetoId: string; userId: string }) => {
+      const { error } = await db
+        .from('projeto_itens_orcamento')
+        .update({
+          baixa_direta: true,
+          baixa_direta_em: new Date().toISOString(),
+          baixa_direta_por: userId,
+        })
+        .eq('id', itemId)
+      if (error) throw new Error(error.message)
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['projeto-itens-orcamento', variables.projetoId] })
+    },
+  })
+}
+
 // ---------- Hooks: Templates ----------
 
 export function useItensOrcamentoTemplate(tipoBu: string | undefined) {

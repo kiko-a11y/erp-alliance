@@ -1,11 +1,12 @@
 import { memo, useCallback, useMemo, useState } from 'react'
-import { Trash2, Zap, FileCheck } from 'lucide-react'
+import { Trash2, Zap, FileCheck, HandCoins } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { formatBRLCompact, formatBRL, parseBRL } from '@/lib/formatters'
 import { calcTotal, useItemComprovantes } from '../useOrcamento'
 import { calcNsco, isNscoBu, FORMA_FATURAMENTO_OPTIONS } from '../nscoCalc'
 import ComprovantesDialog from './ComprovantesDialog'
+import BaixaDiretaDialog from './BaixaDiretaDialog'
 import {
   type OrcColumnDef,
   GROUP_CELL_BG,
@@ -192,6 +193,7 @@ function OrcamentoRowInner({
   onToggleSelect,
 }: OrcamentoRowProps) {
   const [comprovantesOpen, setComprovantesOpen] = useState(false)
+  const [baixaDiretaOpen, setBaixaDiretaOpen] = useState(false)
 
   const totalOrcadoBase = calcTotal(item.qtd_orcado, item.dias_orcado, item.valor_unitario_orcado)
   const totalRealizadoBase = calcTotal(item.qtd_realizado, item.dias_realizado, item.valor_unitario_realizado)
@@ -519,19 +521,29 @@ function OrcamentoRowInner({
       case 'pago':
         return (
           <td key={colId} className={`${cls} text-right`} style={style}>
-            <span className="text-xs font-mono text-slate-600 px-1.5">
-              {totalPago > 0 ? formatBRLCompact(totalPago) : '-'}
-            </span>
+            {item.baixa_direta ? (
+              <span className="text-xs font-mono text-teal-600 px-1.5" title="Pagamento direto pelo cliente">
+                {formatBRLCompact(totalRealizado)} <span className="text-[9px] text-teal-500">(direto)</span>
+              </span>
+            ) : (
+              <span className="text-xs font-mono text-slate-600 px-1.5">
+                {totalPago > 0 ? formatBRLCompact(totalPago) : '-'}
+              </span>
+            )}
           </td>
         )
       case 'falta':
         return (
           <td key={colId} className={`${cls} text-right`} style={style}>
-            <span
-              className={`text-xs font-mono px-1.5 ${faltaPagar > 0 ? 'text-orange-600 font-semibold' : faltaPagar < 0 ? 'text-red-600' : 'text-slate-400'}`}
-            >
-              {totalRealizado > 0 ? formatBRLCompact(Math.max(faltaPagar, 0)) : '-'}
-            </span>
+            {item.baixa_direta ? (
+              <span className="text-xs font-mono text-slate-400 px-1.5">-</span>
+            ) : (
+              <span
+                className={`text-xs font-mono px-1.5 ${faltaPagar > 0 ? 'text-orange-600 font-semibold' : faltaPagar < 0 ? 'text-red-600' : 'text-slate-400'}`}
+              >
+                {totalRealizado > 0 ? formatBRLCompact(Math.max(faltaPagar, 0)) : '-'}
+              </span>
+            )}
           </td>
         )
       case 'projeto_lei':
@@ -581,11 +593,40 @@ function OrcamentoRowInner({
             />
           </td>
         )
-      case 'acoes':
+      case 'acoes': {
+        const isPagamentoDireto = isNsco && (item.forma_faturamento === 'pagamento_direto' || (!item.forma_faturamento))
+        const canBaixaDireta = isPagamentoDireto && canProgramar && !item.baixa_direta
         return (
           <td key={colId} className={cls} style={style}>
             <div className="flex items-center gap-0.5">
-              {!isConvidado && (
+              {/* Baixa Direta badge when already done */}
+              {item.baixa_direta && (
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-teal-100 text-teal-700" title="Pagamento Direto realizado">
+                  PD
+                </span>
+              )}
+
+              {/* Baixa Direta button for nSco pagamento_direto items */}
+              {!isConvidado && canBaixaDireta && (
+                <TooltipProvider delayDuration={200}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6 text-teal-600 hover:text-teal-700 hover:bg-teal-50"
+                        onClick={() => setBaixaDiretaOpen(true)}
+                      >
+                        <HandCoins className="h-3.5 w-3.5" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Baixa Direta (cliente paga fornecedor)</TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              )}
+
+              {/* Programar Pagamento (hide for nSco pagamento_direto items) */}
+              {!isConvidado && !isPagamentoDireto && (
                 <TooltipProvider delayDuration={200}>
                   <Tooltip>
                     <TooltipTrigger asChild>
@@ -652,8 +693,18 @@ function OrcamentoRowInner({
                 fornecedorNome={item.fornecedores?.razao_social}
               />
             )}
+
+            {baixaDiretaOpen && (
+              <BaixaDiretaDialog
+                item={item}
+                projeto={projeto}
+                open={baixaDiretaOpen}
+                onOpenChange={setBaixaDiretaOpen}
+              />
+            )}
           </td>
         )
+      }
       default:
         return <td key={colId} className={cls} style={style} />
     }

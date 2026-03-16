@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -22,12 +23,17 @@ import {
   AlertTriangle,
   CheckCircle2,
   Clock,
+  Landmark,
+  BadgeDollarSign,
+  Banknote,
+  FileText,
 } from 'lucide-react'
 import { formatBRL } from '@/lib/formatters'
 import {
   useProjetoDashboard,
   type ProjetoDashboardData,
 } from './useProjetoDashboard'
+import SolicitacaoNFDialog from '@/modules/solicitacoes-nf/SolicitacaoNFDialog'
 
 // ─── Helpers ────────────────────────────────────────────────
 
@@ -109,6 +115,7 @@ function KpiCard({
 
 function DashboardContent({ data }: { data: ProjetoDashboardData }) {
   const navigate = useNavigate()
+  const [nfDialogOpen, setNfDialogOpen] = useState(false)
   const { projeto, dre, receitas, custosGrupos, topFornecedores, contasPagar, contasReceber, nscoBreakdown } = data
 
   const statusInfo = STATUS_MAP[projeto.status] ?? {
@@ -172,6 +179,14 @@ function DashboardContent({ data }: { data: ProjetoDashboardData }) {
               {formatDate(projeto.data_inicio)} — {formatDate(projeto.data_fim)}
             </span>
           )}
+          <Button
+            size="sm"
+            className="bg-teal-600 hover:bg-teal-700 text-white"
+            onClick={() => setNfDialogOpen(true)}
+          >
+            <FileText className="mr-1.5 h-4 w-4" />
+            Solicitar NF
+          </Button>
         </div>
       </div>
 
@@ -241,6 +256,36 @@ function DashboardContent({ data }: { data: ProjetoDashboardData }) {
           />
         )}
       </div>
+
+      {/* ── nSco KPI Cards ──────────────────────────────── */}
+      {nscoBreakdown && nscoBreakdown.length > 0 && (
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+          <KpiCard
+            icon={Landmark}
+            iconBg="bg-violet-100"
+            iconColor="text-violet-600"
+            title="V. Final Cliente"
+            value={formatBRL(nscoTotalFinal)}
+            detail={`Base ${formatBRL(nscoTotalBase)}`}
+          />
+          <KpiCard
+            icon={BadgeDollarSign}
+            iconBg="bg-indigo-100"
+            iconColor="text-indigo-600"
+            title="Fee nSala"
+            value={formatBRL(nscoTotalFee)}
+            detail={`${projeto.fee_percentual ?? 0}%`}
+          />
+          <KpiCard
+            icon={Banknote}
+            iconBg="bg-emerald-100"
+            iconColor="text-emerald-600"
+            title="nSala Recebe"
+            value={formatBRL(nscoTotalFee + nscoTotalImposto)}
+            detail="Fee + Impostos"
+          />
+        </div>
+      )}
 
       {/* ── Seção 2: Margem de Contribuição Visual ──────── */}
       <Card>
@@ -549,7 +594,7 @@ function DashboardContent({ data }: { data: ProjetoDashboardData }) {
               </TableHeader>
               <TableBody>
                 {topFornecedores.map((f, i) => {
-                  const aPagar = f.total - f.pago
+                  const aPagar = f.contratado - f.pago
                   return (
                     <TableRow key={`${f.nome}-${i}`}>
                       <TableCell className="text-muted-foreground">
@@ -557,7 +602,7 @@ function DashboardContent({ data }: { data: ProjetoDashboardData }) {
                       </TableCell>
                       <TableCell className="font-medium">{f.nome}</TableCell>
                       <TableCell className="text-right">
-                        {formatBRL(f.total)}
+                        {formatBRL(f.contratado)}
                       </TableCell>
                       <TableCell className="text-right">
                         {formatBRL(f.pago)}
@@ -570,7 +615,7 @@ function DashboardContent({ data }: { data: ProjetoDashboardData }) {
                         {formatBRL(aPagar)}
                       </TableCell>
                       <TableCell>
-                        <ProgressBar value={f.pago} max={f.total} />
+                        <ProgressBar value={f.pago} max={f.contratado} />
                       </TableCell>
                     </TableRow>
                   )
@@ -762,6 +807,19 @@ function DashboardContent({ data }: { data: ProjetoDashboardData }) {
           </CardContent>
         </Card>
       )}
+
+      {/* ── Solicitar NF Dialog ──────────────────────────── */}
+      <SolicitacaoNFDialog
+        open={nfDialogOpen}
+        onOpenChange={setNfDialogOpen}
+        prefill={projeto.bu_id ? {
+          bu_id: projeto.bu_id,
+          cliente_id: projeto.cliente_id,
+          projeto_id: projeto.id,
+          descricao: `Servicos - ${projeto.nome}`,
+          valorContratado: nscoBreakdown ? nscoTotalFinal : dre.totalCustosRealizado,
+        } : undefined}
+      />
     </div>
   )
 }

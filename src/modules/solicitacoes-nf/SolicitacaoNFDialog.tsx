@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Plus, Trash2, Loader2 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 
@@ -23,6 +23,13 @@ import { useEmpresasSelect } from '@/modules/empresas/useEmpresas'
 interface Props {
   open: boolean
   onOpenChange: (open: boolean) => void
+  prefill?: {
+    bu_id: string
+    cliente_id?: string
+    projeto_id: string
+    descricao?: string
+    valorContratado?: number  // centavos
+  }
 }
 
 interface FormData {
@@ -65,7 +72,7 @@ function maskBRL(value: string): string {
   })
 }
 
-export default function SolicitacaoNFDialog({ open, onOpenChange }: Props) {
+export default function SolicitacaoNFDialog({ open, onOpenChange, prefill }: Props) {
   const { user } = useAuth()
   const createMutation = useCreateSolicitacaoNF()
 
@@ -75,6 +82,27 @@ export default function SolicitacaoNFDialog({ open, onOpenChange }: Props) {
   const [form, setForm] = useState<FormData>(FORM_INICIAL)
   const [parcelas, setParcelas] = useState<ParcelaForm[]>([{ ...PARCELA_INICIAL }])
   const [erro, setErro] = useState('')
+
+  // Prefill form when dialog opens with prefill data
+  useEffect(() => {
+    if (open && prefill) {
+      setForm({
+        bu_id: prefill.bu_id,
+        empresa_id: '',
+        cliente_id: prefill.cliente_id || '',
+        projeto_id: prefill.projeto_id,
+        descricao: prefill.descricao || '',
+        observacao: '',
+      })
+      if (prefill.valorContratado && prefill.valorContratado > 0) {
+        setParcelas([{
+          valor: maskBRL(String(prefill.valorContratado)),
+          data_vencimento: '',
+          observacao: '',
+        }])
+      }
+    }
+  }, [open, prefill])
 
   // --- Cascading selects ---
   const { data: clientes } = useQuery({
@@ -215,6 +243,7 @@ export default function SolicitacaoNFDialog({ open, onOpenChange }: Props) {
                 value={form.bu_id}
                 onChange={(e) => updateField('bu_id', e.target.value)}
                 className="w-full rounded-md border px-3 py-2 text-sm"
+                disabled={!!prefill?.bu_id}
               >
                 <option value="">Selecione...</option>
                 {(bus || []).map((b) => (
@@ -249,7 +278,7 @@ export default function SolicitacaoNFDialog({ open, onOpenChange }: Props) {
                 value={form.cliente_id}
                 onChange={(e) => updateField('cliente_id', e.target.value)}
                 className="w-full rounded-md border px-3 py-2 text-sm"
-                disabled={!form.bu_id}
+                disabled={!form.bu_id || !!prefill?.cliente_id}
               >
                 <option value="">Selecione...</option>
                 {(clientes || []).map((c) => (
@@ -265,7 +294,7 @@ export default function SolicitacaoNFDialog({ open, onOpenChange }: Props) {
                 value={form.projeto_id}
                 onChange={(e) => updateField('projeto_id', e.target.value)}
                 className="w-full rounded-md border px-3 py-2 text-sm"
-                disabled={!form.bu_id}
+                disabled={!form.bu_id || !!prefill?.projeto_id}
               >
                 <option value="">Selecione...</option>
                 {(projetos || []).map((p) => (

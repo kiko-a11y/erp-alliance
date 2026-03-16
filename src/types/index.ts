@@ -260,6 +260,10 @@ export interface ProjetoItemOrcamento extends BaseEntity {
   tem_saving?: boolean
   saving_valor?: number | null       // centavos (valor absoluto do saving)
   saving_fornecedor_recebe?: boolean  // fornecedor recebe direto do cliente?
+  // Baixa direta (pagamento direto pelo cliente ao fornecedor)
+  baixa_direta?: boolean
+  baixa_direta_em?: string
+  baixa_direta_por?: string
   // Meta
   observacao: string
   ordem: number

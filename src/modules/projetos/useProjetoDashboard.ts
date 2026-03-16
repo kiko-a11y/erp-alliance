@@ -12,8 +12,8 @@ const db = supabase as any
 
 export interface TopFornecedor {
   nome: string
-  total: number   // centavos
-  pago: number    // centavos
+  contratado: number   // centavos — soma do realizado no orçamento
+  pago: number         // centavos — soma de contas_pagar pagas + baixa_direta
 }
 
 export interface ContasPagarResumo {
@@ -60,6 +60,8 @@ export interface ProjetoInfo {
   data_fim?: string
   fee_percentual?: number | null
   imposto_percentual?: number | null
+  bu_id?: string
+  cliente_id?: string
 }
 
 export interface ProjetoDashboardData {
@@ -217,7 +219,7 @@ async function fetchProjetoDashboard(projetoId: string): Promise<ProjetoDashboar
   // 2. Projeto full info
   const { data: projFull } = await db
     .from('projetos')
-    .select('id, nome, status, data_inicio, data_fim, fee_percentual, imposto_percentual, clientes(razao_social), business_units(nome, tipo_bu)')
+    .select('id, nome, status, data_inicio, data_fim, fee_percentual, imposto_percentual, bu_id, cliente_id, clientes(razao_social), business_units(nome, tipo_bu)')
     .eq('id', projetoId)
     .single()
 
@@ -232,6 +234,8 @@ async function fetchProjetoDashboard(projetoId: string): Promise<ProjetoDashboar
     data_fim: projFull.data_fim,
     fee_percentual: projFull.fee_percentual,
     imposto_percentual: projFull.imposto_percentual,
+    bu_id: projFull.bu_id,
+    cliente_id: projFull.cliente_id,
   }
 
   // 3. Receitas
@@ -258,11 +262,18 @@ async function fetchProjetoDashboard(projetoId: string): Promise<ProjetoDashboar
   // 5-8: Parallel fetches for additional data
   const hoje = new Date().toISOString().split('T')[0]
 
-  const [resFornecedores, resCPTotal, resCPPendentes, resCPVencidas, resCPProximos, resCR, resCRProximos, resItensNsco] = await Promise.all([
-    // Top fornecedores
-    db.from('contas_pagar')
-      .select('fornecedor_id, valor, valor_pago, fornecedores(razao_social)')
+  const [resFornecedoresOrc, resCPPorFornecedor, resCPTotal, resCPPendentes, resCPVencidas, resCPProximos, resCR, resCRProximos, resItensNsco] = await Promise.all([
+    // Top fornecedores — itens de orçamento com realizado
+    db.from('projeto_itens_orcamento')
+      .select('fornecedor_id, qtd_realizado, dias_realizado, valor_unitario_realizado, baixa_direta, fornecedores(razao_social)')
       .eq('projeto_id', projetoId)
+      .eq('is_template_row', false)
+      .not('fornecedor_id', 'is', null),
+    // Contas a pagar — valor_pago por fornecedor
+    db.from('contas_pagar')
+      .select('fornecedor_id, valor_pago')
+      .eq('projeto_id', projetoId)
+      .in('status', STATUS_PAGO)
       .not('fornecedor_id', 'is', null),
     // Contas a pagar — totais
     db.from('contas_pagar')
@@ -307,17 +318,33 @@ async function fetchProjetoDashboard(projetoId: string): Promise<ProjetoDashboar
       : Promise.resolve({ data: null }),
   ])
 
-  // ─ Top Fornecedores
-  const fornMap = new Map<string, { nome: string; total: number; pago: number }>()
-  for (const cp of (resFornecedores.data ?? []) as { fornecedor_id: string; valor: number; valor_pago: number; fornecedores: { razao_social: string } | null }[]) {
-    const nome = cp.fornecedores?.razao_social ?? 'Sem nome'
-    const existing = fornMap.get(cp.fornecedor_id) ?? { nome, total: 0, pago: 0 }
-    existing.total += cp.valor || 0
-    existing.pago += cp.valor_pago || 0
-    fornMap.set(cp.fornecedor_id, existing)
+  // ─ Top Fornecedores (baseado no orçamento realizado)
+  const fornMap = new Map<string, { nome: string; contratado: number; pago: number }>()
+
+  // 1) Agregar contratado (realizado) por fornecedor a partir dos itens de orçamento
+  for (const item of (resFornecedoresOrc.data ?? []) as { fornecedor_id: string; qtd_realizado: number; dias_realizado: number; valor_unitario_realizado: number; baixa_direta?: boolean; fornecedores: { razao_social: string } | null }[]) {
+    const total = calcTotal(item.qtd_realizado, item.dias_realizado, item.valor_unitario_realizado)
+    if (total <= 0) continue
+    const nome = item.fornecedores?.razao_social ?? 'Sem nome'
+    const existing = fornMap.get(item.fornecedor_id) ?? { nome, contratado: 0, pago: 0 }
+    existing.contratado += total
+    // Se tem baixa_direta, considerar como pago
+    if (item.baixa_direta) {
+      existing.pago += total
+    }
+    fornMap.set(item.fornecedor_id, existing)
   }
+
+  // 2) Somar valor_pago das contas_pagar por fornecedor
+  for (const cp of (resCPPorFornecedor.data ?? []) as { fornecedor_id: string; valor_pago: number }[]) {
+    const existing = fornMap.get(cp.fornecedor_id)
+    if (existing) {
+      existing.pago += cp.valor_pago || 0
+    }
+  }
+
   const topFornecedores = Array.from(fornMap.values())
-    .sort((a, b) => b.total - a.total)
+    .sort((a, b) => b.contratado - a.contratado)
     .slice(0, 10)
 
   // ─ Contas a Pagar
