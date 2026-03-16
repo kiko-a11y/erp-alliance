@@ -13,6 +13,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
 import { validateCNPJ, validateCPF } from '@/lib/formatters'
+import { supabase } from '@/lib/supabase'
 import { CATEGORIAS_FORNECEDOR } from './useFornecedores'
 
 // ---------- Mask helpers ----------
@@ -247,15 +248,23 @@ export default function CadastroPublicoPage() {
     }
 
     try {
-      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
-      const res = await fetch(`${supabaseUrl}/functions/v1/cadastro-fornecedor`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+      const { error } = await supabase.from('fornecedores').insert({
+        cnpj: payload.cnpj || null,
+        cpf: payload.cpf || null,
+        razao_social: payload.razao_social,
+        nome_fantasia: payload.nome_fantasia || null,
+        tipo_servico: payload.tipo_servico || null,
+        categoria: payload.categoria || 'servicos',
+        situacao_cadastral: payload.situacao_cadastral || null,
+        inscricao_municipal: payload.inscricao_municipal || null,
+        inscricao_estadual: payload.inscricao_estadual || null,
+        endereco: payload.endereco,
+        contato: payload.contato,
+        dados_bancarios: payload.dados_bancarios,
+        status_cadastro: 'pendente',
       })
 
-      const result = await res.json()
-      if (!res.ok) throw new Error(result.error || 'Erro ao enviar cadastro')
+      if (error) throw new Error(error.message)
 
       setStage('success')
     } catch (err) {
