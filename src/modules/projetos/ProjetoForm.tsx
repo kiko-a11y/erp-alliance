@@ -15,7 +15,8 @@ import {
 } from '@/components/ui/select'
 import { formatBRL, parseBRL } from '@/lib/formatters'
 import { useAuth } from '@/contexts/AuthContext'
-import type { StatusProjeto } from '@/types'
+import type { StatusProjeto, QuadroOperacao } from '@/types'
+import { createOperacaoDirect } from '@/modules/operacoes/useOperacoes'
 import {
   useProjeto,
   useCreateProjeto,
@@ -385,7 +386,30 @@ export default function ProjetoForm() {
           socios: sociosPayload,
         },
         {
-          onSuccess: (data) => navigate(`/projetos/${data.id}`),
+          onSuccess: async (data) => {
+            // Auto-criar operação no fluxo correspondente
+            const bu = bus?.find((b) => b.id === form.bu_id)
+            if (bu?.fluxo) {
+              try {
+                const clienteNome = clientes?.find((c) => c.id === form.cliente_id)?.razao_social || ''
+                await createOperacaoDirect({
+                  nome: `${clienteNome ? clienteNome + ' | ' : ''}${form.nome.trim()}`,
+                  projeto_id: data.id,
+                  projeto_nome: form.nome.trim(),
+                  cliente_id: form.cliente_id || null,
+                  cliente_nome: clienteNome || undefined,
+                  bu_id: form.bu_id,
+                  responsavel_id: form.responsavel_id || null,
+                  status: 'validacao',
+                  quadro: bu.fluxo as QuadroOperacao,
+                  data_evento: dataFim || dataInicio || null,
+                })
+              } catch {
+                // Erro ao criar operação não bloqueia criação do projeto
+              }
+            }
+            navigate(`/projetos/${data.id}`)
+          },
         }
       )
     }

@@ -375,15 +375,15 @@ export async function syncProjetoSocios(
 
 // ---------- Dados de referencia ----------
 
-async function fetchBusinessUnits(): Promise<Array<{ id: string; nome: string; tipo_bu: string }>> {
+async function fetchBusinessUnits(): Promise<Array<{ id: string; nome: string; tipo_bu: string; fluxo?: string | null }>> {
   const { data, error } = await db
     .from('business_units')
-    .select('id, nome, tipo_bu')
+    .select('id, nome, tipo_bu, fluxo')
     .eq('ativo', true)
     .order('nome', { ascending: true })
 
   if (error) throw new Error(error.message)
-  return (data ?? []) as Array<{ id: string; nome: string; tipo_bu: string }>
+  return (data ?? []) as Array<{ id: string; nome: string; tipo_bu: string; fluxo?: string | null }>
 }
 
 async function fetchUsers(): Promise<Array<{ id: string; nome: string }>> {
