@@ -222,7 +222,10 @@ export interface MeuProjetoRow {
 }
 
 async function fetchMeusProjetos(userId: string): Promise<MeuProjetoRow[]> {
-  const { data, error } = await db
+  const map = new Map<string, MeuProjetoRow>()
+
+  // 1) Projetos via projeto_membros (roles explícitas)
+  const { data: membrosData } = await db
     .from('projeto_membros')
     .select(`
       role,
@@ -230,12 +233,8 @@ async function fetchMeusProjetos(userId: string): Promise<MeuProjetoRow[]> {
     `)
     .eq('user_id', userId)
 
-  if (error) throw new Error(error.message)
-
-  // Agrupar por projeto (usuário pode ter múltiplas roles no mesmo projeto)
-  const map = new Map<string, MeuProjetoRow>()
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  for (const row of (data || []) as any[]) {
+  for (const row of (membrosData || []) as any[]) {
     const p = row.projetos
     if (!p) continue
     const existing = map.get(p.id)
@@ -252,6 +251,49 @@ async function fetchMeusProjetos(userId: string): Promise<MeuProjetoRow[]> {
         roles: [row.role],
       })
     }
+  }
+
+  // 2) Projetos onde o usuário é responsavel_id direto
+  const { data: respData } = await db
+    .from('projetos')
+    .select('id, nome, status, data_inicio, data_fim, business_units(nome)')
+    .eq('responsavel_id', userId)
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  for (const p of (respData || []) as any[]) {
+    if (!map.has(p.id)) {
+      map.set(p.id, {
+        id: p.id,
+        nome: p.nome || '—',
+        status: p.status || 'planejamento',
+        data_inicio: p.data_inicio,
+        data_fim: p.data_fim,
+        bu_nome: p.business_units?.nome || '—',
+        roles: ['responsavel_geral'],
+      })
+    }
+  }
+
+  // 3) Operações onde o usuário é responsavel_id (que tenham projeto vinculado)
+  const { data: opsData } = await db
+    .from('operacoes')
+    .select('projeto_id, projetos(id, nome, status, data_inicio, data_fim, business_units(nome))')
+    .eq('responsavel_id', userId)
+    .not('projeto_id', 'is', null)
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  for (const op of (opsData || []) as any[]) {
+    const p = op.projetos
+    if (!p || map.has(p.id)) continue
+    map.set(p.id, {
+      id: p.id,
+      nome: p.nome || '—',
+      status: p.status || 'planejamento',
+      data_inicio: p.data_inicio,
+      data_fim: p.data_fim,
+      bu_nome: p.business_units?.nome || '—',
+      roles: ['responsavel_geral'],
+    })
   }
 
   return [...map.values()].sort((a, b) => a.nome.localeCompare(b.nome))

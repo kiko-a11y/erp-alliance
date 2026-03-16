@@ -165,6 +165,12 @@ export default function OperacaoForm({ open, onOpenChange, operacao, quadro }: P
                 .update({ projeto_id: projeto.id })
                 .eq('id', novaOp.id)
             }
+            // Auto-inserir responsável como membro do projeto
+            if (projeto?.id && responsavelId) {
+              await db
+                .from('projeto_membros')
+                .insert({ projeto_id: projeto.id, user_id: responsavelId, role: 'responsavel_geral' })
+            }
           } catch {
             // Erro ao criar projeto não bloqueia criação da operação
           }
