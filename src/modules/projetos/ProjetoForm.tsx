@@ -17,6 +17,7 @@ import { formatBRL, parseBRL } from '@/lib/formatters'
 import { useAuth } from '@/contexts/AuthContext'
 import type { StatusProjeto, QuadroOperacao } from '@/types'
 import { createOperacaoDirect } from '@/modules/operacoes/useOperacoes'
+import { statusToGrupo } from '@/modules/operacoes/operacoesHelpers'
 import {
   useProjeto,
   useCreateProjeto,
@@ -392,6 +393,9 @@ export default function ProjetoForm() {
             if (bu?.fluxo) {
               try {
                 const clienteNome = clientes?.find((c) => c.id === form.cliente_id)?.razao_social || ''
+                const respNome = form.responsavel_id
+                  ? users?.find((u) => u.id === form.responsavel_id)?.nome
+                  : undefined
                 await createOperacaoDirect({
                   nome: `${clienteNome ? clienteNome + ' | ' : ''}${form.nome.trim()}`,
                   projeto_id: data.id,
@@ -401,6 +405,7 @@ export default function ProjetoForm() {
                   bu_id: form.bu_id,
                   responsavel_id: form.responsavel_id || null,
                   status: 'validacao',
+                  grupo: statusToGrupo('validacao', respNome),
                   quadro: bu.fluxo as QuadroOperacao,
                   data_evento: dataFim || dataInicio || null,
                 })
