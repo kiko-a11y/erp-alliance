@@ -107,9 +107,10 @@ async function deleteFolha(id: string): Promise<void> {
 async function createFolha(input: {
   competencia: string
   bu_id: string
+  bu_ids?: string[] // para folha consolidada (ex: nSco BH + SP)
   userId: string
 }): Promise<string> {
-  const { competencia, bu_id, userId } = input
+  const { competencia, bu_id, bu_ids, userId } = input
 
   const { data: folha, error: folhaError } = await db
     .from('folhas_pagamento')
@@ -128,16 +129,49 @@ async function createFolha(input: {
 
   if (folhaError) throw new Error(folhaError.message)
 
-  const { data: funcionarios, error: funcError } = await db
+  // BUs a buscar funcionários dedicados
+  const targetBuIds = bu_ids && bu_ids.length > 0 ? bu_ids : [bu_id]
+
+  // 1. Buscar funcionários dedicados das BUs selecionadas
+  const { data: funcionariosDedicados, error: funcError } = await db
     .from('funcionarios')
-    .select('id, salario_bruto')
-    .eq('bu_id', bu_id)
+    .select('id, salario_bruto, tipo_contrato, vale_transporte, vale_refeicao, rateio_bus')
+    .in('bu_id', targetBuIds)
     .eq('ativo', true)
 
   if (funcError) throw new Error(funcError.message)
 
-  if (funcionarios && funcionarios.length > 0) {
-    const itens = funcionarios.map((func: any) => ({
+  // 2. Buscar funcionários da naSala que têm rateio para essas BUs
+  const { data: buNaSala } = await db
+    .from('business_units')
+    .select('id')
+    .ilike('nome', 'nasala')
+    .limit(1)
+    .single()
+
+  let funcionariosRateados: any[] = []
+  if (buNaSala) {
+    const { data: nasalaFuncs } = await db
+      .from('funcionarios')
+      .select('id, salario_bruto, tipo_contrato, vale_transporte, vale_refeicao, rateio_bus')
+      .eq('bu_id', buNaSala.id)
+      .eq('ativo', true)
+
+    if (nasalaFuncs) {
+      // Filtrar apenas quem tem rateio para alguma das BUs alvo
+      funcionariosRateados = nasalaFuncs.filter((f: any) => {
+        if (!f.rateio_bus || typeof f.rateio_bus !== 'object') return false
+        return targetBuIds.some((bid: string) => (f.rateio_bus[bid] || 0) > 0)
+      })
+    }
+  }
+
+  const itens: any[] = []
+
+  // Itens dos funcionários dedicados (100% do custo)
+  for (const func of funcionariosDedicados ?? []) {
+    const isPJ = func.tipo_contrato === 'pj'
+    itens.push({
       folha_id: folha.id,
       funcionario_id: func.id,
       salario_bruto: func.salario_bruto,
@@ -145,14 +179,46 @@ async function createFolha(input: {
       irrf_desconto: 0,
       vt_desconto: 0,
       outros_descontos: 0,
-      fgts_empresa: Math.round(func.salario_bruto * 0.08),
+      fgts_empresa: isPJ ? 0 : Math.round(func.salario_bruto * 0.08),
       inss_patronal: 0,
-      vale_refeicao: 0,
-      vale_transporte: 0,
+      vale_refeicao: func.vale_refeicao || 0,
+      vale_transporte: func.vale_transporte || 0,
       plano_saude: 0,
       outros_beneficios: 0,
-    }))
+    })
+  }
 
+  // Itens dos funcionários rateados (proporcional ao %)
+  for (const func of funcionariosRateados) {
+    // Somar percentuais de todas as BUs alvo para esse funcionário
+    let totalPercent = 0
+    for (const bid of targetBuIds) {
+      totalPercent += func.rateio_bus[bid] || 0
+    }
+    if (totalPercent <= 0) continue
+
+    const fator = totalPercent / 100
+    const isPJ = func.tipo_contrato === 'pj'
+    const salarioRateado = Math.round(func.salario_bruto * fator)
+
+    itens.push({
+      folha_id: folha.id,
+      funcionario_id: func.id,
+      salario_bruto: salarioRateado,
+      inss_desconto: 0,
+      irrf_desconto: 0,
+      vt_desconto: 0,
+      outros_descontos: 0,
+      fgts_empresa: isPJ ? 0 : Math.round(salarioRateado * 0.08),
+      inss_patronal: 0,
+      vale_refeicao: Math.round((func.vale_refeicao || 0) * fator),
+      vale_transporte: Math.round((func.vale_transporte || 0) * fator),
+      plano_saude: 0,
+      outros_beneficios: 0,
+    })
+  }
+
+  if (itens.length > 0) {
     const { error: itensError } = await db
       .from('folha_itens')
       .insert(itens)
@@ -161,6 +227,7 @@ async function createFolha(input: {
 
     const totalBruto = itens.reduce((sum: number, i: any) => sum + i.salario_bruto, 0)
     const totalEncargos = itens.reduce((sum: number, i: any) => sum + i.fgts_empresa + i.inss_patronal, 0)
+    const totalBeneficios = itens.reduce((sum: number, i: any) => sum + i.vale_refeicao + i.vale_transporte + i.plano_saude, 0)
 
     const { error: updateError } = await db
       .from('folhas_pagamento')
@@ -168,7 +235,7 @@ async function createFolha(input: {
         total_bruto: totalBruto,
         total_liquido: totalBruto,
         total_encargos: totalEncargos,
-        total_beneficios: 0,
+        total_beneficios: totalBeneficios,
       })
       .eq('id', folha.id)
 

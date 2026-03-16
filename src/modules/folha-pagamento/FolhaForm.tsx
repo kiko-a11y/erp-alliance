@@ -28,6 +28,7 @@ export default function FolhaForm() {
 
   const [competencia, setCompetencia] = useState('')
   const [buId, setBuId] = useState('')
+  const [busAdicionais, setBusAdicionais] = useState<string[]>([])
   const [bus, setBus] = useState<BU[]>([])
   const [loadingBus, setLoadingBus] = useState(true)
 
@@ -44,13 +45,31 @@ export default function FolhaForm() {
     fetchBUs()
   }, [])
 
+  // Quando muda a BU principal, limpa as adicionais
+  function handleBuChange(value: string) {
+    setBuId(value)
+    setBusAdicionais([])
+  }
+
+  function toggleBuAdicional(id: string) {
+    setBusAdicionais((prev) =>
+      prev.includes(id) ? prev.filter((b) => b !== id) : [...prev, id]
+    )
+  }
+
+  // BUs disponíveis para consolidar (todas exceto a selecionada)
+  const busDisponiveis = bus.filter((b) => b.id !== buId)
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!competencia || !buId || !user) return
 
+    const allBuIds = [buId, ...busAdicionais]
+
     const folhaId = await createMutation.mutateAsync({
       competencia,
       bu_id: buId,
+      bu_ids: allBuIds.length > 1 ? allBuIds : undefined,
       userId: user.id,
     })
 
@@ -76,7 +95,7 @@ export default function FolhaForm() {
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="competencia">Competencia</Label>
+              <Label htmlFor="competencia">Competência</Label>
               <Input
                 id="competencia"
                 type="month"
@@ -87,14 +106,14 @@ export default function FolhaForm() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="bu">Business Unit</Label>
+              <Label htmlFor="bu">Business Unit Principal</Label>
               {loadingBus ? (
                 <div className="flex items-center gap-2 text-sm text-slate-400">
                   <Loader2 className="h-4 w-4 animate-spin" />
                   Carregando...
                 </div>
               ) : (
-                <Select value={buId} onValueChange={setBuId} required>
+                <Select value={buId} onValueChange={handleBuChange} required>
                   <SelectTrigger id="bu">
                     <SelectValue placeholder="Selecione uma BU" />
                   </SelectTrigger>
@@ -107,8 +126,46 @@ export default function FolhaForm() {
               )}
             </div>
 
+            {buId && busDisponiveis.length > 0 && (
+              <div className="space-y-2">
+                <Label>Consolidar com outras BUs (opcional)</Label>
+                <p className="text-xs text-slate-500">
+                  Marque BUs adicionais para gerar uma folha consolidada (ex: nSco BH + SP)
+                </p>
+                <div className="space-y-1 rounded-lg border border-slate-200 p-3">
+                  {busDisponiveis.map((bu) => (
+                    <label key={bu.id} className="flex items-center gap-2 cursor-pointer text-sm py-1">
+                      <input
+                        type="checkbox"
+                        checked={busAdicionais.includes(bu.id)}
+                        onChange={() => toggleBuAdicional(bu.id)}
+                        className="rounded border-slate-300"
+                      />
+                      {bu.nome}
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700">
-              Ao criar a folha, todos os funcionarios ativos da BU serao incluidos automaticamente.
+              {busAdicionais.length > 0 ? (
+                <>
+                  Folha consolidada: funcionários de{' '}
+                  <strong>
+                    {[buId, ...busAdicionais]
+                      .map((id) => bus.find((b) => b.id === id)?.nome)
+                      .filter(Boolean)
+                      .join(' + ')}
+                  </strong>
+                  {' '}serão incluídos, além dos funcionários naSala com rateio para essas BUs.
+                </>
+              ) : (
+                <>
+                  Ao criar a folha, todos os funcionários ativos da BU serão incluídos automaticamente,
+                  além dos funcionários naSala com rateio para esta BU.
+                </>
+              )}
             </div>
 
             <Button

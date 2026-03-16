@@ -29,6 +29,7 @@ export const AREAS_FUNCIONARIO = [
   'Adm / Financeiro',
   'Arquitetura',
   'Atendimento',
+  'Comercial',
   'Criacao',
   'Gestao',
   'Manutencao',
