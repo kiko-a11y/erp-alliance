@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   XCircle,
   Building2,
+  ExternalLink,
 } from 'lucide-react'
 import HelpButton from '@/components/HelpButton'
 import { Button } from '@/components/ui/button'
@@ -120,6 +121,13 @@ export default function FornecedoresPage() {
         </div>
         <div className="flex items-center gap-2">
           <HelpButton pageId="fornecedores" />
+          <Button
+            variant="outline"
+            onClick={() => window.open('/cadastro-fornecedor', '_blank')}
+          >
+            <ExternalLink className="h-4 w-4" />
+            Link Cadastro
+          </Button>
           <Button variant="outline" onClick={() => setImportDialogOpen(true)}>
             <Upload className="h-4 w-4" />
             Importar Planilha

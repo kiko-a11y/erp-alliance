@@ -19,6 +19,7 @@ import {
   useCreateFornecedor,
   useUpdateFornecedor,
   useCnpjLookup,
+  useDistinctSubgrupoNames,
   CATEGORIAS_FORNECEDOR,
   type FornecedorInsert,
 } from './useFornecedores'
@@ -94,6 +95,7 @@ interface FormData {
   tipo_conta: string
   pix: string
   tipo_pix: string
+  subgrupo_padrao: string
 }
 
 const INITIAL_FORM: FormData = {
@@ -124,6 +126,7 @@ const INITIAL_FORM: FormData = {
   tipo_conta: '',
   pix: '',
   tipo_pix: '',
+  subgrupo_padrao: '',
 }
 
 const UF_LIST = [
@@ -147,6 +150,7 @@ export default function FornecedorForm() {
   const createMutation = useCreateFornecedor()
   const updateMutation = useUpdateFornecedor()
   const cnpjLookup = useCnpjLookup()
+  const { data: subgrupoNomes } = useDistinctSubgrupoNames()
 
   // Preenche form ao editar
   useEffect(() => {
@@ -179,6 +183,7 @@ export default function FornecedorForm() {
         tipo_conta: fornecedor.dados_bancarios?.tipo_conta || '',
         pix: fornecedor.dados_bancarios?.pix || '',
         tipo_pix: fornecedor.dados_bancarios?.tipo_pix || '',
+        subgrupo_padrao: fornecedor.subgrupo_padrao || '',
       })
     }
   }, [fornecedor])
@@ -272,6 +277,7 @@ export default function FornecedorForm() {
       inscricao_municipal: form.inscricao_municipal.trim() || undefined,
       inscricao_estadual: form.inscricao_estadual.trim() || undefined,
       is_interno: form.is_interno,
+      subgrupo_padrao: form.subgrupo_padrao.trim() || undefined,
       endereco: {
         logradouro: form.logradouro || undefined,
         numero: form.numero || undefined,
@@ -475,6 +481,26 @@ export default function FornecedorForm() {
                 onChange={(e) => updateField('tipo_servico', e.target.value)}
                 placeholder="Ex: sonorizacao, cenografia, locacao de banheiros..."
               />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>Subgrupo Padrao (Orcamento)</Label>
+              <div className="relative">
+                <Input
+                  value={form.subgrupo_padrao}
+                  onChange={(e) => updateField('subgrupo_padrao', e.target.value)}
+                  placeholder="Ex: Cenografia, Sonorizacao..."
+                  list="subgrupos-sugestoes"
+                />
+                <datalist id="subgrupos-sugestoes">
+                  {subgrupoNomes?.map((nome) => (
+                    <option key={nome} value={nome} />
+                  ))}
+                </datalist>
+              </div>
+              <p className="text-xs text-slate-400">
+                Ao selecionar este fornecedor na planilha de orcamento, o subgrupo sera preenchido automaticamente
+              </p>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

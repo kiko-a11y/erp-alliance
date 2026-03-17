@@ -320,7 +320,18 @@ function OrcamentoRowInner({
               <FornecedorCell
                 fornecedorId={item.fornecedor_id}
                 displayName={item.fornecedores?.razao_social}
-                onSave={(v) => onUpdate('fornecedor_id', v)}
+                onSave={(v, subgrupoPadrao) => {
+                  onUpdate('fornecedor_id', v)
+                  // Auto-preencher subgrupo se fornecedor tem subgrupo padrão e o item ainda não tem subgrupo
+                  if (subgrupoPadrao && !item.subgrupo_id) {
+                    const match = subgrupoOptions.find(
+                      (s) => s.label.toLowerCase() === subgrupoPadrao.toLowerCase()
+                    )
+                    if (match) {
+                      onUpdate('subgrupo_id', match.value)
+                    }
+                  }
+                }}
               />
               {item.fornecedores?.is_interno && (
                 <span className="ml-1 inline-flex items-center px-1 py-0.5 rounded text-[9px] font-bold bg-teal-100 text-teal-700" title="Fornecedor Interno">

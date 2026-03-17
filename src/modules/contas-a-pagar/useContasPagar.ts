@@ -816,7 +816,7 @@ export function useSearchFornecedores(termo: string) {
     queryFn: async () => {
       const { data, error } = await db
         .from('fornecedores')
-        .select('id, razao_social, nome_fantasia, cnpj, cpf, dados_bancarios')
+        .select('id, razao_social, nome_fantasia, cnpj, cpf, dados_bancarios, subgrupo_padrao')
         .eq('ativo', true)
         .eq('status_cadastro', 'aprovado')
         .or(
@@ -833,6 +833,7 @@ export function useSearchFornecedores(termo: string) {
         cnpj?: string
         cpf?: string
         dados_bancarios: Fornecedor['dados_bancarios']
+        subgrupo_padrao?: string
       }>
     },
     enabled: termo.length >= 2,

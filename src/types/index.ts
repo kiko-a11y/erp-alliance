@@ -167,6 +167,7 @@ export interface Fornecedor extends BaseEntity {
   ativo: boolean
   is_nasala79: boolean
   is_interno: boolean
+  subgrupo_padrao?: string
 }
 
 // Cliente

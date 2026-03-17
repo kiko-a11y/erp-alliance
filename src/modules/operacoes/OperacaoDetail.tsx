@@ -30,6 +30,7 @@ import {
   CheckCircle2,
   Circle,
   Pencil,
+  FolderOpen,
 } from 'lucide-react'
 
 export default function OperacaoDetail() {
@@ -160,6 +161,15 @@ export default function OperacaoDetail() {
               ))}
             </SelectContent>
           </Select>
+          {operacao.projeto_id && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate(`/projetos/${operacao.projeto_id}/orcamento`)}
+            >
+              <FolderOpen className="mr-1 h-3 w-3" /> Ver Projeto
+            </Button>
+          )}
           <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
             <Pencil className="mr-1 h-3 w-3" /> Editar
           </Button>

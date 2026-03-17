@@ -167,6 +167,9 @@ export default function FornecedorDetail() {
             {fornecedor.tipo_servico && (
               <InfoItem label="Tipo de Servico" value={fornecedor.tipo_servico} />
             )}
+            {fornecedor.subgrupo_padrao && (
+              <InfoItem label="Subgrupo Padrao (Orcamento)" value={fornecedor.subgrupo_padrao} />
+            )}
             {fornecedor.situacao_cadastral && (
               <InfoItem label="Situacao Cadastral" value={fornecedor.situacao_cadastral} />
             )}

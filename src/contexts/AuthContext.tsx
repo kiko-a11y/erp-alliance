@@ -206,10 +206,38 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
     })
 
+    // Quando o usuario volta a aba depois de muito tempo, força refresh da sessao
+    function handleVisibilityChange() {
+      if (document.visibilityState === 'visible' && !authListenerPaused.current) {
+        supabase.auth.getSession().then(({ data: { session }, error }) => {
+          if (!mounted) return
+          if (error || !session) {
+            // Sessao expirou e nao conseguiu renovar
+            console.warn('Auth: sessao expirada ao voltar a aba')
+            setUser(null)
+            return
+          }
+          // Sessao valida — nao precisa atualizar user (token refresh event ja cuida)
+        })
+      }
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+
+    // Intervalo de keep-alive: a cada 4 minutos verifica se a sessao ainda e valida
+    // Isso garante que o token seja renovado antes de expirar (padrão Supabase: 3600s)
+    const keepAliveInterval = setInterval(() => {
+      if (!authListenerPaused.current) {
+        supabase.auth.getSession()
+      }
+    }, 4 * 60 * 1000)
+
     return () => {
       mounted = false
       clearTimeout(safetyTimeout)
       subscription.unsubscribe()
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      clearInterval(keepAliveInterval)
     }
   }, [fetchUserProfile])
 

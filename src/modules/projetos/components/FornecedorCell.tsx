@@ -7,7 +7,7 @@ import { subscribeDropdownClose } from '@/modules/projetos/orcamentoDropdown'
 interface FornecedorCellProps {
   fornecedorId?: string
   displayName?: string
-  onSave: (fornecedorId: string) => void
+  onSave: (fornecedorId: string, subgrupoPadrao?: string) => void
   disabled?: boolean
   className?: string
 }
@@ -89,9 +89,9 @@ export default function FornecedorCell({
     }
   }, [open])
 
-  function handleSelect(id: string) {
+  function handleSelect(id: string, subgrupoPadrao?: string) {
     if (id !== fornecedorId) {
-      onSave(id)
+      onSave(id, subgrupoPadrao || undefined)
     }
     setOpen(false)
     setSearch('')
@@ -134,7 +134,7 @@ export default function FornecedorCell({
                 results.map((f: any) => (
                   <div
                     key={f.id}
-                    onClick={() => handleSelect(f.id)}
+                    onClick={() => handleSelect(f.id, f.subgrupo_padrao)}
                     className={cn(
                       'cursor-pointer px-2 py-1.5 text-xs hover:bg-blue-50 transition-colors',
                       f.id === fornecedorId && 'bg-blue-50 font-medium'

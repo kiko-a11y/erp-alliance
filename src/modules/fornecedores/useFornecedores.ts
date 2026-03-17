@@ -20,6 +20,7 @@ export interface FornecedorInsert {
   status_cadastro?: string
   ativo?: boolean
   is_interno?: boolean
+  subgrupo_padrao?: string
 }
 
 export interface FornecedorFilters {
@@ -264,6 +265,26 @@ export async function createFornecedorDirect(input: FornecedorInsert): Promise<F
 
   if (error) throw new Error(error.message)
   return data as Fornecedor
+}
+
+// ---------- Subgrupos distintos (para sugestão de subgrupo padrão) ----------
+
+export function useDistinctSubgrupoNames() {
+  return useQuery({
+    queryKey: ['subgrupo-nomes-distintos'],
+    queryFn: async () => {
+      const { data, error } = await db
+        .from('projeto_subgrupos')
+        .select('nome')
+        .order('nome')
+
+      if (error) throw new Error(error.message)
+      // Deduplica nomes
+      const nomes = [...new Set((data as Array<{ nome: string }>).map((s) => s.nome))]
+      return nomes
+    },
+    staleTime: 5 * 60_000,
+  })
 }
 
 // ---------- Categorias ----------
