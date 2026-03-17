@@ -144,7 +144,7 @@ export function useOrcamentoPublico(token: string | undefined) {
 
   // 4. Buscar grupos e subgrupos
   const gruposQuery = useQuery({
-    queryKey: ['grupos-publico'],
+    queryKey: ['grupos-publico', projetoId],
     queryFn: () => fetchGruposPublico(projetoId!),
     enabled: !!projetoId,
     staleTime: 10 * 60 * 1000,
