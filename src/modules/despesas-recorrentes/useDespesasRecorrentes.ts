@@ -188,6 +188,16 @@ async function gerarLancamentosMes(input: GerarLancamentosInput): Promise<void> 
 
   if (despError) throw new Error(despError.message)
 
+  // Buscar fornecedor interno como fallback para despesas sem fornecedor
+  const { data: fornecedorInterno, error: fornError } = await db
+    .from('fornecedores')
+    .select('id')
+    .eq('is_interno', true)
+    .limit(1)
+    .single()
+
+  if (fornError || !fornecedorInterno) throw new Error('Fornecedor interno nao encontrado. Cadastre um fornecedor com is_interno=true.')
+
   const despesaMap = new Map<string, any>()
   for (const d of despesas ?? []) {
     despesaMap.set(d.id, d)
@@ -221,7 +231,7 @@ async function gerarLancamentosMes(input: GerarLancamentosInput): Promise<void> 
           valor: valorRateado,
           plano_contas_admin_id: despesa.plano_contas_admin_id,
           bu_id: buId,
-          fornecedor_id: despesa.fornecedor_id || null,
+          fornecedor_id: despesa.fornecedor_id || fornecedorInterno.id,
           empresa_id: despesa.empresa_id || null,
           forma_pagamento: despesa.forma_pagamento,
           data_pagamento_desejada: dataVencimento,
@@ -240,7 +250,7 @@ async function gerarLancamentosMes(input: GerarLancamentosInput): Promise<void> 
         valor: item.valor,
         plano_contas_admin_id: despesa.plano_contas_admin_id,
         bu_id: despesa.bu_id,
-        fornecedor_id: despesa.fornecedor_id || null,
+        fornecedor_id: despesa.fornecedor_id || fornecedorInterno.id,
         empresa_id: despesa.empresa_id || null,
         forma_pagamento: despesa.forma_pagamento,
         data_pagamento_desejada: dataVencimento,
