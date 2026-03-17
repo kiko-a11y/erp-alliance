@@ -80,10 +80,9 @@ const NAV_SECTIONS: NavSection[] = [
     items: [
       { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, roles: ALL_ROLES },
       { label: 'Meu Painel', href: '/meu-painel', icon: User, roles: ALL_ROLES },
-      { label: 'Programar Pagamento', href: '/contas-a-pagar/nova', icon: CalendarCheck, roles: ALL_ROLES },
-      { label: 'Painel Financeiro', href: '/painel-financeiro', icon: CircleDollarSign, roles: FINANCEIRO_UP },
-      { label: 'Calendario', href: '/calendario-projetos', icon: CalendarDays, roles: ALL_ROLES },
       { label: 'Fluxos', href: '/operacoes', icon: Kanban, roles: ALL_ROLES },
+      { label: 'Programar Pagamento', href: '/contas-a-pagar/nova', icon: CalendarCheck, roles: ALL_ROLES },
+      { label: 'Calendario', href: '/calendario-projetos', icon: CalendarDays, roles: ALL_ROLES },
       { label: 'Formularios', href: '/formularios', icon: ClipboardCheck, roles: ALL_ROLES },
     ],
   },
@@ -98,38 +97,23 @@ const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
-    title: 'Estoque',
+    title: 'Eventos (BETA)',
     items: [
-      { label: 'Produtos', href: '/produtos', icon: PackageSearch, roles: ALL_ROLES },
-      { label: 'Estoque Central', href: '/estoque', icon: Warehouse, roles: ALL_ROLES },
-      { label: 'CMV por Projeto', href: '/cmv', icon: BarChart, roles: GERENTE_UP },
-    ],
-  },
-  {
-    title: 'Administrativo',
-    items: [
-      { label: 'Desp. Recorrentes', href: '/despesas-recorrentes', icon: RefreshCw, roles: FINANCEIRO_UP },
-      { label: 'Funcionarios', href: '/funcionarios', icon: UserCheck, roles: GERENTE_UP },
-      { label: 'Folha de Pagamento', href: '/folha-pagamento', icon: FileText, roles: GERENTE_UP },
+      { label: 'Sympla', href: '/sympla', icon: Ticket, roles: GERENTE_UP },
+      { label: 'CRM Publico', href: '/crm-eventos', icon: UsersRound, roles: FINANCEIRO_UP },
     ],
   },
   {
     title: 'Financeiro',
     items: [
-      { label: 'Boletos DDA', href: '/boletos-dda', icon: ScanBarcode, roles: FINANCEIRO_UP },
       { label: 'Contas a Pagar', href: '/contas-a-pagar', icon: CreditCard, roles: ALL_ROLES },
+      { label: 'Gestao de Pagamentos', href: '/painel-financeiro', icon: CircleDollarSign, roles: FINANCEIRO_UP },
       { label: 'Contas a Receber', href: '/contas-a-receber', icon: Wallet, roles: FINANCEIRO_UP },
-      { label: 'Dashboard Recebiveis', href: '/dashboard-recebiveis', icon: TrendingUp, roles: FINANCEIRO_UP },
-      { label: 'Contas Bancarias', href: '/contas-bancarias', icon: Landmark, roles: FINANCEIRO_UP },
+      { label: 'Gestao de Recebiveis', href: '/dashboard-recebiveis', icon: TrendingUp, roles: FINANCEIRO_UP },
+      { label: 'Fiscal / NF-e', href: '/fiscal', icon: Receipt, roles: FINANCEIRO_UP },
+      { label: 'Boletos DDA', href: '/boletos-dda', icon: ScanBarcode, roles: FINANCEIRO_UP },
       { label: 'Patrocinios Anuais', href: '/patrocinios-anuais', icon: Award, roles: ALL_ROLES },
       { label: 'Fluxo de Caixa', href: '/fluxo-de-caixa', icon: TrendingUp, roles: FINANCEIRO_UP },
-    ],
-  },
-  {
-    title: 'Eventos',
-    items: [
-      { label: 'Sympla', href: '/sympla', icon: Ticket, roles: GERENTE_UP },
-      { label: 'CRM Publico', href: '/crm-eventos', icon: UsersRound, roles: FINANCEIRO_UP },
     ],
   },
   {
@@ -137,6 +121,14 @@ const NAV_SECTIONS: NavSection[] = [
     items: [
       { label: 'Remessas CNAB', href: '/remessas', icon: FileOutput, roles: FINANCEIRO_UP },
       { label: 'Conciliacao', href: '/conciliacao', icon: GitCompare, roles: FINANCEIRO_UP },
+    ],
+  },
+  {
+    title: 'Administrativo',
+    items: [
+      { label: 'Desp. Administrativas', href: '/despesas-recorrentes', icon: RefreshCw, roles: FINANCEIRO_UP },
+      { label: 'Funcionarios', href: '/funcionarios', icon: UserCheck, roles: GERENTE_UP },
+      { label: 'Folha de Pagamento', href: '/folha-pagamento', icon: FileText, roles: GERENTE_UP },
     ],
   },
   {
@@ -148,10 +140,18 @@ const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
+    title: 'Estoque',
+    items: [
+      { label: 'Produtos', href: '/produtos', icon: PackageSearch, roles: ALL_ROLES },
+      { label: 'Estoque Central', href: '/estoque', icon: Warehouse, roles: ALL_ROLES },
+      { label: 'CMV por Projeto', href: '/cmv', icon: BarChart, roles: GERENTE_UP },
+    ],
+  },
+  {
     title: 'Gestao',
     items: [
-      { label: 'Fiscal / NF-e', href: '/fiscal', icon: Receipt, roles: FINANCEIRO_UP },
       { label: 'Empresas / CNPJs', href: '/empresas', icon: Building2, roles: GERENTE_UP },
+      { label: 'Relacao de Contas', href: '/contas-bancarias', icon: Landmark, roles: FINANCEIRO_UP },
       { label: 'Historico', href: '/atividades', icon: History, roles: GERENTE_UP },
       { label: 'Templates Orcamento', href: '/configuracoes/templates-orcamento', icon: FileSpreadsheet, roles: GERENTE_UP },
       { label: 'Configuracoes', href: '/configuracoes', icon: Settings, roles: DIRETORIA_ONLY },
