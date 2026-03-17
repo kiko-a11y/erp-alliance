@@ -16,6 +16,7 @@ export interface DespesaRecorrenteInsert {
   frequencia: string
   observacoes?: string
   created_by: string
+  rateio_bus?: Record<string, number> | null // { bu_id: percentual } — soma = 100
 }
 
 export interface DespesaRecorrenteFilters {
@@ -182,7 +183,7 @@ async function gerarLancamentosMes(input: GerarLancamentosInput): Promise<void> 
 
   const { data: despesas, error: despError } = await db
     .from('despesas_recorrentes')
-    .select('id, nome, plano_contas_admin_id, bu_id, fornecedor_id, empresa_id, forma_pagamento, dia_vencimento')
+    .select('id, nome, plano_contas_admin_id, bu_id, fornecedor_id, empresa_id, forma_pagamento, dia_vencimento, rateio_bus')
     .in('id', despesaIds)
 
   if (despError) throw new Error(despError.message)
@@ -194,6 +195,8 @@ async function gerarLancamentosMes(input: GerarLancamentosInput): Promise<void> 
 
   const [ano, mes] = competencia.split('-').map(Number)
   const contasPagarInserts: any[] = []
+  // Mapa para rastrear quais inserts pertencem a qual item (para geracao_mensal_itens)
+  const insertItemMap: Array<{ despesa_recorrente_id: string; valor: number }> = []
 
   for (const item of itensIncluidos) {
     const despesa = despesaMap.get(item.despesa_recorrente_id)
@@ -204,21 +207,51 @@ async function gerarLancamentosMes(input: GerarLancamentosInput): Promise<void> 
     const diaReal = Math.min(dia, lastDay)
     const dataVencimento = `${ano}-${String(mes).padStart(2, '0')}-${String(diaReal).padStart(2, '0')}`
 
-    contasPagarInserts.push({
-      descricao: despesa.nome,
-      valor: item.valor,
-      plano_contas_admin_id: despesa.plano_contas_admin_id,
-      bu_id: despesa.bu_id,
-      fornecedor_id: despesa.fornecedor_id || null,
-      empresa_id: despesa.empresa_id || null,
-      forma_pagamento: despesa.forma_pagamento,
-      data_pagamento_desejada: dataVencimento,
-      status: 'pendente',
-      origem: 'recorrente',
-      created_by: userId,
-      quantidade: 1,
-      valor_unitario: item.valor,
-    })
+    const rateio = despesa.rateio_bus as Record<string, number> | null
+
+    if (rateio && Object.keys(rateio).length > 0) {
+      // Despesa com rateio: criar uma conta a pagar por BU
+      const entries = Object.entries(rateio)
+      for (const [buId, percentual] of entries) {
+        const valorRateado = Math.round(item.valor * percentual / 100)
+        if (valorRateado <= 0) continue
+
+        contasPagarInserts.push({
+          descricao: `${despesa.nome} (Rateio ${percentual}%)`,
+          valor: valorRateado,
+          plano_contas_admin_id: despesa.plano_contas_admin_id,
+          bu_id: buId,
+          fornecedor_id: despesa.fornecedor_id || null,
+          empresa_id: despesa.empresa_id || null,
+          forma_pagamento: despesa.forma_pagamento,
+          data_pagamento_desejada: dataVencimento,
+          status: 'pendente',
+          origem: 'recorrente',
+          created_by: userId,
+          quantidade: 1,
+          valor_unitario: valorRateado,
+        })
+        insertItemMap.push({ despesa_recorrente_id: item.despesa_recorrente_id, valor: valorRateado })
+      }
+    } else {
+      // Despesa sem rateio: 100% na BU cadastrada
+      contasPagarInserts.push({
+        descricao: despesa.nome,
+        valor: item.valor,
+        plano_contas_admin_id: despesa.plano_contas_admin_id,
+        bu_id: despesa.bu_id,
+        fornecedor_id: despesa.fornecedor_id || null,
+        empresa_id: despesa.empresa_id || null,
+        forma_pagamento: despesa.forma_pagamento,
+        data_pagamento_desejada: dataVencimento,
+        status: 'pendente',
+        origem: 'recorrente',
+        created_by: userId,
+        quantidade: 1,
+        valor_unitario: item.valor,
+      })
+      insertItemMap.push({ despesa_recorrente_id: item.despesa_recorrente_id, valor: item.valor })
+    }
   }
 
   const { data: contasCriadas, error: insertError } = await db
@@ -228,14 +261,14 @@ async function gerarLancamentosMes(input: GerarLancamentosInput): Promise<void> 
 
   if (insertError) throw new Error(insertError.message)
 
-  const valorTotal = itensIncluidos.reduce((sum, i) => sum + i.valor, 0)
+  const valorTotal = contasPagarInserts.reduce((sum: number, i: any) => sum + i.valor, 0)
 
   const { data: geracao, error: geracaoError } = await db
     .from('geracao_mensal')
     .insert({
       competencia,
       gerado_por: userId,
-      total_lancamentos: itensIncluidos.length,
+      total_lancamentos: contasPagarInserts.length,
       valor_total: valorTotal,
     })
     .select('id')
@@ -244,7 +277,7 @@ async function gerarLancamentosMes(input: GerarLancamentosInput): Promise<void> 
   if (geracaoError) throw new Error(geracaoError.message)
 
   const contasCriadasArr = contasCriadas as any[] ?? []
-  const geracaoItens = itensIncluidos.map((item, index) => ({
+  const geracaoItens = insertItemMap.map((item, index) => ({
     geracao_id: geracao.id,
     despesa_recorrente_id: item.despesa_recorrente_id,
     conta_pagar_id: contasCriadasArr[index]?.id || null,

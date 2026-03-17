@@ -68,6 +68,8 @@ interface FormData {
   dia_vencimento: string
   forma_pagamento: string
   observacoes: string
+  tem_rateio: boolean
+  rateio_bus: Record<string, number>
 }
 
 const INITIAL_FORM: FormData = {
@@ -83,6 +85,8 @@ const INITIAL_FORM: FormData = {
   dia_vencimento: '',
   forma_pagamento: '',
   observacoes: '',
+  tem_rateio: false,
+  rateio_bus: {},
 }
 
 export default function DespesaRecorrenteForm() {
@@ -121,6 +125,7 @@ export default function DespesaRecorrenteForm() {
 
   useEffect(() => {
     if (despesa && isEditing) {
+      const rateio = despesa.rateio_bus as Record<string, number> | null
       setForm({
         nome: despesa.nome ?? '',
         tipo: despesa.tipo ?? 'fixa',
@@ -134,6 +139,8 @@ export default function DespesaRecorrenteForm() {
         dia_vencimento: despesa.dia_vencimento?.toString() ?? '',
         forma_pagamento: despesa.forma_pagamento ?? '',
         observacoes: despesa.observacoes ?? '',
+        tem_rateio: !!(rateio && Object.keys(rateio).length > 0),
+        rateio_bus: rateio ?? {},
       })
       if (despesa.fornecedores?.razao_social) {
         setFornecedorNome(despesa.fornecedores.razao_social)
@@ -158,6 +165,16 @@ export default function DespesaRecorrenteForm() {
     }
   }
 
+  function handleRateioChange(buId: string, value: string) {
+    const num = Math.min(100, Math.max(0, parseInt(value) || 0))
+    setForm((prev) => ({
+      ...prev,
+      rateio_bus: { ...prev.rateio_bus, [buId]: num },
+    }))
+  }
+
+  const totalRateio = Object.values(form.rateio_bus).reduce((sum, v) => sum + (v || 0), 0)
+
   function validate(): boolean {
     const newErrors: Partial<Record<string, string>> = {}
 
@@ -173,6 +190,10 @@ export default function DespesaRecorrenteForm() {
       }
     }
 
+    if (form.tem_rateio && totalRateio !== 100) {
+      newErrors.rateio = 'O rateio deve somar exatamente 100%'
+    }
+
     setErrors(newErrors)
     return Object.keys(newErrors).length === 0
   }
@@ -180,6 +201,16 @@ export default function DespesaRecorrenteForm() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!validate() || !user) return
+
+    // Montar rateio: limpar BUs com 0%
+    let rateioFinal: Record<string, number> | null = null
+    if (form.tem_rateio) {
+      const cleaned: Record<string, number> = {}
+      for (const [buId, pct] of Object.entries(form.rateio_bus)) {
+        if (pct > 0) cleaned[buId] = pct
+      }
+      if (Object.keys(cleaned).length > 0) rateioFinal = cleaned
+    }
 
     const payload: DespesaRecorrenteInsert = {
       nome: form.nome.trim(),
@@ -194,6 +225,7 @@ export default function DespesaRecorrenteForm() {
       frequencia: form.frequencia,
       observacoes: form.observacoes.trim() || undefined,
       created_by: user.id,
+      rateio_bus: rateioFinal,
     }
 
     try {
@@ -457,6 +489,74 @@ export default function DespesaRecorrenteForm() {
                 </div>
               )}
             </div>
+          </CardContent>
+        </Card>
+
+        {/* Rateio por BU */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Rateio por Business Unit</CardTitle>
+            <p className="text-sm text-slate-500">
+              Ative o rateio para distribuir esta despesa entre varias BUs na geracao mensal.
+              Cada BU recebera um lancamento proporcional para efeito de DRE.
+            </p>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={form.tem_rateio}
+                onChange={(e) => {
+                  const checked = e.target.checked
+                  setForm((prev) => ({
+                    ...prev,
+                    tem_rateio: checked,
+                    rateio_bus: checked ? prev.rateio_bus : {},
+                  }))
+                }}
+                className="accent-slate-800 h-4 w-4"
+              />
+              <span className="text-sm font-medium text-slate-700">Ratear esta despesa entre BUs</span>
+            </label>
+
+            {form.tem_rateio && (
+              <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
+                <p className="text-xs text-slate-500">
+                  Informe o percentual para cada BU. A soma deve ser exatamente 100%.
+                </p>
+
+                {businessUnits?.map((bu) => (
+                  <div key={bu.id} className="flex items-center gap-4">
+                    <span className="text-sm font-medium w-40 truncate">{bu.nome}</span>
+                    <div className="relative w-32">
+                      <Input
+                        type="number"
+                        min={0}
+                        max={100}
+                        value={form.rateio_bus[bu.id] || ''}
+                        onChange={(e) => handleRateioChange(bu.id, e.target.value)}
+                        placeholder="0"
+                        className="pr-8"
+                      />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-500">%</span>
+                    </div>
+                  </div>
+                ))}
+
+                <Separator />
+
+                <div className="flex items-center gap-4">
+                  <span className="text-sm font-bold w-40">Total</span>
+                  <span className={`text-sm font-bold ${totalRateio === 100 ? 'text-green-600' : totalRateio > 100 ? 'text-red-600' : 'text-slate-600'}`}>
+                    {totalRateio}%
+                  </span>
+                </div>
+                {errors.rateio && <p className="text-xs text-red-600">{errors.rateio}</p>}
+                {totalRateio > 0 && totalRateio !== 100 && (
+                  <p className="text-xs text-amber-600">O total deve somar 100%</p>
+                )}
+              </div>
+            )}
           </CardContent>
         </Card>
 
