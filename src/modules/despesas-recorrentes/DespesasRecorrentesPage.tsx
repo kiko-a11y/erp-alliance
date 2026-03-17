@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { formatBRL } from '@/lib/formatters'
 import { Button } from '@/components/ui/button'
@@ -61,12 +61,12 @@ export default function DespesasRecorrentesPage() {
   const [page, setPage] = useState(1)
   const [dialogOpen, setDialogOpen] = useState(false)
 
-  const debounceRef = useState<ReturnType<typeof setTimeout> | null>(null)
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   function handleBuscaChange(value: string) {
     setBusca(value)
-    if (debounceRef[0]) clearTimeout(debounceRef[0])
-    debounceRef[0] = setTimeout(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current)
+    debounceRef.current = setTimeout(() => {
       setBuscaDebounced(value)
       setPage(1)
     }, 400)
@@ -304,7 +304,7 @@ export default function DespesasRecorrentesPage() {
                       {g.competencia}
                     </TableCell>
                     <TableCell className="text-right text-sm text-slate-700">
-                      {g.total_itens ?? 0}
+                      {g.total_lancamentos ?? 0}
                     </TableCell>
                     <TableCell className="text-right font-mono text-sm">
                       {g.valor_total != null ? formatBRL(g.valor_total) : '-'}
