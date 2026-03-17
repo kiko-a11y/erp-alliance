@@ -55,8 +55,9 @@ export default function PublicFormPage() {
           .map(([campo_id, valor]) => ({ campo_id, valor })),
       })
       setEnviado(true)
-    } catch (err) {
-      setErroValidacao('Erro ao enviar resposta. Tente novamente.')
+    } catch (err: any) {
+      console.error('Erro envio formulario:', err)
+      setErroValidacao(`Erro ao enviar: ${err?.message || 'Tente novamente.'}`)
     } finally {
       setEnviando(false)
     }
