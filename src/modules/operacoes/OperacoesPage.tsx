@@ -14,7 +14,7 @@ import {
   useUpdateOperacao,
   type OperacaoFilters,
 } from './useOperacoes'
-import { STATUS_OPERACAO_MAP, STATUS_BY_QUADRO, QUADRO_OPTIONS, EQUIPE_FIELDS_VALIDOS } from './operacoesHelpers'
+import { STATUS_OPERACAO_MAP, STATUS_BY_QUADRO, QUADRO_OPTIONS, EQUIPE_FIELDS_VALIDOS, statusToGrupo } from './operacoesHelpers'
 import OperacaoForm from './OperacaoForm'
 import ImportarOperacoesDialog from './ImportarOperacoesDialog'
 import type { Operacao, StatusOperacao, QuadroOperacao } from '@/types'
@@ -147,7 +147,7 @@ export default function OperacoesPage() {
   const [importOpen, setImportOpen] = useState(false)
   const [editingOperacao, setEditingOperacao] = useState<Operacao | null>(null)
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set())
-  const [boardSort, setBoardSort] = useState<BoardSort>('padrao')
+  const [boardSort, setBoardSort] = useState<BoardSort>('data_adicionado')
 
   // Filters
   const [busca, setBusca] = useState('')
@@ -396,7 +396,10 @@ export default function OperacoesPage() {
           toggleGroup={toggleGroup}
           onNavigate={id => navigate(`/operacoes/${id}`)}
           onEdit={handleEdit}
-          onStatusChange={(op, status) => updateOperacao.mutate({ id: op.id, status })}
+          onStatusChange={(op, status) => {
+            const resNome = teamMembers.find(m => m.id === op.responsavel_id)?.nome
+            updateOperacao.mutate({ id: op.id, status, grupo: statusToGrupo(status, resNome) })
+          }}
           teamMembers={teamMembers}
         />
       ) : (

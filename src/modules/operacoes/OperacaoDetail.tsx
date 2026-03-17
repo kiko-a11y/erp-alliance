@@ -14,8 +14,9 @@ import {
   useDeleteTarefa,
   useTeamMembers,
   useUpdateOperacao,
+  useDeleteOperacao,
 } from './useOperacoes'
-import { STATUS_OPERACAO_MAP, STATUS_TAREFA_MAP, STATUS_TAREFA_OPTIONS, STATUS_OPERACAO_OPTIONS } from './operacoesHelpers'
+import { STATUS_OPERACAO_MAP, STATUS_TAREFA_MAP, STATUS_TAREFA_OPTIONS, STATUS_OPERACAO_OPTIONS, statusToGrupo } from './operacoesHelpers'
 import OperacaoForm from './OperacaoForm'
 import ChatOperacao from './ChatOperacao'
 import type { StatusOperacao, StatusTarefaOperacao, OperacaoTarefa } from '@/types'
@@ -45,6 +46,7 @@ export default function OperacaoDetail() {
   const updateTarefa = useUpdateTarefa()
   const deleteTarefa = useDeleteTarefa()
   const updateOperacao = useUpdateOperacao()
+  const deleteOperacao = useDeleteOperacao()
 
   const [editOpen, setEditOpen] = useState(false)
   const [novaTarefaNome, setNovaTarefaNome] = useState('')
@@ -125,7 +127,16 @@ export default function OperacaoDetail() {
   }
 
   function handleUpdateOperacaoStatus(newStatus: StatusOperacao) {
-    updateOperacao.mutate({ id: operacao!.id, status: newStatus })
+    const resNome = teamMembers.find(m => m.id === operacao!.responsavel_id)?.nome
+    const novoGrupo = statusToGrupo(newStatus, resNome)
+    updateOperacao.mutate({ id: operacao!.id, status: newStatus, grupo: novoGrupo })
+  }
+
+  function handleDeleteOperacao() {
+    if (!confirm('Tem certeza que deseja excluir esta operação? Esta ação não pode ser desfeita.')) return
+    deleteOperacao.mutate(operacao!.id, {
+      onSuccess: () => navigate('/operacoes'),
+    })
   }
 
   const responsavelNome = teamMembers.find(m => m.id === operacao.responsavel_id)?.nome || 'Nao atribuido'
@@ -172,6 +183,15 @@ export default function OperacaoDetail() {
           )}
           <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
             <Pencil className="mr-1 h-3 w-3" /> Editar
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="text-red-500 hover:bg-red-50 hover:text-red-700"
+            onClick={handleDeleteOperacao}
+            disabled={deleteOperacao.isPending}
+          >
+            <Trash2 className="mr-1 h-3 w-3" /> Excluir
           </Button>
         </div>
       </div>
