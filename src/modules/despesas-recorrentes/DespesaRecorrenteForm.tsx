@@ -103,7 +103,8 @@ export default function DespesaRecorrenteForm() {
   const [showFornecedorDropdown, setShowFornecedorDropdown] = useState(false)
   const fornecedorRef = useRef<HTMLDivElement>(null)
 
-  const { data: despesa, isLoading: loadingDespesa } = useDespesaRecorrente(id)
+  const { data: despesa, isLoading: loadingDespesa, error: queryError } = useDespesaRecorrente(id)
+  const [loaded, setLoaded] = useState(false)
   const { data: businessUnits } = useBusinessUnitsSelect()
   const { data: planoContas } = usePlanoContasAdmin()
   const { data: empresas } = useEmpresasSelect()
@@ -124,7 +125,7 @@ export default function DespesaRecorrenteForm() {
   }, [planoContas])
 
   useEffect(() => {
-    if (despesa && isEditing) {
+    if (despesa && isEditing && !loaded) {
       const rateio = despesa.rateio_bus as Record<string, number> | null
       setForm({
         nome: despesa.nome ?? '',
@@ -145,8 +146,9 @@ export default function DespesaRecorrenteForm() {
       if (despesa.fornecedores?.razao_social) {
         setFornecedorNome(despesa.fornecedores.razao_social)
       }
+      setLoaded(true)
     }
-  }, [despesa, isEditing])
+  }, [despesa, isEditing, loaded])
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -244,6 +246,31 @@ export default function DespesaRecorrenteForm() {
   const mutationError = createMutation.error || updateMutation.error
 
   if (isEditing && loadingDespesa) {
+    return (
+      <div className="flex items-center justify-center py-32">
+        <Loader2 className="h-8 w-8 animate-spin text-slate-400" />
+      </div>
+    )
+  }
+
+  if (isEditing && queryError) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-6">
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="icon" onClick={() => navigate('/despesas-recorrentes')}>
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <h1 className="text-2xl font-bold text-slate-800">Erro ao carregar</h1>
+        </div>
+        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          <p className="font-medium">Nao foi possivel carregar a despesa</p>
+          <p className="mt-1">{queryError.message}</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (isEditing && !despesa) {
     return (
       <div className="flex items-center justify-center py-32">
         <Loader2 className="h-8 w-8 animate-spin text-slate-400" />
