@@ -124,7 +124,6 @@ async function fetchSolicitacao(id: string): Promise<SolicitacaoNF> {
 async function createSolicitacao(input: { solicitacao: SolicitacaoNFInsert; parcelas: ParcelaInsert[] }) {
   const { solicitacao, parcelas } = input
 
-  // 1. Criar a solicitação já com status 'pendente'
   const { data: sol, error } = await db
     .from('solicitacoes_nf')
     .insert(solicitacao)
@@ -133,7 +132,6 @@ async function createSolicitacao(input: { solicitacao: SolicitacaoNFInsert; parc
 
   if (error) throw new Error(error.message)
 
-  // 2. Inserir parcelas da solicitação
   const parcelasInsert = parcelas.map((p) => ({
     solicitacao_nf_id: sol.id,
     numero: p.numero,
@@ -142,49 +140,11 @@ async function createSolicitacao(input: { solicitacao: SolicitacaoNFInsert; parc
     observacao: p.observacao || null,
   }))
 
-  const { data: parcelasData, error: errP } = await db
+  const { error: errP } = await db
     .from('solicitacoes_nf_parcelas')
     .insert(parcelasInsert)
-    .select('id, numero, valor, data_vencimento, observacao')
 
   if (errP) throw new Error(errP.message)
-
-  // 3. Criar Conta a Receber para cada parcela (fluxo direto, sem etapa de "processar")
-  const parcelasCriadas = parcelasData || parcelasInsert
-  for (let i = 0; i < parcelasCriadas.length; i++) {
-    const parcela = parcelasCriadas[i]
-    const crInsert = {
-      cliente_id: solicitacao.cliente_id || null,
-      projeto_id: solicitacao.projeto_id || null,
-      bu_id: solicitacao.bu_id,
-      empresa_id: solicitacao.empresa_id || null,
-      tipo_receita: 'Servicos',
-      descricao: solicitacao.descricao + (parcelas.length > 1 ? ` (Parcela ${i + 1}/${parcelas.length})` : ''),
-      valor: parcela.valor,
-      data_prevista: parcela.data_vencimento,
-      nf_emitida: false,
-      parcela_numero: i + 1,
-      parcela_total: parcelas.length,
-      observacao: parcela.observacao || null,
-      created_by: solicitacao.created_by || null,
-    }
-
-    const { data: cr, error: errCR } = await db
-      .from('contas_receber')
-      .insert(crInsert)
-      .select('id')
-      .single()
-
-    if (errCR) throw new Error(errCR.message)
-
-    // Vincular CR à parcela da solicitação
-    if (parcela.id) {
-      await db
-        .from('solicitacoes_nf_parcelas')
-        .update({ conta_receber_id: cr.id })
-        .eq('id', parcela.id)
-    }
-  }
 
   return sol
 }
@@ -302,7 +262,6 @@ export function useCreateSolicitacaoNF() {
     mutationFn: createSolicitacao,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['solicitacoes-nf'] })
-      queryClient.invalidateQueries({ queryKey: ['contas-receber'] })
     },
   })
 }
