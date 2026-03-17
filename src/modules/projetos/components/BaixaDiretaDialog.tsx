@@ -1,5 +1,9 @@
-import { Loader2, HandCoins } from 'lucide-react'
+import { useState } from 'react'
+import { Loader2, HandCoins, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -8,12 +12,13 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog'
-import { formatBRL } from '@/lib/formatters'
+import { formatBRL, parseBRL } from '@/lib/formatters'
 import { calcTotal } from '../useOrcamento'
 import { calcNsco } from '../nscoCalc'
 import type { ProjetoItemOrcamento, Projeto } from '@/types'
 import { useBaixaDireta } from '../useOrcamento'
 import { useAuth } from '@/contexts/AuthContext'
+import { useCreateContaPagar, useFornecedoresSelect } from '@/modules/contas-a-pagar/useContasPagar'
 
 interface BaixaDiretaDialogProps {
   item: ProjetoItemOrcamento | null
@@ -22,9 +27,37 @@ interface BaixaDiretaDialogProps {
   onOpenChange: (open: boolean) => void
 }
 
+interface CustoEfetivo {
+  fornecedor_id: string
+  descricao: string
+  valor: string
+  data_pagamento: string
+  forma_pagamento: string
+}
+
+const CUSTO_INICIAL: CustoEfetivo = {
+  fornecedor_id: '',
+  descricao: '',
+  valor: '',
+  data_pagamento: '',
+  forma_pagamento: 'pix',
+}
+
+const FORMAS = [
+  { value: 'pix', label: 'PIX' },
+  { value: 'ted', label: 'TED' },
+  { value: 'boleto', label: 'Boleto' },
+]
+
 export default function BaixaDiretaDialog({ item, projeto, open, onOpenChange }: BaixaDiretaDialogProps) {
   const { user } = useAuth()
   const baixaDireta = useBaixaDireta()
+  const createContaPagar = useCreateContaPagar()
+  const { data: fornecedores } = useFornecedoresSelect()
+
+  const [temCustoEfetivo, setTemCustoEfetivo] = useState(false)
+  const [custos, setCustos] = useState<CustoEfetivo[]>([{ ...CUSTO_INICIAL }])
+  const [erro, setErro] = useState('')
 
   if (!item) return null
 
@@ -37,19 +70,94 @@ export default function BaixaDiretaDialog({ item, projeto, open, onOpenChange }:
     impostoPercentual: projeto.imposto_percentual || 0,
   })
 
+  const totalCustos = custos.reduce((s, c) => s + (parseBRL(c.valor) || 0), 0)
+
+  function addCusto() {
+    setCustos(prev => [...prev, { ...CUSTO_INICIAL }])
+  }
+
+  function removeCusto(index: number) {
+    setCustos(prev => prev.filter((_, i) => i !== index))
+  }
+
+  function updateCusto(index: number, field: keyof CustoEfetivo, value: string) {
+    setCustos(prev => prev.map((c, i) => i === index ? { ...c, [field]: value } : c))
+  }
+
+  function resetState() {
+    setTemCustoEfetivo(false)
+    setCustos([{ ...CUSTO_INICIAL }])
+    setErro('')
+  }
+
   async function handleConfirm() {
     if (!item || !user) return
+    setErro('')
+
+    // Validar custos efetivos
+    if (temCustoEfetivo) {
+      for (let i = 0; i < custos.length; i++) {
+        const c = custos[i]
+        const valor = parseBRL(c.valor)
+        if (!c.fornecedor_id) {
+          setErro(`Custo ${i + 1}: selecione o fornecedor.`)
+          return
+        }
+        if (!valor || valor <= 0) {
+          setErro(`Custo ${i + 1}: informe o valor.`)
+          return
+        }
+        if (!c.data_pagamento) {
+          setErro(`Custo ${i + 1}: informe a data de pagamento.`)
+          return
+        }
+        if (valor > totalRealizado) {
+          setErro(`Custo ${i + 1}: valor nao pode ser maior que o valor contratado.`)
+          return
+        }
+      }
+    }
+
+    // 1. Confirmar baixa direta
     await baixaDireta.mutateAsync({
       itemId: item.id,
       projetoId: item.projeto_id,
       userId: user.id,
     })
+
+    // 2. Criar contas a pagar para custos efetivos
+    if (temCustoEfetivo) {
+      for (const custo of custos) {
+        const valor = parseBRL(custo.valor)
+        if (!valor || valor <= 0) continue
+
+        await createContaPagar.mutateAsync({
+          fornecedor_id: custo.fornecedor_id,
+          bu_id: projeto.bu_id,
+          projeto_id: projeto.id,
+          projeto_subgrupo_id: item.subgrupo_id,
+          descricao: custo.descricao || `Custo efetivo - ${item.descricao || item.projeto_subgrupos?.nome || 'Item'}`,
+          quantidade: 1,
+          valor_unitario: valor,
+          valor: valor,
+          data_pagamento_desejada: custo.data_pagamento,
+          forma_pagamento: custo.forma_pagamento,
+          item_orcamento_id: item.id,
+          created_by: user.id,
+        })
+      }
+    }
+
+    resetState()
     onOpenChange(false)
   }
 
+  // Filtrar fornecedores internos (não mostrar na lista de custo efetivo)
+  const fornecedoresExternos = (fornecedores || []).filter((f: any) => !f.is_interno)
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+    <Dialog open={open} onOpenChange={(v) => { if (!v) resetState(); onOpenChange(v) }}>
+      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <HandCoins className="h-5 w-5 text-teal-600" />
@@ -85,18 +193,137 @@ export default function BaixaDiretaDialog({ item, projeto, open, onOpenChange }:
               <li>&#10003; nSala recebe apenas Fee + Impostos: <strong className="font-mono">{formatBRL(nsco.feeAmount + nsco.impostoAmount)}</strong></li>
             </ul>
           </div>
+
+          {/* Custo Efetivo */}
+          <div className="rounded-lg border border-slate-200 p-3 space-y-3">
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="temCusto"
+                checked={temCustoEfetivo}
+                onCheckedChange={(v) => setTemCustoEfetivo(!!v)}
+              />
+              <Label htmlFor="temCusto" className="text-sm font-medium cursor-pointer">
+                Tem custo efetivo associado (freelancers, subcontratados, etc.)
+              </Label>
+            </div>
+
+            {temCustoEfetivo && (
+              <div className="space-y-3 pt-1">
+                <p className="text-xs text-slate-500">
+                  Informe os custos reais que a nSala precisa pagar a fornecedores externos dentro desta linha.
+                  Esses valores serao programados como contas a pagar.
+                </p>
+
+                {custos.map((custo, idx) => (
+                  <div key={idx} className="rounded-lg border border-amber-200 bg-amber-50/50 p-3 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-amber-700">
+                        Custo {custos.length > 1 ? `${idx + 1}` : 'efetivo'}
+                      </span>
+                      {custos.length > 1 && (
+                        <button onClick={() => removeCusto(idx)} className="text-red-400 hover:text-red-600">
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="space-y-1">
+                      <Label className="text-xs">Fornecedor externo *</Label>
+                      <select
+                        value={custo.fornecedor_id}
+                        onChange={(e) => updateCusto(idx, 'fornecedor_id', e.target.value)}
+                        className="w-full rounded-md border px-2 py-1.5 text-sm"
+                      >
+                        <option value="">Selecione...</option>
+                        {fornecedoresExternos.map((f: any) => (
+                          <option key={f.id} value={f.id}>{f.razao_social}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="space-y-1">
+                        <Label className="text-xs">Valor *</Label>
+                        <Input
+                          placeholder="R$ 0,00"
+                          value={custo.valor}
+                          onChange={(e) => updateCusto(idx, 'valor', e.target.value)}
+                          className="text-sm"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">Data pagamento *</Label>
+                        <Input
+                          type="date"
+                          value={custo.data_pagamento}
+                          onChange={(e) => updateCusto(idx, 'data_pagamento', e.target.value)}
+                          className="text-sm"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="space-y-1">
+                        <Label className="text-xs">Descricao</Label>
+                        <Input
+                          placeholder="Ex: Freelancer design"
+                          value={custo.descricao}
+                          onChange={(e) => updateCusto(idx, 'descricao', e.target.value)}
+                          className="text-sm"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">Forma</Label>
+                        <select
+                          value={custo.forma_pagamento}
+                          onChange={(e) => updateCusto(idx, 'forma_pagamento', e.target.value)}
+                          className="w-full rounded-md border px-2 py-1.5 text-sm"
+                        >
+                          {FORMAS.map(f => (
+                            <option key={f.value} value={f.value}>{f.label}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+
+                <Button type="button" variant="outline" size="sm" className="gap-1 text-xs" onClick={addCusto}>
+                  <Plus className="h-3 w-3" />
+                  Adicionar outro custo
+                </Button>
+
+                {totalCustos > 0 && (
+                  <div className="rounded-lg bg-amber-50 border border-amber-200 p-2 text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-amber-700">Total custos efetivos:</span>
+                      <span className="font-bold font-mono text-amber-800">{formatBRL(totalCustos)}</span>
+                    </div>
+                    <div className="flex justify-between text-xs text-amber-600 mt-1">
+                      <span>Margem interna restante:</span>
+                      <span className="font-mono">{formatBRL(Math.max(totalRealizado - totalCustos, 0))}</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {erro && (
+            <p className="text-sm text-red-600 bg-red-50 rounded-lg p-2">{erro}</p>
+          )}
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="outline" onClick={() => { resetState(); onOpenChange(false) }}>
             Cancelar
           </Button>
           <Button
             onClick={handleConfirm}
-            disabled={baixaDireta.isPending}
+            disabled={baixaDireta.isPending || createContaPagar.isPending}
             className="bg-teal-600 hover:bg-teal-700"
           >
-            {baixaDireta.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+            {(baixaDireta.isPending || createContaPagar.isPending) && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
             Confirmar Baixa Direta
           </Button>
         </DialogFooter>
