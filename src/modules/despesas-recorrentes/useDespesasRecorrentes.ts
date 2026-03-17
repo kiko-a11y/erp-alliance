@@ -316,6 +316,7 @@ export function useCreateDespesaRecorrente() {
     mutationFn: createDespesaRecorrente,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['despesas-recorrentes'] })
+      queryClient.invalidateQueries({ queryKey: ['despesas-recorrentes-ativas'] })
     },
   })
 }
@@ -328,6 +329,7 @@ export function useUpdateDespesaRecorrente() {
       updateDespesaRecorrente(id, data),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['despesas-recorrentes'] })
+      queryClient.invalidateQueries({ queryKey: ['despesas-recorrentes-ativas'] })
       queryClient.invalidateQueries({ queryKey: ['despesa-recorrente', variables.id] })
     },
   })
@@ -340,6 +342,7 @@ export function useDeleteDespesaRecorrente() {
     mutationFn: deleteDespesaRecorrente,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['despesas-recorrentes'] })
+      queryClient.invalidateQueries({ queryKey: ['despesas-recorrentes-ativas'] })
     },
   })
 }
