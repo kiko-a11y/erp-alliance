@@ -180,6 +180,8 @@ export default function FormularioEditor() {
             ordem: i,
           })),
       })
+    } catch (err: any) {
+      alert(`Erro ao salvar formulário: ${err?.message || 'Erro desconhecido'}`)
     } finally {
       setSalvando(false)
     }

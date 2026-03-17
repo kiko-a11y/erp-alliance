@@ -209,10 +209,12 @@ export function useSalvarCampos() {
       campos: CampoInsert[]
     }) => {
       // Deletar campos antigos
-      await db
+      const { error: errDel } = await db
         .from('formulario_campos')
         .delete()
         .eq('formulario_id', formularioId)
+
+      if (errDel) throw errDel
 
       // Inserir novos
       if (campos.length > 0) {
