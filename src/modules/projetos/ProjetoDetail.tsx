@@ -76,6 +76,7 @@ import {
 } from './useProjetos'
 import { useItensOrcamento, calcTotal, useOrcamentoPagos } from './useOrcamento'
 import ProjetoMembrosCard from './components/ProjetoMembrosCard'
+import ProjetoArquivosSection from './components/ProjetoArquivosSection'
 
 // ---------- Status config ----------
 
@@ -661,6 +662,9 @@ export default function ProjetoDetail() {
           )}
         </CardContent>
       </Card>
+
+      {/* Arquivos do Projeto */}
+      {!isConvidado && <ProjetoArquivosSection projetoId={proj.id} />}
 
       {/* Fechamentos (esconder para convidado) */}
       {!isConvidado && <Card>

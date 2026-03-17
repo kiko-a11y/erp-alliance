@@ -306,3 +306,43 @@ export function useMeusProjetos(userId: string | undefined) {
     enabled: !!userId,
   })
 }
+
+// ─── Fetch: Minhas Solicitações de NF ───────────────────
+
+export interface MinhaSolicitacaoNF {
+  id: string
+  descricao: string
+  valor_total: number
+  status: string
+  projeto_nome: string
+  created_at: string
+}
+
+export function useMinhasSolicitacoesNF(userId: string | undefined) {
+  return useQuery({
+    queryKey: ['meu-painel-nfs', userId],
+    queryFn: async () => {
+      const { data, error } = await db
+        .from('solicitacoes_nf')
+        .select(`
+          id, descricao, valor_total, status, created_at,
+          projetos(nome)
+        `)
+        .eq('created_by', userId)
+        .order('created_at', { ascending: false })
+        .limit(50)
+
+      if (error) throw new Error(error.message)
+
+      return ((data || []) as any[]).map((r) => ({
+        id: r.id,
+        descricao: r.descricao || '',
+        valor_total: r.valor_total || 0,
+        status: r.status,
+        projeto_nome: r.projetos?.nome || '—',
+        created_at: r.created_at,
+      }))
+    },
+    enabled: !!userId,
+  })
+}

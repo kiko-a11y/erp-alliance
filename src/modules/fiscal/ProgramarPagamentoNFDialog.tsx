@@ -512,6 +512,20 @@ export function ProgramarPagamentoNFDialog({
                 <span className="text-sm text-amber-700">
                   Fornecedor não cadastrado (CNPJ: {nf.emitente_cnpj})
                 </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="ml-auto h-7 text-xs"
+                  onClick={() => {
+                    const params = new URLSearchParams()
+                    if (nf.emitente_cnpj) params.set('cnpj', nf.emitente_cnpj)
+                    if (nf.emitente_razao) params.set('razao', nf.emitente_razao)
+                    window.open(`/fornecedores/novo?${params.toString()}`, '_blank')
+                  }}
+                >
+                  Cadastrar Fornecedor
+                </Button>
               </>
             )}
           </div>
@@ -615,6 +629,7 @@ export function ProgramarPagamentoNFDialog({
                 type="date"
                 value={dataPagamento}
                 onChange={(e) => setDataPagamento(e.target.value)}
+                min={new Date().toISOString().split('T')[0]}
               />
             </div>
 

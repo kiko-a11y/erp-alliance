@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Loader2, Search, CheckCircle2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -140,9 +140,21 @@ const UF_LIST = [
 export default function FornecedorForm() {
   const navigate = useNavigate()
   const { id } = useParams<{ id: string }>()
+  const [searchParams] = useSearchParams()
   const isEditing = !!id
 
-  const [form, setForm] = useState<FormData>(INITIAL_FORM)
+  const [form, setForm] = useState<FormData>(() => {
+    const cnpjParam = searchParams.get('cnpj')
+    const razaoParam = searchParams.get('razao')
+    if (!isEditing && (cnpjParam || razaoParam)) {
+      return {
+        ...INITIAL_FORM,
+        cnpj: cnpjParam ? maskCNPJ(cnpjParam) : '',
+        razao_social: razaoParam || '',
+      }
+    }
+    return INITIAL_FORM
+  })
   const [errors, setErrors] = useState<Partial<Record<keyof FormData, string>>>({})
   const [cnpjLoaded, setCnpjLoaded] = useState(false)
 

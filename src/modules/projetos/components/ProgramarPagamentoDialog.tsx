@@ -368,6 +368,7 @@ export default function ProgramarPagamentoDialog({
                     type="date"
                     value={p.data}
                     onChange={(e) => updateParcela(i, 'data', e.target.value)}
+                    min={new Date().toISOString().split('T')[0]}
                     className="flex-1"
                     placeholder="Data *"
                   />

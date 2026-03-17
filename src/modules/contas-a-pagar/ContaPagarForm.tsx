@@ -107,7 +107,7 @@ export default function ContaPagarForm({ standalone = false }: { standalone?: bo
   const [semNF, setSemNF] = useState(false)
   const [successData, setSuccessData] = useState<{ id: string; numero_programacao: string } | null>(null)
   const [copied, setCopied] = useState(false)
-  const [datasExtras, setDatasExtras] = useState<string[]>([])
+  const [datasExtras, setDatasExtras] = useState<{ data: string; valor: string }[]>([])
 
   // Fornecedor autocomplete state
   const [fornecedorSearch, setFornecedorSearch] = useState('')
@@ -293,7 +293,11 @@ export default function ContaPagarForm({ standalone = false }: { standalone?: bo
     if (!form.valor_unitario || parseBRL(form.valor_unitario) <= 0) {
       newErrors.valor_unitario = 'Valor unitario deve ser maior que zero'
     }
-    if (!form.data_pagamento_desejada) newErrors.data_pagamento_desejada = 'Data de pagamento e obrigatoria'
+    if (!form.data_pagamento_desejada) {
+      newErrors.data_pagamento_desejada = 'Data de pagamento e obrigatoria'
+    } else if (!isEditing && form.data_pagamento_desejada < new Date().toISOString().split('T')[0]) {
+      newErrors.data_pagamento_desejada = 'Data nao pode ser anterior a hoje'
+    }
     if (!form.forma_pagamento) newErrors.forma_pagamento = 'Forma de pagamento e obrigatoria'
 
     setErrors(newErrors)
@@ -342,25 +346,38 @@ export default function ContaPagarForm({ standalone = false }: { standalone?: bo
         }
         navigate(`/contas-a-pagar/${id}`)
       } else {
-        // Se tem datas extras, criar uma programação para cada data (dividindo o valor)
-        const todasDatas = [form.data_pagamento_desejada, ...datasExtras.filter((d) => d)]
-        const qtdParcelas = todasDatas.length
+        // Se tem datas extras, criar uma programação para cada data
+        const parcelasCompletas = [
+          { data: form.data_pagamento_desejada, valor: '' },
+          ...datasExtras.filter((d) => d.data),
+        ]
+        const qtdParcelas = parcelasCompletas.length
 
         if (qtdParcelas > 1) {
-          const valorParcela = Math.round(valor / qtdParcelas)
-          const valorUnitParcela = Math.round(valorUnitario / qtdParcelas)
+          // Verificar se alguma parcela tem valor customizado
+          const temValoresCustom = parcelasCompletas.some((p) => p.valor && parseBRL(p.valor) > 0)
           let ultimaConta: any = null
 
           for (let i = 0; i < qtdParcelas; i++) {
-            // Ultima parcela recebe o valor restante para evitar centavos perdidos
-            const vParcela = i === qtdParcelas - 1 ? valor - valorParcela * (qtdParcelas - 1) : valorParcela
-            const vuParcela = i === qtdParcelas - 1 ? valorUnitario - valorUnitParcela * (qtdParcelas - 1) : valorUnitParcela
+            let vParcela: number
+            let vuParcela: number
+
+            if (temValoresCustom) {
+              const valCustom = parseBRL(parcelasCompletas[i].valor)
+              vParcela = valCustom > 0 ? valCustom : 0
+              vuParcela = quantidade > 0 ? Math.round(vParcela / quantidade) : vParcela
+            } else {
+              const valorParcela = Math.round(valor / qtdParcelas)
+              const valorUnitParcela = Math.round(valorUnitario / qtdParcelas)
+              vParcela = i === qtdParcelas - 1 ? valor - valorParcela * (qtdParcelas - 1) : valorParcela
+              vuParcela = i === qtdParcelas - 1 ? valorUnitario - valorUnitParcela * (qtdParcelas - 1) : valorUnitParcela
+            }
 
             const parcelaPayload = {
               ...payload,
               valor: vParcela,
               valor_unitario: vuParcela,
-              data_pagamento_desejada: todasDatas[i],
+              data_pagamento_desejada: parcelasCompletas[i].data,
               descricao: `${payload.descricao} (${i + 1}/${qtdParcelas})`,
             }
 
@@ -986,6 +1003,7 @@ export default function ContaPagarForm({ standalone = false }: { standalone?: bo
                   type="date"
                   value={form.data_pagamento_desejada}
                   onChange={(e) => updateField('data_pagamento_desejada', e.target.value)}
+                  min={isEditing ? undefined : new Date().toISOString().split('T')[0]}
                   className={errors.data_pagamento_desejada ? 'border-red-500' : ''}
                 />
                 {errors.data_pagamento_desejada && <p className="text-xs text-red-600">{errors.data_pagamento_desejada}</p>}
@@ -1017,13 +1035,13 @@ export default function ContaPagarForm({ standalone = false }: { standalone?: bo
                 <div className="flex items-center justify-between">
                   <p className="text-xs text-slate-500">
                     Precisa parcelar em datas diferentes? Adicione mais datas abaixo.
-                    O valor sera dividido igualmente entre as datas.
+                    Informe o valor de cada parcela ou deixe em branco para dividir igualmente.
                   </p>
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => setDatasExtras((prev) => [...prev, ''])}
+                    onClick={() => setDatasExtras((prev) => [...prev, { data: '', valor: '' }])}
                     className="shrink-0"
                   >
                     <Plus className="h-3.5 w-3.5" />
@@ -1031,19 +1049,33 @@ export default function ContaPagarForm({ standalone = false }: { standalone?: bo
                   </Button>
                 </div>
 
-                {datasExtras.map((data, idx) => (
+                {datasExtras.map((parcela, idx) => (
                   <div key={idx} className="flex items-center gap-2">
                     <span className="text-xs text-slate-400 w-6 text-right">{idx + 2}.</span>
                     <Input
                       type="date"
-                      value={data}
+                      value={parcela.data}
                       onChange={(e) => {
                         const newDatas = [...datasExtras]
-                        newDatas[idx] = e.target.value
+                        newDatas[idx] = { ...newDatas[idx], data: e.target.value }
                         setDatasExtras(newDatas)
                       }}
+                      min={new Date().toISOString().split('T')[0]}
                       className="flex-1"
                     />
+                    <div className="flex items-center gap-1 flex-1">
+                      <span className="text-xs text-slate-400">R$</span>
+                      <Input
+                        value={parcela.valor}
+                        onChange={(e) => {
+                          const newDatas = [...datasExtras]
+                          newDatas[idx] = { ...newDatas[idx], valor: e.target.value }
+                          setDatasExtras(newDatas)
+                        }}
+                        placeholder="Dividir igual"
+                        className="flex-1"
+                      />
+                    </div>
                     <Button
                       type="button"
                       variant="ghost"
@@ -1058,7 +1090,10 @@ export default function ContaPagarForm({ standalone = false }: { standalone?: bo
 
                 {datasExtras.length > 0 && valorTotal > 0 && (
                   <div className="rounded-md bg-blue-50 border border-blue-200 p-2.5 text-xs text-blue-700">
-                    Sera criada {datasExtras.length + 1} programacao(oes) de {formatBRL(Math.round(valorTotal / (datasExtras.length + 1)))} cada
+                    {datasExtras.some((p) => p.valor && parseBRL(p.valor) > 0)
+                      ? `Sera criada ${datasExtras.length + 1} programacao(oes) com valores customizados`
+                      : `Sera criada ${datasExtras.length + 1} programacao(oes) de ${formatBRL(Math.round(valorTotal / (datasExtras.length + 1)))} cada`
+                    }
                   </div>
                 )}
               </div>

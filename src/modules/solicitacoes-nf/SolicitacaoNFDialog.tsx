@@ -124,6 +124,7 @@ export default function SolicitacaoNFDialog({ open, onOpenChange, prefill }: Pro
         .from('projetos')
         .select('id, nome')
         .eq('bu_id', form.bu_id)
+        .or('fechamento_financeiro.is.null,fechamento_financeiro.eq.false')
         .order('nome')
       if (form.cliente_id) q = q.eq('cliente_id', form.cliente_id)
       const { data } = await q

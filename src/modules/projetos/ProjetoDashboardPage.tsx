@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { supabase } from '@/lib/supabase'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -118,6 +120,19 @@ function DashboardContent({ data }: { data: ProjetoDashboardData }) {
   const [nfDialogOpen, setNfDialogOpen] = useState(false)
   const { projeto, dre, receitas, custosGrupos, topFornecedores, contasPagar, contasReceber, nscoBreakdown, nscoMargem } = data
 
+  // Buscar total já solicitado em NFs para este projeto
+  const { data: totalNfSolicitado } = useQuery({
+    queryKey: ['nf-solicitado-projeto', projeto.id],
+    queryFn: async () => {
+      const { data: sols } = await (supabase as any)
+        .from('solicitacoes_nf')
+        .select('valor_total')
+        .eq('projeto_id', projeto.id)
+        .not('status', 'in', '("rejeitada","cancelada")')
+      return (sols ?? []).reduce((s: number, r: any) => s + (r.valor_total || 0), 0)
+    },
+  })
+
   const statusInfo = STATUS_MAP[projeto.status] ?? {
     label: projeto.status,
     className: 'bg-gray-100 text-gray-800',
@@ -179,14 +194,21 @@ function DashboardContent({ data }: { data: ProjetoDashboardData }) {
               {formatDate(projeto.data_inicio)} — {formatDate(projeto.data_fim)}
             </span>
           )}
-          <Button
-            size="sm"
-            className="bg-teal-600 hover:bg-teal-700 text-white"
-            onClick={() => setNfDialogOpen(true)}
-          >
-            <FileText className="mr-1.5 h-4 w-4" />
-            Solicitar NF
-          </Button>
+          <div className="flex items-center gap-2">
+            {typeof totalNfSolicitado === 'number' && totalNfSolicitado > 0 && (
+              <span className="text-xs text-muted-foreground">
+                NF solicitada: {formatBRL(totalNfSolicitado)} | Saldo: {formatBRL(Math.max(0, (nscoBreakdown ? nscoTotalFinal : dre.totalCustosRealizado) - totalNfSolicitado))}
+              </span>
+            )}
+            <Button
+              size="sm"
+              className="bg-teal-600 hover:bg-teal-700 text-white"
+              onClick={() => setNfDialogOpen(true)}
+            >
+              <FileText className="mr-1.5 h-4 w-4" />
+              Solicitar NF
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -899,7 +921,7 @@ function DashboardContent({ data }: { data: ProjetoDashboardData }) {
           cliente_id: projeto.cliente_id,
           projeto_id: projeto.id,
           descricao: `Servicos - ${projeto.nome}`,
-          valorContratado: nscoBreakdown ? nscoTotalFinal : dre.totalCustosRealizado,
+          valorContratado: Math.max(0, (nscoBreakdown ? nscoTotalFinal : dre.totalCustosRealizado) - (totalNfSolicitado ?? 0)),
         } : undefined}
       />
     </div>

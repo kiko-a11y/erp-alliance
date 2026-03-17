@@ -188,7 +188,7 @@ export default function ContasAReceberPage() {
               <CardTitle className="text-xs font-medium text-slate-500 uppercase">Total a Receber</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-xl font-bold text-slate-800 font-mono">{formatBRL(totais.totalValor)}</p>
+              <p className="text-xl font-bold text-slate-800 font-mono">{formatBRL(totais.totalValor - totais.totalRecebido)}</p>
               <p className="text-xs text-slate-400">{totais.quantidade} conta{totais.quantidade !== 1 ? 's' : ''}</p>
             </CardContent>
           </Card>
@@ -228,7 +228,7 @@ export default function ContasAReceberPage() {
             <Card key={bu.buId}>
               <CardContent className="p-4">
                 <p className="text-xs text-slate-500 uppercase tracking-wide truncate">{bu.buNome}</p>
-                <p className="text-lg font-bold text-slate-800 mt-1">{formatBRL(bu.total)}</p>
+                <p className="text-lg font-bold text-slate-800 mt-1">{formatBRL(bu.total - bu.recebido)}</p>
                 <div className="flex items-center gap-2 mt-0.5">
                   <span className="text-xs text-green-600">Rec: {formatBRL(bu.recebido)}</span>
                   {bu.inadimplente > 0 && (

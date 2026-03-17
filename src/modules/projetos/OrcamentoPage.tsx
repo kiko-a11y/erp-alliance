@@ -696,9 +696,13 @@ export default function OrcamentoPage() {
   )
 
   const handleProgramarPagamento = useCallback((item: ProjetoItemOrcamento) => {
+    if (projeto?.fechamento_financeiro) {
+      alert('Este projeto possui fechamento financeiro concluido. Nao e possivel programar novos pagamentos.')
+      return
+    }
     setPagamentoItem(item)
     setPagamentoOpen(true)
-  }, [])
+  }, [projeto?.fechamento_financeiro])
 
   // ---------- Selecao multipla ----------
 
