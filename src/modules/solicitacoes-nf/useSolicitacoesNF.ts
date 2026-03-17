@@ -43,8 +43,7 @@ const SOL_NF_SELECT = `
   clientes(razao_social),
   projetos(nome),
   business_units(nome),
-  empresas(razao_social, cnpj),
-  users:created_by(nome)
+  empresas(razao_social, cnpj)
 `
 
 // ---------- Fetch functions ----------
@@ -72,7 +71,23 @@ async function fetchSolicitacoes(filters: SolicitacaoNFFilters): Promise<ListRes
 
   const { data, error, count } = await query
   if (error) throw new Error(error.message)
-  return { data: (data ?? []) as SolicitacaoNF[], count: count ?? 0 }
+
+  // Buscar nomes dos criadores separadamente (FK aponta pra auth.users, não public.users)
+  const creatorIds = [...new Set((data || []).map((s: any) => s.created_by).filter(Boolean))]
+  let creatorMap: Record<string, string> = {}
+  if (creatorIds.length > 0) {
+    const { data: users } = await db.from('users').select('id, nome').in('id', creatorIds)
+    for (const u of users || []) {
+      creatorMap[u.id] = u.nome
+    }
+  }
+
+  const enriched = (data || []).map((s: any) => ({
+    ...s,
+    users: s.created_by && creatorMap[s.created_by] ? { nome: creatorMap[s.created_by] } : null,
+  }))
+
+  return { data: enriched as SolicitacaoNF[], count: count ?? 0 }
 }
 
 async function fetchSolicitacao(id: string): Promise<SolicitacaoNF> {
@@ -84,6 +99,13 @@ async function fetchSolicitacao(id: string): Promise<SolicitacaoNF> {
 
   if (error) throw new Error(error.message)
 
+  // Buscar nome do criador separadamente
+  let creatorName: string | null = null
+  if (sol.created_by) {
+    const { data: usr } = await db.from('users').select('nome').eq('id', sol.created_by).single()
+    if (usr) creatorName = usr.nome
+  }
+
   const { data: parcelas, error: errP } = await db
     .from('solicitacoes_nf_parcelas')
     .select('*')
@@ -92,7 +114,11 @@ async function fetchSolicitacao(id: string): Promise<SolicitacaoNF> {
 
   if (errP) throw new Error(errP.message)
 
-  return { ...sol, parcelas: parcelas ?? [] } as SolicitacaoNF
+  return {
+    ...sol,
+    users: creatorName ? { nome: creatorName } : null,
+    parcelas: parcelas ?? [],
+  } as SolicitacaoNF
 }
 
 async function createSolicitacao(input: { solicitacao: SolicitacaoNFInsert; parcelas: ParcelaInsert[] }) {
