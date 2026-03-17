@@ -114,7 +114,7 @@ export default function DespesasRecorrentesPage() {
           size="sm"
           onClick={() => setTabAtiva('cadastros')}
         >
-          Cadastros
+          Despesas cadastradas
         </Button>
         <Button
           variant={tabAtiva === 'historico' ? 'default' : 'outline'}
