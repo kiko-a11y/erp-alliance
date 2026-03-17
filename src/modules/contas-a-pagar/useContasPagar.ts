@@ -45,7 +45,7 @@ export interface ContaPagarInsert {
 
 export interface ContaPagarFilters {
   busca?: string
-  status?: StatusPagamento | 'todos'
+  status?: StatusPagamento | StatusPagamento[] | 'todos'
   bu_id?: string
   projeto_id?: string
   fornecedor_id?: string
@@ -92,7 +92,11 @@ async function fetchContasPagar(filters: ContaPagarFilters): Promise<ContaPagarL
   }
 
   if (status && status !== 'todos') {
-    query = query.eq('status', status)
+    if (Array.isArray(status)) {
+      query = query.in('status', status)
+    } else {
+      query = query.eq('status', status)
+    }
   }
 
   if (bu_id) {
@@ -893,7 +897,11 @@ export async function fetchContasPagarForExport(filters: Omit<ContaPagarFilters,
   }
 
   if (status && status !== 'todos') {
-    query = query.eq('status', status)
+    if (Array.isArray(status)) {
+      query = query.in('status', status)
+    } else {
+      query = query.eq('status', status)
+    }
   }
 
   if (bu_id) {

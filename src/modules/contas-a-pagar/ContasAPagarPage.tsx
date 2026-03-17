@@ -129,9 +129,13 @@ export default function ContasAPagarPage() {
 
   const filters: ContaPagarFilters = useMemo(() => {
     const statusArray = TAB_STATUS_MAP[tabAtiva]
+    // Enviar status(es) para a API filtrar no banco (evita filtrar client-side)
+    const status: ContaPagarFilters['status'] = statusArray
+      ? (statusArray.length === 1 ? statusArray[0] as ContaPagarFilters['status'] : statusArray as ContaPagarFilters['status'])
+      : 'todos'
     return {
       busca: buscaDebounced || undefined,
-      status: statusArray?.length === 1 ? (statusArray[0] as ContaPagarFilters['status']) : 'todos',
+      status,
       bu_id: buFiltro || undefined,
       projeto_id: projetoFiltro || undefined,
       data_inicio: dataInicio || undefined,
@@ -170,12 +174,7 @@ export default function ContasAPagarPage() {
   }, [tabAtiva, buFiltro, projetoFiltro, dataInicio, dataFim])
   const { data: totaisGeral } = useTotaisPagar(totaisFiltersGeral)
 
-  const filteredData = useMemo(() => {
-    if (!data?.data) return []
-    const statusArray = TAB_STATUS_MAP[tabAtiva]
-    if (!statusArray || statusArray.length <= 1) return data.data
-    return data.data.filter((cp) => statusArray.includes(cp.status))
-  }, [data, tabAtiva])
+  const filteredData = data?.data ?? []
 
   const totalPages = data ? Math.ceil(data.count / PAGE_SIZE) : 0
 
