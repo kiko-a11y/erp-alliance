@@ -111,6 +111,9 @@ export default function ContasAPagarPage() {
   const canTriage = user?.role === 'financeiro' || user?.role === 'diretoria'
   const showApprovalUI = canApprove && tabAtiva === 'pendentes'
 
+  // Determinar nível de aprovação baseado no role do usuario
+  const nivelAprovacao: 'gerente' | 'diretoria' = user?.role === 'diretoria' ? 'diretoria' : 'gerente'
+
   // Debounce da busca
   const debounceRef = useState<ReturnType<typeof setTimeout> | null>(null)
 
@@ -200,7 +203,7 @@ export default function ContasAPagarPage() {
     if (!user) return
     await aprovarMutation.mutateAsync({
       contaId,
-      nivel: 'gerente',
+      nivel: nivelAprovacao,
       acao: 'aprovado',
       aprovadorId: user.id,
     })
@@ -218,7 +221,7 @@ export default function ContasAPagarPage() {
       for (const contaId of selectedIds) {
         await aprovarMutation.mutateAsync({
           contaId,
-          nivel: 'gerente',
+          nivel: nivelAprovacao,
           acao: 'aprovado',
           aprovadorId: user.id,
         })
@@ -240,7 +243,7 @@ export default function ContasAPagarPage() {
     const contaId = rejectingId
     await aprovarMutation.mutateAsync({
       contaId,
-      nivel: 'gerente',
+      nivel: nivelAprovacao,
       acao: rejectAction,
       aprovadorId: user.id,
       justificativa: rejectJustificativa.trim(),

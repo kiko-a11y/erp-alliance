@@ -79,10 +79,11 @@ export default function ContaPagarDetail() {
   const podeAprovarGerente =
     (userRole === 'gerente' || userRole === 'diretoria') && conta.status === 'pendente'
   const podeAprovarDiretoria =
-    userRole === 'diretoria' && conta.status === 'aprovado_gerente' && conta.valor >= (threshold ?? 1000000)
+    userRole === 'diretoria' && (conta.status === 'aprovado_gerente' || conta.status === 'pendente')
   const podeAprovar = podeAprovarGerente || podeAprovarDiretoria
 
-  const nivelAprovacao = podeAprovarDiretoria ? 'diretoria' : 'gerente'
+  // Diretoria sempre aprova como diretoria (pula etapa gerente)
+  const nivelAprovacao: 'gerente' | 'diretoria' = userRole === 'diretoria' ? 'diretoria' : 'gerente'
 
   // Verificar se precisa aprovacao diretoria
   const precisaDiretoria = conta.valor >= (threshold ?? 1000000)

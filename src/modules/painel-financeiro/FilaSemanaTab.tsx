@@ -67,10 +67,35 @@ const STATUS_LABELS: Record<string, string> = {
 
 // ---------- Component ----------
 
+type PeriodoOpcao = 'semana' | '15dias' | '30dias' | 'todos'
+
+const PERIODO_LABELS: Record<PeriodoOpcao, string> = {
+  semana: 'Esta semana',
+  '15dias': 'Proximos 15 dias',
+  '30dias': 'Proximos 30 dias',
+  todos: 'Todos aprovados',
+}
+
+function getDataLimite(periodo: PeriodoOpcao): string | undefined {
+  if (periodo === 'todos') return '2099-12-31'
+  const d = new Date()
+  if (periodo === 'semana') {
+    const day = d.getDay()
+    const diff = d.getDate() - day + (day === 0 ? 0 : 7)
+    d.setDate(diff)
+  } else if (periodo === '15dias') {
+    d.setDate(d.getDate() + 15)
+  } else if (periodo === '30dias') {
+    d.setDate(d.getDate() + 30)
+  }
+  return d.toISOString().split('T')[0]
+}
+
 export default function FilaSemanaTab() {
   const navigate = useNavigate()
   const [busca, setBusca] = useState('')
   const [responsavelFiltro, setResponsavelFiltro] = useState<string>('')
+  const [periodo, setPeriodo] = useState<PeriodoOpcao>('semana')
   const [selecionados, setSelecionados] = useState<Set<string>>(new Set())
   const [expandido, setExpandido] = useState<string | null>(null)
   const [showAdiar, setShowAdiar] = useState(false)
@@ -78,7 +103,8 @@ export default function FilaSemanaTab() {
   const [showAtribuir, setShowAtribuir] = useState(false)
   const [dataPagamento, setDataPagamento] = useState(new Date().toISOString().split('T')[0])
 
-  const { data: fila, isLoading, isError } = useFilaSemana({ busca, responsavel_id: responsavelFiltro || undefined })
+  const ateData = getDataLimite(periodo)
+  const { data: fila, isLoading, isError } = useFilaSemana({ busca, responsavel_id: responsavelFiltro || undefined, ate_data: ateData })
   const { data: membros } = useMembrosFinanceiro()
 
   const atribuirMut = useAtribuirResponsavel()
@@ -141,6 +167,24 @@ export default function FilaSemanaTab() {
 
   return (
     <div className="space-y-4">
+      {/* Período */}
+      <div className="flex flex-wrap gap-1">
+        {(Object.keys(PERIODO_LABELS) as PeriodoOpcao[]).map((p) => (
+          <button
+            key={p}
+            onClick={() => { setPeriodo(p); setSelecionados(new Set()) }}
+            className={cn(
+              'rounded-full px-3 py-1.5 text-xs font-medium transition-colors',
+              periodo === p
+                ? 'bg-blue-600 text-white'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            )}
+          >
+            {PERIODO_LABELS[p]}
+          </button>
+        ))}
+      </div>
+
       {/* Filtros */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative flex-1">
@@ -258,7 +302,13 @@ export default function FilaSemanaTab() {
         ) : !fila?.length ? (
           <div className="flex flex-col items-center justify-center py-16 text-center">
             <CheckCircle2 className="mb-3 h-10 w-10 text-green-300" />
-            <p className="text-sm text-slate-500">Nenhum pagamento pendente esta semana</p>
+            <p className="text-sm text-slate-500">
+              {periodo === 'semana'
+                ? 'Nenhum pagamento pendente esta semana'
+                : periodo === 'todos'
+                ? 'Nenhum pagamento aprovado pendente'
+                : `Nenhum pagamento nos proximos ${periodo === '15dias' ? '15' : '30'} dias`}
+            </p>
             <p className="text-xs text-slate-400 mt-1">Todos os pagamentos aprovados estao em dia!</p>
           </div>
         ) : (

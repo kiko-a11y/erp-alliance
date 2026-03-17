@@ -105,19 +105,20 @@ export function useFilaSemana(filtros?: {
   responsavel_id?: string
   bu_id?: string
   projeto_id?: string
+  ate_data?: string // data limite para puxar pagamentos (default: fim da semana)
 }) {
   return useQuery({
     queryKey: ['painel-fila-semana', filtros],
     queryFn: async () => {
-      const fimSemana = getFimSemana()
+      const dataLimite = filtros?.ate_data || getFimSemana()
 
-      // Buscar todos aprovados com data de pagamento até o fim desta semana
-      // Isso inclui atrasados (data no passado) + os da semana atual
+      // Buscar todos aprovados com data de pagamento até a data limite
+      // Isso inclui atrasados (data no passado) + os até a data selecionada
       let query = db
         .from('contas_pagar')
         .select(SELECT_FIELDS_SIMPLE)
         .in('status', ['aprovado_gerente', 'aprovado_diretoria', 'processado'])
-        .lte('data_pagamento_desejada', fimSemana)
+        .lte('data_pagamento_desejada', dataLimite)
         .order('data_pagamento_desejada', { ascending: true })
 
       if (filtros?.busca) {
