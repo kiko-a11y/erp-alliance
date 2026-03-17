@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate, useParams, Outlet } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useParams, useLocation, Outlet } from 'react-router-dom'
 import ProtectedRoute from '@/routes/ProtectedRoute'
 import { useAuth } from '@/contexts/AuthContext'
 import AppLayout from '@/components/layout/AppLayout'
@@ -127,6 +127,32 @@ function RoleGuard({ roles, children }: { roles: string[]; children?: React.Reac
   return children ? <>{children}</> : <Outlet />
 }
 
+/**
+ * Guard de menus ocultos: bloqueia acesso a rotas cujo menu foi ocultado para o usuário.
+ * Verifica se o pathname (ou sua raiz) está na lista de menus_ocultos.
+ * Colocado como wrapper de TODAS as rotas internas.
+ */
+function MenuGuard() {
+  const { user } = useAuth()
+  const location = useLocation()
+
+  if (user && user.menus_ocultos.length > 0) {
+    const path = location.pathname
+    // Checar se o path exato ou a raiz do path (ex: /funcionarios/novo → /funcionarios) está oculto
+    const isBlocked = user.menus_ocultos.some((href) => {
+      if (path === href) return true
+      // Sub-rotas: /funcionarios/novo, /funcionarios/:id/editar etc.
+      if (path.startsWith(href + '/')) return true
+      return false
+    })
+    if (isBlocked) {
+      return <Navigate to="/dashboard" replace />
+    }
+  }
+
+  return <Outlet />
+}
+
 /** Para rotas /projetos/:id — convidado só acessa projetos vinculados */
 function GuestProjectGuard() {
   const { user } = useAuth()
@@ -178,8 +204,9 @@ export default function AppRouter() {
               <Route index element={<ProjetoDashboardPage />} />
             </Route>
 
-            {/* Rotas internas — bloqueadas para convidado */}
+            {/* Rotas internas — bloqueadas para convidado + verificação de menus ocultos */}
             <Route element={<InternalOnlyGuard />}>
+            <Route element={<MenuGuard />}>
               <Route path="dashboard" element={<DashboardPageReal />} />
               <Route path="meu-painel" element={<MeuPainelPage />} />
               <Route path="monday" element={<MondayPage />} />
@@ -308,6 +335,7 @@ export default function AppRouter() {
               {/* Configurações — diretoria only */}
               <Route path="configuracoes" element={<RoleGuard roles={['diretoria']}><ConfiguracoesPageReal /></RoleGuard>} />
               <Route path="configuracoes/templates-orcamento" element={<RoleGuard roles={['gerente', 'diretoria']}><OrcamentoTemplatePage /></RoleGuard>} />
+            </Route>
             </Route>
           </Route>
         </Route>
