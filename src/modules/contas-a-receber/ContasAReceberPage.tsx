@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react'
+import { useState, useMemo, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Search,
@@ -71,12 +71,12 @@ export default function ContasAReceberPage() {
   const [contaParaRecebimento, setContaParaRecebimento] = useState<ContaReceber | null>(null)
 
   // Debounce
-  const debounceRef = useState<ReturnType<typeof setTimeout> | null>(null)
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   function handleBuscaChange(value: string) {
     setBusca(value)
-    if (debounceRef[0]) clearTimeout(debounceRef[0])
-    debounceRef[0] = setTimeout(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current)
+    debounceRef.current = setTimeout(() => {
       setBuscaDebounced(value)
       setPage(1)
     }, 400)
