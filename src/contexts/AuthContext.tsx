@@ -29,6 +29,7 @@ export interface AuthUser {
   avatar_url?: string | null
   business_units: BusinessUnitInfo[]
   projeto_ids?: string[] // apenas para convidado: IDs dos projetos vinculados (não finalizados)
+  menus_ocultos: string[] // hrefs de menu ocultos para este usuário
 }
 
 export interface AuthContextType {
@@ -67,9 +68,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
       // Buscar perfil — maybeSingle retorna null sem erro quando não encontra
       const { data: profile, error: profileError } = await supabase
         .from('users' as string)
-        .select('id, email, nome, role, ativo, avatar_url')
+        .select('id, email, nome, role, ativo, avatar_url, menus_ocultos')
         .eq('id', userId)
-        .maybeSingle() as { data: { id: string; email: string; nome: string; role: string; ativo: boolean; avatar_url?: string | null } | null; error: { message: string } | null }
+        .maybeSingle() as { data: { id: string; email: string; nome: string; role: string; ativo: boolean; avatar_url?: string | null; menus_ocultos?: string[] | null } | null; error: { message: string } | null }
 
       if (profileError) {
         console.error('Erro ao buscar perfil do usuário:', JSON.stringify(profileError))
@@ -126,6 +127,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         avatar_url: profile.avatar_url,
         business_units: businessUnits,
         projeto_ids: projetoIds,
+        menus_ocultos: profile.menus_ocultos ?? [],
       }
     },
     []

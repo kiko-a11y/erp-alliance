@@ -85,6 +85,7 @@ export function useUpdateBusinessUnit() {
 
 export interface ConfigUser extends User {
   business_units: Array<{ id: string; nome: string }>
+  menus_ocultos: string[]
 }
 
 export function useConfigUsers() {
@@ -93,13 +94,14 @@ export function useConfigUsers() {
     queryFn: async () => {
       const { data, error } = await db
         .from('users')
-        .select('id, email, nome, role, ativo, created_at, user_business_units(bu_id, business_units(id, nome))')
+        .select('id, email, nome, role, ativo, created_at, menus_ocultos, user_business_units(bu_id, business_units(id, nome))')
         .order('nome')
       if (error) throw new Error(error.message)
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       return ((data || []) as any[]).map((u) => ({
         ...u,
+        menus_ocultos: u.menus_ocultos ?? [],
         business_units: (u.user_business_units || []).map((ub: any) => ({ // eslint-disable-line @typescript-eslint/no-explicit-any
           id: ub.business_units?.id,
           nome: ub.business_units?.nome,
@@ -242,6 +244,17 @@ export function useRemoveBU() {
         .delete()
         .eq('user_id', userId)
         .eq('bu_id', buId)
+      if (error) throw new Error(error.message)
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['config-users'] }),
+  })
+}
+
+export function useUpdateUserMenus() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ userId, menusOcultos }: { userId: string; menusOcultos: string[] }) => {
+      const { error } = await db.from('users').update({ menus_ocultos: menusOcultos }).eq('id', userId)
       if (error) throw new Error(error.message)
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['config-users'] }),

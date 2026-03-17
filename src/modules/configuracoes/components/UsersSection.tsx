@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Plus, Pencil, Check, X, Settings2, Loader2, KeyRound, Trash2 } from 'lucide-react'
+import { Plus, Pencil, Check, X, Settings2, Loader2, KeyRound, Trash2, LayoutList } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { useConfigUsers, useUpdateUser, useResetPassword, useDeleteUser, type ConfigUser } from '../useConfiguracoes'
 import CreateUserDialog from './CreateUserDialog'
 import UserBUDialog from './UserBUDialog'
+import UserMenusDialog from './UserMenusDialog'
 import type { UserRole } from '@/types'
 
 const ROLE_LABELS: Record<string, string> = {
@@ -31,6 +32,7 @@ export default function UsersSection() {
 
   const [createOpen, setCreateOpen] = useState(false)
   const [buDialogUser, setBuDialogUser] = useState<ConfigUser | null>(null)
+  const [menusDialogUser, setMenusDialogUser] = useState<ConfigUser | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editNome, setEditNome] = useState('')
   const [editRole, setEditRole] = useState<UserRole>('operacional')
@@ -175,9 +177,24 @@ export default function UsersSection() {
                         variant="ghost"
                         size="icon"
                         className="h-7 w-7 text-slate-400 hover:text-purple-600"
+                        title="Gerenciar BUs"
                         onClick={() => setBuDialogUser(u)}
                       >
                         <Settings2 className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="relative h-7 w-7 text-slate-400 hover:text-emerald-600"
+                        title="Gerenciar menus"
+                        onClick={() => setMenusDialogUser(u)}
+                      >
+                        <LayoutList className="h-3.5 w-3.5" />
+                        {(u.menus_ocultos?.length ?? 0) > 0 && (
+                          <span className="absolute -top-0.5 -right-0.5 flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-amber-500 px-0.5 text-[8px] font-bold text-white">
+                            {u.menus_ocultos.length}
+                          </span>
+                        )}
                       </Button>
                       <Button
                         variant="ghost"
@@ -224,6 +241,11 @@ export default function UsersSection() {
         open={!!buDialogUser}
         onOpenChange={(v) => { if (!v) setBuDialogUser(null) }}
         user={buDialogUser}
+      />
+      <UserMenusDialog
+        open={!!menusDialogUser}
+        onOpenChange={(v) => { if (!v) setMenusDialogUser(null) }}
+        user={menusDialogUser}
       />
     </div>
   )

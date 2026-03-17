@@ -196,8 +196,10 @@ export default function Sidebar() {
 
   const isConvidado = userRole === 'convidado'
 
-  /** Filtra itens pela role do usuário */
-  const isVisible = (item: NavItem) => item.roles.includes(userRole)
+  /** Filtra itens pela role do usuário e menus ocultos */
+  const menusOcultos = user.menus_ocultos ?? []
+  const isVisible = (item: NavItem) =>
+    item.roles.includes(userRole) && !menusOcultos.includes(item.href)
 
   /** Checa se a rota está ativa */
   const isActive = (href: string) => location.pathname === href
