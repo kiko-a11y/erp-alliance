@@ -170,9 +170,20 @@ async function createContaPagar(input: ContaPagarInsert): Promise<ContaPagar> {
 }
 
 async function updateContaPagar(id: string, input: Partial<ContaPagarInsert>): Promise<ContaPagar> {
+  // Se a conta estava devolvida, ao editar volta para pendente
+  const { data: contaAtual } = await db
+    .from('contas_pagar')
+    .select('status')
+    .eq('id', id)
+    .single()
+
+  const updatePayload = contaAtual?.status === 'devolvido'
+    ? { ...input, status: 'pendente' }
+    : input
+
   const { data, error } = await db
     .from('contas_pagar')
-    .update(input)
+    .update(updatePayload)
     .eq('id', id)
     .select()
     .single()

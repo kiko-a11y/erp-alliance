@@ -72,7 +72,7 @@ export default function ContaPagarDetail() {
     )
   }
 
-  const podeEditar = conta.status === 'pendente'
+  const podeEditar = conta.status === 'pendente' || conta.status === 'devolvido'
   const userRole = user?.role
 
   // Determinar se o usuario pode aprovar

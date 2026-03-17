@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react'
+import { useState, useMemo, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Search,
@@ -73,12 +73,13 @@ import {
   type ContaPagarFilters,
 } from './useContasPagar'
 
-type TabStatus = 'pendentes' | 'aprovadas' | 'processadas' | 'todas'
+type TabStatus = 'pendentes' | 'aprovadas' | 'processadas' | 'rejeitadas' | 'todas'
 
 const TAB_STATUS_MAP: Record<TabStatus, string[] | undefined> = {
   pendentes: ['pendente'],
   aprovadas: ['aprovado_gerente', 'aprovado_diretoria'],
   processadas: ['processado', 'pago', 'parcial', 'conciliado'],
+  rejeitadas: ['rejeitado', 'devolvido'],
   todas: undefined,
 }
 
@@ -115,12 +116,12 @@ export default function ContasAPagarPage() {
   const nivelAprovacao: 'gerente' | 'diretoria' = user?.role === 'diretoria' ? 'diretoria' : 'gerente'
 
   // Debounce da busca
-  const debounceRef = useState<ReturnType<typeof setTimeout> | null>(null)
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   function handleBuscaChange(value: string) {
     setBusca(value)
-    if (debounceRef[0]) clearTimeout(debounceRef[0])
-    debounceRef[0] = setTimeout(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current)
+    debounceRef.current = setTimeout(() => {
       setBuscaDebounced(value)
       setPage(1)
     }, 400)
@@ -372,6 +373,13 @@ export default function ContasAPagarPage() {
           onClick={() => handleTabChange('processadas')}
         >
           Processadas
+        </Button>
+        <Button
+          variant={tabAtiva === 'rejeitadas' ? 'default' : 'outline'}
+          size="sm"
+          onClick={() => handleTabChange('rejeitadas')}
+        >
+          Rejeitadas
         </Button>
         <Button
           variant={tabAtiva === 'todas' ? 'default' : 'outline'}
@@ -773,20 +781,20 @@ export default function ContasAPagarPage() {
                               <Eye className="mr-2 h-4 w-4" />
                               Visualizar
                             </DropdownMenuItem>
+                            {(conta.status === 'pendente' || conta.status === 'devolvido') && (
+                              <DropdownMenuItem onClick={(e) => { e.stopPropagation(); navigate(`/contas-a-pagar/${conta.id}/editar`) }}>
+                                <Pencil className="mr-2 h-4 w-4" />
+                                Editar
+                              </DropdownMenuItem>
+                            )}
                             {conta.status === 'pendente' && (
-                              <>
-                                <DropdownMenuItem onClick={(e) => { e.stopPropagation(); navigate(`/contas-a-pagar/${conta.id}/editar`) }}>
-                                  <Pencil className="mr-2 h-4 w-4" />
-                                  Editar
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  onClick={(e) => { e.stopPropagation(); handleDelete(conta.id) }}
-                                  className="text-red-600"
-                                >
-                                  <Trash2 className="mr-2 h-4 w-4" />
-                                  Excluir
-                                </DropdownMenuItem>
-                              </>
+                              <DropdownMenuItem
+                                onClick={(e) => { e.stopPropagation(); handleDelete(conta.id) }}
+                                className="text-red-600"
+                              >
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                Excluir
+                              </DropdownMenuItem>
                             )}
                           </DropdownMenuContent>
                         </DropdownMenu>
