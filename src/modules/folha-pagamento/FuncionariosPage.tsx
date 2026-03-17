@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback } from 'react'
+import { useState, useMemo, useEffect, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { formatBRL } from '@/lib/formatters'
 import { Plus, Search, UserCheck, ChevronLeft, ChevronRight, Download, Upload } from 'lucide-react'
@@ -150,12 +150,12 @@ export default function FuncionariosPage() {
       })
   }, [])
 
-  const debounceRef = useState<ReturnType<typeof setTimeout> | null>(null)
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   function handleBuscaChange(value: string) {
     setBusca(value)
-    if (debounceRef[0]) clearTimeout(debounceRef[0])
-    debounceRef[0] = setTimeout(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current)
+    debounceRef.current = setTimeout(() => {
       setBuscaDebounced(value)
       setPage(1)
     }, 400)
