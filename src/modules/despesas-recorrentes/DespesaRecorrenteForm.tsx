@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { useState, useMemo, useRef, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Loader2, Search, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -89,22 +89,94 @@ const INITIAL_FORM: FormData = {
   rateio_bus: {},
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function buildFormFromDespesa(despesa: any): FormData {
+  const rateio = despesa.rateio_bus as Record<string, number> | null
+  return {
+    nome: despesa.nome ?? '',
+    tipo: despesa.tipo ?? 'fixa',
+    frequencia: despesa.frequencia ?? 'mensal',
+    ativa: despesa.ativa ?? true,
+    plano_contas_admin_id: despesa.plano_contas_admin_id ?? '',
+    bu_id: despesa.bu_id ?? '',
+    fornecedor_id: despesa.fornecedor_id ?? '',
+    empresa_id: despesa.empresa_id ?? '',
+    valor_base: despesa.valor_base ? formatCentavosInput(despesa.valor_base) : '',
+    dia_vencimento: despesa.dia_vencimento?.toString() ?? '',
+    forma_pagamento: despesa.forma_pagamento ?? '',
+    observacoes: despesa.observacoes ?? '',
+    tem_rateio: !!(rateio && Object.keys(rateio).length > 0),
+    rateio_bus: rateio ?? {},
+  }
+}
+
+// ---------- Wrapper: carrega dados e passa para o form ----------
+
 export default function DespesaRecorrenteForm() {
+  const navigate = useNavigate()
+  const { id } = useParams<{ id: string }>()
+  const isEditing = !!id
+
+  const { data: despesa, isLoading, error } = useDespesaRecorrente(id)
+
+  if (isEditing && isLoading) {
+    return (
+      <div className="flex items-center justify-center py-32">
+        <Loader2 className="h-8 w-8 animate-spin text-slate-400" />
+      </div>
+    )
+  }
+
+  if (isEditing && error) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-6">
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="icon" onClick={() => navigate('/despesas-recorrentes')}>
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <h1 className="text-2xl font-bold text-slate-800">Erro ao carregar</h1>
+        </div>
+        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          <p className="font-medium">Nao foi possivel carregar a despesa</p>
+          <p className="mt-1">{error.message}</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (isEditing && !despesa) {
+    return (
+      <div className="flex items-center justify-center py-32">
+        <Loader2 className="h-8 w-8 animate-spin text-slate-400" />
+      </div>
+    )
+  }
+
+  // key={id} força React a REMONTAR o form quando mudar de registro
+  return <DespesaRecorrenteFormInner key={id ?? 'new'} despesa={despesa} />
+}
+
+// ---------- Form interno: recebe despesa como prop ----------
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function DespesaRecorrenteFormInner({ despesa }: { despesa?: any }) {
   const navigate = useNavigate()
   const { id } = useParams<{ id: string }>()
   const isEditing = !!id
   const { user } = useAuth()
 
-  const [form, setForm] = useState<FormData>(INITIAL_FORM)
+  // Inicializa o form JÁ com os dados corretos (sem useEffect)
+  const initialForm = despesa ? buildFormFromDespesa(despesa) : INITIAL_FORM
+  const initialFornecedorNome = despesa?.fornecedores?.razao_social ?? ''
+
+  const [form, setForm] = useState<FormData>(initialForm)
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({})
 
   const [fornecedorSearch, setFornecedorSearch] = useState('')
-  const [fornecedorNome, setFornecedorNome] = useState('')
+  const [fornecedorNome, setFornecedorNome] = useState(initialFornecedorNome)
   const [showFornecedorDropdown, setShowFornecedorDropdown] = useState(false)
   const fornecedorRef = useRef<HTMLDivElement>(null)
 
-  const { data: despesa, isLoading: loadingDespesa, error: queryError } = useDespesaRecorrente(id)
-  const [loaded, setLoaded] = useState(false)
   const { data: businessUnits } = useBusinessUnitsSelect()
   const { data: planoContas } = usePlanoContasAdmin()
   const { data: empresas } = useEmpresasSelect()
@@ -123,32 +195,6 @@ export default function DespesaRecorrenteForm() {
     }
     return Array.from(grupos.entries()).map(([grupo, contas]) => ({ grupo, contas }))
   }, [planoContas])
-
-  useEffect(() => {
-    if (despesa && isEditing && !loaded) {
-      const rateio = despesa.rateio_bus as Record<string, number> | null
-      setForm({
-        nome: despesa.nome ?? '',
-        tipo: despesa.tipo ?? 'fixa',
-        frequencia: despesa.frequencia ?? 'mensal',
-        ativa: despesa.ativa ?? true,
-        plano_contas_admin_id: despesa.plano_contas_admin_id ?? '',
-        bu_id: despesa.bu_id ?? '',
-        fornecedor_id: despesa.fornecedor_id ?? '',
-        empresa_id: despesa.empresa_id ?? '',
-        valor_base: despesa.valor_base ? formatCentavosInput(despesa.valor_base) : '',
-        dia_vencimento: despesa.dia_vencimento?.toString() ?? '',
-        forma_pagamento: despesa.forma_pagamento ?? '',
-        observacoes: despesa.observacoes ?? '',
-        tem_rateio: !!(rateio && Object.keys(rateio).length > 0),
-        rateio_bus: rateio ?? {},
-      })
-      if (despesa.fornecedores?.razao_social) {
-        setFornecedorNome(despesa.fornecedores.razao_social)
-      }
-      setLoaded(true)
-    }
-  }, [despesa, isEditing, loaded])
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -244,39 +290,6 @@ export default function DespesaRecorrenteForm() {
 
   const saving = createMutation.isPending || updateMutation.isPending
   const mutationError = createMutation.error || updateMutation.error
-
-  if (isEditing && loadingDespesa) {
-    return (
-      <div className="flex items-center justify-center py-32">
-        <Loader2 className="h-8 w-8 animate-spin text-slate-400" />
-      </div>
-    )
-  }
-
-  if (isEditing && queryError) {
-    return (
-      <div className="mx-auto max-w-3xl space-y-6">
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/despesas-recorrentes')}>
-            <ArrowLeft className="h-5 w-5" />
-          </Button>
-          <h1 className="text-2xl font-bold text-slate-800">Erro ao carregar</h1>
-        </div>
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          <p className="font-medium">Nao foi possivel carregar a despesa</p>
-          <p className="mt-1">{queryError.message}</p>
-        </div>
-      </div>
-    )
-  }
-
-  if (isEditing && !despesa) {
-    return (
-      <div className="flex items-center justify-center py-32">
-        <Loader2 className="h-8 w-8 animate-spin text-slate-400" />
-      </div>
-    )
-  }
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
