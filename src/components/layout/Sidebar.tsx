@@ -44,9 +44,11 @@ import {
   CalendarDays,
   ScanBarcode,
   CircleDollarSign,
+  HandCoins,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useCountInadimplentes } from '@/modules/dashboard-recebiveis/useDashboardRecebiveis'
+import { useCountCreditosPendentes } from '@/modules/creditos-fornecedor/useCreditosFornecedor'
 
 // ---------- Types ----------
 
@@ -112,6 +114,7 @@ const NAV_SECTIONS: NavSection[] = [
       { label: 'Gestao de Recebiveis', href: '/dashboard-recebiveis', icon: TrendingUp, roles: FINANCEIRO_UP },
       { label: 'Fiscal / NF-e', href: '/fiscal', icon: Receipt, roles: FINANCEIRO_UP },
       { label: 'Boletos DDA', href: '/boletos-dda', icon: ScanBarcode, roles: FINANCEIRO_UP },
+      { label: 'Creditos Fornecedores', href: '/creditos-fornecedores', icon: HandCoins, roles: FINANCEIRO_UP },
       { label: 'Patrocinios Anuais', href: '/patrocinios-anuais', icon: Award, roles: ALL_ROLES },
       { label: 'Fluxo de Caixa', href: '/fluxo-de-caixa', icon: TrendingUp, roles: FINANCEIRO_UP },
     ],
@@ -191,6 +194,7 @@ export default function Sidebar() {
   const userRole = user?.role
   const showInadimplenteBadge = !!userRole && ['financeiro', 'gerente', 'diretoria'].includes(userRole)
   const { data: countInadimplentes } = useCountInadimplentes(showInadimplenteBadge)
+  const { data: countCreditos } = useCountCreditosPendentes(showInadimplenteBadge)
 
   if (!user || !userRole) return null
 
@@ -270,8 +274,10 @@ export default function Sidebar() {
                     const Icon = item.icon
                     const active = isActive(item.href)
 
-                    // Badge de inadimplentes no Dashboard Recebiveis
-                    const badgeCount = item.href === '/dashboard-recebiveis' ? (countInadimplentes || 0) : 0
+                    // Badges dinâmicas
+                    const badgeCount =
+                      item.href === '/dashboard-recebiveis' ? (countInadimplentes || 0) :
+                      item.href === '/creditos-fornecedores' ? (countCreditos || 0) : 0
 
                     return (
                       <li key={item.href}>

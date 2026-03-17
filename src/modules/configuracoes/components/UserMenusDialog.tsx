@@ -56,6 +56,7 @@ const MENU_SECTIONS: MenuSection[] = [
       { label: 'Gestao de Recebiveis', href: '/dashboard-recebiveis' },
       { label: 'Fiscal / NF-e', href: '/fiscal' },
       { label: 'Boletos DDA', href: '/boletos-dda' },
+      { label: 'Creditos Fornecedores', href: '/creditos-fornecedores' },
       { label: 'Patrocinios Anuais', href: '/patrocinios-anuais' },
       { label: 'Fluxo de Caixa', href: '/fluxo-de-caixa' },
     ],

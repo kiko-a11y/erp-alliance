@@ -19,6 +19,7 @@ import type { ProjetoItemOrcamento, Projeto } from '@/types'
 import { useBaixaDireta } from '../useOrcamento'
 import { useAuth } from '@/contexts/AuthContext'
 import { useCreateContaPagar, useFornecedoresSelect } from '@/modules/contas-a-pagar/useContasPagar'
+import { useCreateCredito } from '@/modules/creditos-fornecedor/useCreditosFornecedor'
 
 interface BaixaDiretaDialogProps {
   item: ProjetoItemOrcamento | null
@@ -53,10 +54,14 @@ export default function BaixaDiretaDialog({ item, projeto, open, onOpenChange }:
   const { user } = useAuth()
   const baixaDireta = useBaixaDireta()
   const createContaPagar = useCreateContaPagar()
+  const createCredito = useCreateCredito()
   const { data: fornecedores } = useFornecedoresSelect()
 
   const [temCustoEfetivo, setTemCustoEfetivo] = useState(false)
   const [custos, setCustos] = useState<CustoEfetivo[]>([{ ...CUSTO_INICIAL }])
+  const [temSaving, setTemSaving] = useState(false)
+  const [savingValorStr, setSavingValorStr] = useState('')
+  const [savingObs, setSavingObs] = useState('')
   const [erro, setErro] = useState('')
 
   if (!item) return null
@@ -84,9 +89,14 @@ export default function BaixaDiretaDialog({ item, projeto, open, onOpenChange }:
     setCustos(prev => prev.map((c, i) => i === index ? { ...c, [field]: value } : c))
   }
 
+  const savingValor = parseBRL(savingValorStr)
+
   function resetState() {
     setTemCustoEfetivo(false)
     setCustos([{ ...CUSTO_INICIAL }])
+    setTemSaving(false)
+    setSavingValorStr('')
+    setSavingObs('')
     setErro('')
   }
 
@@ -125,7 +135,20 @@ export default function BaixaDiretaDialog({ item, projeto, open, onOpenChange }:
       userId: user.id,
     })
 
-    // 2. Criar contas a pagar para custos efetivos
+    // 2. Criar crédito com fornecedor (saving)
+    if (temSaving && savingValor > 0 && item.fornecedor_id) {
+      await createCredito.mutateAsync({
+        fornecedor_id: item.fornecedor_id,
+        projeto_id: item.projeto_id,
+        item_orcamento_id: item.id,
+        bu_id: projeto.bu_id,
+        valor: savingValor,
+        observacao: savingObs || `Saving - ${item.fornecedores?.razao_social || 'Fornecedor'} - ${item.descricao || 'Baixa Direta'}`,
+        created_by: user.id,
+      })
+    }
+
+    // 3. Criar contas a pagar para custos efetivos
     if (temCustoEfetivo) {
       for (const custo of custos) {
         const valor = parseBRL(custo.valor)
@@ -192,6 +215,57 @@ export default function BaixaDiretaDialog({ item, projeto, open, onOpenChange }:
               <li>&#10003; Nao gera conta a pagar no caixa da nSala</li>
               <li>&#10003; nSala recebe apenas Fee + Impostos: <strong className="font-mono">{formatBRL(nsco.feeAmount + nsco.impostoAmount)}</strong></li>
             </ul>
+          </div>
+
+          {/* Saving */}
+          <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 space-y-3">
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="temSaving"
+                checked={temSaving}
+                onCheckedChange={(v) => {
+                  setTemSaving(!!v)
+                  if (!v) setSavingValorStr('')
+                }}
+              />
+              <Label htmlFor="temSaving" className="text-sm font-medium text-emerald-700 cursor-pointer">
+                Este pagamento gera saving (credito com fornecedor)?
+              </Label>
+            </div>
+
+            {temSaving && (
+              <div className="space-y-2 pt-1">
+                <p className="text-xs text-emerald-600">
+                  O valor do saving ficara como credito pendente com o fornecedor para a naSala.
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <Label className="text-xs text-emerald-600">Valor do saving *</Label>
+                    <Input
+                      value={savingValorStr}
+                      onChange={(e) => setSavingValorStr(e.target.value)}
+                      placeholder="R$ 0,00"
+                      className="border-emerald-300 focus:border-emerald-500"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs text-emerald-600">Observacao</Label>
+                    <Input
+                      value={savingObs}
+                      onChange={(e) => setSavingObs(e.target.value)}
+                      placeholder="Ex: Desconto negociado"
+                      className="border-emerald-300 focus:border-emerald-500"
+                    />
+                  </div>
+                </div>
+                {savingValor > 0 && (
+                  <div className="rounded bg-emerald-100 px-2 py-1.5 text-xs text-emerald-800">
+                    <HandCoins className="h-3.5 w-3.5 inline mr-1" />
+                    Sera criado um credito de <strong className="font-mono">{formatBRL(savingValor)}</strong> com {item.fornecedores?.razao_social || 'o fornecedor'}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Custo Efetivo */}
@@ -320,10 +394,10 @@ export default function BaixaDiretaDialog({ item, projeto, open, onOpenChange }:
           </Button>
           <Button
             onClick={handleConfirm}
-            disabled={baixaDireta.isPending || createContaPagar.isPending}
+            disabled={baixaDireta.isPending || createContaPagar.isPending || createCredito.isPending}
             className="bg-teal-600 hover:bg-teal-700"
           >
-            {(baixaDireta.isPending || createContaPagar.isPending) && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+            {(baixaDireta.isPending || createContaPagar.isPending || createCredito.isPending) && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
             Confirmar Baixa Direta
           </Button>
         </DialogFooter>

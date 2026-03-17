@@ -71,6 +71,7 @@ import BoletosDDAPage from '@/modules/boletos-dda/BoletosDDAPage'
 import PainelFinanceiroPage from '@/modules/painel-financeiro/PainelFinanceiroPage'
 import DashboardRecebiveisPage from '@/modules/dashboard-recebiveis/DashboardRecebiveisPage'
 import CalendarioProjetosPage from '@/modules/calendario-projetos/CalendarioProjetosPage'
+import CreditosFornecedorPage from '@/modules/creditos-fornecedor/CreditosFornecedorPage'
 import { Construction } from 'lucide-react'
 
 // ---------- Placeholder genérico ----------
@@ -314,6 +315,9 @@ export default function AppRouter() {
               <Route path="dre" element={<RoleGuard roles={['gerente', 'diretoria']}><DREPageReal /></RoleGuard>} />
               <Route path="dashboards" element={<RoleGuard roles={['gerente', 'diretoria']}><DashboardsPage /></RoleGuard>} />
               <Route path="bi-pagamentos" element={<RoleGuard roles={['gerente', 'diretoria']}><BiPagamentosPage /></RoleGuard>} />
+
+              {/* Creditos Fornecedores — financeiro+ */}
+              <Route path="creditos-fornecedores" element={<RoleGuard roles={['financeiro', 'gerente', 'diretoria']}><CreditosFornecedorPage /></RoleGuard>} />
 
               {/* Patrocínios — todos internos */}
               <Route path="patrocinios-anuais" element={<PatrociniosAnuaisPage />} />
