@@ -2,6 +2,7 @@ import { Outlet, useLocation } from 'react-router-dom'
 import Sidebar from '@/components/layout/Sidebar'
 import Header from '@/components/layout/Header'
 import ErrorBoundary from '@/components/ErrorBoundary'
+import AiChat from '@/components/AiChat'
 
 /** Wrapper que reseta o ErrorBoundary ao mudar de rota */
 function RouteErrorBoundary({ children }: { children: React.ReactNode }) {
@@ -28,6 +29,9 @@ export default function AppLayout() {
           </RouteErrorBoundary>
         </main>
       </div>
+
+      {/* Assistente IA */}
+      <AiChat />
     </div>
   )
 }
