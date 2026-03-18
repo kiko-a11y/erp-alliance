@@ -24,7 +24,9 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { LogOut, User, Camera, Loader2, Bell, MessageCircle, CheckCheck } from 'lucide-react'
+import { LogOut, User, Camera, Loader2, Bell, MessageCircle, CheckCheck, KeyRound } from 'lucide-react'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
 // ---------- Helpers ----------
 
@@ -111,6 +113,12 @@ export default function UserProfileMenu() {
   const { user, signOut } = useAuth()
   const navigate = useNavigate()
   const [profileOpen, setProfileOpen] = useState(false)
+  const [senhaOpen, setSenhaOpen] = useState(false)
+  const [senhaAtual, setSenhaAtual] = useState('')
+  const [senhaNova, setSenhaNova] = useState('')
+  const [senhaConfirma, setSenhaConfirma] = useState('')
+  const [senhaLoading, setSenhaLoading] = useState(false)
+  const [senhaErro, setSenhaErro] = useState('')
   const [uploading, setUploading] = useState(false)
   const [localAvatarUrl, setLocalAvatarUrl] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -286,6 +294,13 @@ export default function UserProfileMenu() {
             <User className="mr-2 h-4 w-4" />
             Meu Perfil
           </DropdownMenuItem>
+          <DropdownMenuItem
+            className="cursor-pointer"
+            onClick={() => { setSenhaOpen(true); setSenhaAtual(''); setSenhaNova(''); setSenhaConfirma(''); setSenhaErro('') }}
+          >
+            <KeyRound className="mr-2 h-4 w-4" />
+            Alterar Senha
+          </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
             className="cursor-pointer text-red-600 focus:text-red-600"
@@ -350,6 +365,70 @@ export default function UserProfileMenu() {
             <Button variant="outline" size="sm" onClick={() => setProfileOpen(false)}>
               Fechar
             </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Alterar Senha Dialog */}
+      <Dialog open={senhaOpen} onOpenChange={setSenhaOpen}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Alterar Senha</DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2">
+            <div className="space-y-1.5">
+              <Label>Senha atual</Label>
+              <Input type="password" value={senhaAtual} onChange={(e) => setSenhaAtual(e.target.value)} placeholder="Digite sua senha atual" />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Nova senha</Label>
+              <Input type="password" value={senhaNova} onChange={(e) => setSenhaNova(e.target.value)} placeholder="Minimo 6 caracteres" />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Confirmar nova senha</Label>
+              <Input type="password" value={senhaConfirma} onChange={(e) => setSenhaConfirma(e.target.value)} placeholder="Repita a nova senha" />
+            </div>
+
+            {senhaErro && <p className="text-sm text-red-600">{senhaErro}</p>}
+
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="outline" size="sm" onClick={() => setSenhaOpen(false)}>Cancelar</Button>
+              <Button
+                size="sm"
+                disabled={senhaLoading}
+                onClick={async () => {
+                  setSenhaErro('')
+                  if (!senhaAtual) { setSenhaErro('Informe a senha atual.'); return }
+                  if (senhaNova.length < 6) { setSenhaErro('Nova senha deve ter no minimo 6 caracteres.'); return }
+                  if (senhaNova !== senhaConfirma) { setSenhaErro('As senhas nao conferem.'); return }
+
+                  setSenhaLoading(true)
+                  try {
+                    // Verificar senha atual fazendo login
+                    const { error: signInErr } = await supabase.auth.signInWithPassword({
+                      email: user.email,
+                      password: senhaAtual,
+                    })
+                    if (signInErr) { setSenhaErro('Senha atual incorreta.'); return }
+
+                    // Atualizar senha
+                    const { error: updateErr } = await supabase.auth.updateUser({ password: senhaNova })
+                    if (updateErr) { setSenhaErro(updateErr.message); return }
+
+                    alert('Senha alterada com sucesso!')
+                    setSenhaOpen(false)
+                  } catch (err: any) {
+                    setSenhaErro(err?.message || 'Erro ao alterar senha.')
+                  } finally {
+                    setSenhaLoading(false)
+                  }
+                }}
+              >
+                {senhaLoading ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
+                Alterar Senha
+              </Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>
