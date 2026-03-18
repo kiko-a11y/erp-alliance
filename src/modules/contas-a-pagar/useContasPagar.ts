@@ -429,7 +429,7 @@ async function fetchProjetosSelect(): Promise<Array<{ id: string; nome: string; 
   const { data, error } = await db
     .from('projetos')
     .select('id, nome, bu_id')
-    .in('status', ['aprovado', 'em_execucao'])
+    .in('status', ['em_orcamento', 'aprovado', 'em_execucao'])
     .or('fechamento_financeiro.is.null,fechamento_financeiro.eq.false')
     .order('nome', { ascending: true })
 

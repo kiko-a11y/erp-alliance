@@ -297,9 +297,11 @@ export default function ProjetoLeiForm() {
                     <SelectValue placeholder="Selecione o projeto..." />
                   </SelectTrigger>
                   <SelectContent>
-                    {projetos?.map((p: { id: string; nome: string }) => (
-                      <SelectItem key={p.id} value={p.id}>{p.nome}</SelectItem>
-                    ))}
+                    {projetos
+                      ?.filter((p: { id: string; nome: string; bu_id: string }) => !buId || p.bu_id === buId)
+                      .map((p: { id: string; nome: string }) => (
+                        <SelectItem key={p.id} value={p.id}>{p.nome}</SelectItem>
+                      ))}
                   </SelectContent>
                 </Select>
               </div>
