@@ -88,8 +88,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (!response.ok) {
       const errorText = await response.text()
-      console.error('Anthropic API error:', errorText)
-      return res.status(response.status).json({ error: 'Erro na API' })
+      console.error('Anthropic API error:', response.status, errorText)
+      return res.status(response.status).json({ error: `Erro na API (${response.status}): ${errorText.slice(0, 200)}` })
     }
 
     const data = await response.json()
