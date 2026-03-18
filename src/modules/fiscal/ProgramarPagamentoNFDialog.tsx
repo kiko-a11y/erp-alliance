@@ -39,6 +39,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { formatBRL, parseBRL } from '@/lib/formatters'
+import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
 import {
   useBusinessUnitsWithType,
@@ -551,9 +552,36 @@ export function ProgramarPagamentoNFDialog({
                 </span>
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="default"
                   size="sm"
                   className="ml-auto h-7 text-xs"
+                  onClick={async () => {
+                    // Tentar vincular pelo CNPJ
+                    const cnpjClean = (nf.emitente_cnpj || '').replace(/\D/g, '')
+                    if (!cnpjClean) return
+                    const { data: forn } = await (supabase as any)
+                      .from('fornecedores')
+                      .select('id, razao_social')
+                      .eq('cnpj', cnpjClean)
+                      .limit(1)
+                      .single()
+                    if (forn) {
+                      await updateNF.mutateAsync({ id: nf.id, fornecedor_id: forn.id })
+                      queryClient.invalidateQueries({ queryKey: ['notas-fiscais'] })
+                      queryClient.invalidateQueries({ queryKey: ['nota-fiscal', nf.id] })
+                      alert(`Vinculado a: ${forn.razao_social}. Feche e reabra o dialog.`)
+                    } else {
+                      alert('Fornecedor não encontrado com esse CNPJ. Cadastre primeiro.')
+                    }
+                  }}
+                >
+                  Vincular Fornecedor
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-7 text-xs"
                   onClick={() => {
                     const params = new URLSearchParams()
                     if (nf.emitente_cnpj) params.set('cnpj', nf.emitente_cnpj)
@@ -561,7 +589,7 @@ export function ProgramarPagamentoNFDialog({
                     window.open(`/fornecedores/novo?${params.toString()}`, '_blank')
                   }}
                 >
-                  Cadastrar Fornecedor
+                  Cadastrar
                 </Button>
               </>
             )}
