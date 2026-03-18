@@ -704,33 +704,67 @@ export default function OrcamentoPage() {
     setPagamentoOpen(true)
   }, [projeto?.fechamento_financeiro])
 
-  // ---------- Mover itens (reordenar) ----------
+  // ---------- Drag and drop para reordenar ----------
 
-  const handleMoveItem = useCallback(
-    async (itemId: string, direction: 'up' | 'down') => {
-      if (!itens) return
-      const item = itens.find((i) => i.id === itemId)
-      if (!item) return
-      const grupoItems = itens
-        .filter((i) => i.grupo_id === item.grupo_id && !i.is_template_row)
-        .sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0) || a.created_at.localeCompare(b.created_at))
-      const idx = grupoItems.findIndex((i) => i.id === itemId)
-      if (idx < 0) return
-      const swapIdx = direction === 'up' ? idx - 1 : idx + 1
-      if (swapIdx < 0 || swapIdx >= grupoItems.length) return
+  const dragItemRef = useRef<string | null>(null)
 
-      const other = grupoItems[swapIdx]
+  const handleRowDragStart = useCallback((itemId: string) => {
+    dragItemRef.current = itemId
+  }, [])
 
-      // Usar posições do array (idx/swapIdx) como ordem, garantindo valores distintos
-      try {
-        await updateItem.mutateAsync({ id: item.id, projetoId: item.projeto_id, ordem: swapIdx })
-        await updateItem.mutateAsync({ id: other.id, projetoId: other.projeto_id, ordem: idx })
-      } catch (err: any) {
-        alert(`Erro ao mover: ${err?.message || 'Erro desconhecido'}`)
+  const handleRowDragOver = useCallback((e: React.DragEvent, targetId: string) => {
+    e.preventDefault()
+    if (!dragItemRef.current || dragItemRef.current === targetId || !itens) return
+
+    const dragItem = itens.find((i) => i.id === dragItemRef.current)
+    const target = itens.find((i) => i.id === targetId)
+    if (!dragItem || !target || dragItem.grupo_id !== target.grupo_id) return
+
+    // Reordenar no cache local (visual) — salvar só no drop
+    const grupoItems = itens
+      .filter((i) => i.grupo_id === dragItem.grupo_id && !i.is_template_row)
+    const fromIdx = grupoItems.findIndex((i) => i.id === dragItemRef.current)
+    const toIdx = grupoItems.findIndex((i) => i.id === targetId)
+    if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return
+
+    // Swap ordens no cache
+    const newItens = [...itens]
+    const dragIdx = newItens.findIndex((i) => i.id === dragItemRef.current)
+    const targetIdx = newItens.findIndex((i) => i.id === targetId)
+    const dragOrdem = newItens[dragIdx].ordem ?? fromIdx
+    const targetOrdem = newItens[targetIdx].ordem ?? toIdx
+    newItens[dragIdx] = { ...newItens[dragIdx], ordem: targetOrdem }
+    newItens[targetIdx] = { ...newItens[targetIdx], ordem: dragOrdem }
+
+    queryClient.setQueryData(['projeto-itens-orcamento', id], newItens)
+  }, [itens, id, queryClient])
+
+  const handleRowDragEnd = useCallback(async () => {
+    const dragId = dragItemRef.current
+    dragItemRef.current = null
+    if (!dragId || !itens) return
+
+    // Salvar todas as ordens do grupo no banco
+    const dragItem = itens.find((i) => i.id === dragId)
+    if (!dragItem) return
+
+    const grupoItems = itens
+      .filter((i) => i.grupo_id === dragItem.grupo_id && !i.is_template_row)
+      .sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0))
+
+    try {
+      for (let i = 0; i < grupoItems.length; i++) {
+        if (grupoItems[i].ordem !== i) {
+          await (supabase as any)
+            .from('projeto_itens_orcamento')
+            .update({ ordem: i })
+            .eq('id', grupoItems[i].id)
+        }
       }
-    },
-    [itens, updateItem]
-  )
+    } catch {
+      // silencioso — refetch vai corrigir
+    }
+  }, [itens])
 
   // ---------- Selecao multipla ----------
 
@@ -1487,7 +1521,9 @@ export default function OrcamentoPage() {
                   onUpdateItem={handleUpdateItem}
                   onDeleteItem={handleDeleteItem}
                   onProgramarPagamento={handleProgramarPagamento}
-                  onMoveItem={handleMoveItem}
+                  onDragStart={handleRowDragStart}
+                  onDragOver={handleRowDragOver}
+                  onDragEnd={handleRowDragEnd}
                   onAddItem={handleAddItem}
                   columnOrder={columnOrder}
                   colWidths={colWidths}

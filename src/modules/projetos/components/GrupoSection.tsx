@@ -28,7 +28,9 @@ interface GrupoSectionProps {
   onUpdateItem: (itemId: string, field: string, value: string | number) => void
   onDeleteItem: (itemId: string) => void
   onProgramarPagamento: (item: ProjetoItemOrcamento) => void
-  onMoveItem: (itemId: string, direction: 'up' | 'down') => void
+  onDragStart: (itemId: string) => void
+  onDragOver: (e: React.DragEvent, itemId: string) => void
+  onDragEnd: () => void
   onAddItem: (grupoId: string) => void
   columnOrder: string[]
   colWidths: Record<string, number>
@@ -55,7 +57,9 @@ export default function GrupoSection({
   onUpdateItem,
   onDeleteItem,
   onProgramarPagamento,
-  onMoveItem,
+  onDragStart,
+  onDragOver,
+  onDragEnd,
   onAddItem,
   columnOrder,
   colWidths,
@@ -357,7 +361,7 @@ export default function GrupoSection({
 
       {/* Linhas de itens */}
       {!collapsed &&
-        items.map((item, idx) => (
+        items.map((item) => (
           <OrcamentoRow
             key={item.id}
             item={item}
@@ -366,8 +370,9 @@ export default function GrupoSection({
             onUpdateItem={onUpdateItem}
             onDeleteItem={onDeleteItem}
             onProgramarPagamentoItem={onProgramarPagamento}
-            onMoveUp={idx > 0 ? () => onMoveItem(item.id, 'up') : undefined}
-            onMoveDown={idx < items.length - 1 ? () => onMoveItem(item.id, 'down') : undefined}
+            onDragStart={onDragStart}
+            onDragOver={onDragOver}
+            onDragEnd={onDragEnd}
             canEditOrcado={canEditOrcado}
             isConvidado={isConvidado}
             colorBorder={colors.border}

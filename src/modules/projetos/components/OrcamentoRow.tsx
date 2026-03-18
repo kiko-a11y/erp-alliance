@@ -1,5 +1,5 @@
 import { memo, useCallback, useMemo, useState } from 'react'
-import { Trash2, Zap, FileCheck, HandCoins, ArrowUp, ArrowDown } from 'lucide-react'
+import { Trash2, Zap, FileCheck, HandCoins, GripVertical } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { formatBRLCompact, formatBRL, parseBRL } from '@/lib/formatters'
@@ -28,8 +28,9 @@ interface OrcamentoRowProps {
   onUpdateItem: (itemId: string, field: string, value: string | number) => void
   onDeleteItem: (itemId: string) => void
   onProgramarPagamentoItem: (item: ProjetoItemOrcamento) => void
-  onMoveUp?: () => void
-  onMoveDown?: () => void
+  onDragStart?: (itemId: string) => void
+  onDragOver?: (e: React.DragEvent, itemId: string) => void
+  onDragEnd?: () => void
   canEditOrcado: boolean
   isConvidado: boolean
   colorBorder: string
@@ -181,8 +182,9 @@ function OrcamentoRowInner({
   onUpdateItem,
   onDeleteItem,
   onProgramarPagamentoItem,
-  onMoveUp,
-  onMoveDown,
+  onDragStart,
+  onDragOver,
+  onDragEnd,
   canEditOrcado,
   isConvidado,
   colorBorder,
@@ -680,15 +682,16 @@ function OrcamentoRowInner({
                 </TooltipProvider>
               )}
 
-              {!isConvidado && onMoveUp && (
-                <Button variant="ghost" size="icon" className="h-6 w-6 text-slate-400 hover:text-slate-700 hover:bg-slate-100" onClick={onMoveUp}>
-                  <ArrowUp className="h-3 w-3" />
-                </Button>
-              )}
-              {!isConvidado && onMoveDown && (
-                <Button variant="ghost" size="icon" className="h-6 w-6 text-slate-400 hover:text-slate-700 hover:bg-slate-100" onClick={onMoveDown}>
-                  <ArrowDown className="h-3 w-3" />
-                </Button>
+              {!isConvidado && onDragStart && (
+                <div
+                  draggable
+                  onDragStart={() => onDragStart(item.id)}
+                  onDragEnd={onDragEnd}
+                  className="cursor-grab active:cursor-grabbing p-0.5 text-slate-400 hover:text-slate-600"
+                  title="Arrastar para reordenar"
+                >
+                  <GripVertical className="h-3.5 w-3.5" />
+                </div>
               )}
 
               {!isConvidado && !item.is_template_row && (
@@ -739,6 +742,7 @@ function OrcamentoRowInner({
   return (
     <tr
       className={`border-b border-slate-100 hover:bg-slate-50/50 transition-colors border-l-2 ${colorBorder} ${isSelected ? 'bg-blue-50/60' : ''}`}
+      onDragOver={onDragOver ? (e) => onDragOver(e, item.id) : undefined}
     >
       <td className="sticky left-0 z-10 bg-inherit w-9 min-w-[36px] px-1 py-0.5 text-center border-r border-slate-100">
         <input
