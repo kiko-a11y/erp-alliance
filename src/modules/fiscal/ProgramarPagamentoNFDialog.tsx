@@ -281,6 +281,7 @@ export function ProgramarPagamentoNFDialog({
   const [formaPagamento, setFormaPagamento] = useState<FormaPagamento>('ted')
   const [descricao, setDescricao] = useState('')
   const [issRetido, setIssRetido] = useState(false)
+  const [regimeTributario, setRegimeTributario] = useState<'presumido' | 'real'>('presumido')
   const [irrfRetido, setIrrfRetido] = useState(false)
   const [irrfValorStr, setIrrfValorStr] = useState('')
   const [pisRetido, setPisRetido] = useState(false)
@@ -290,6 +291,26 @@ export function ProgramarPagamentoNFDialog({
   const [csllRetido, setCsllRetido] = useState(false)
   const [csllValorStr, setCsllValorStr] = useState('')
   const [submitting, setSubmitting] = useState(false)
+
+  // Alíquotas por regime
+  const ALIQUOTAS = {
+    presumido: { pis: 0.65, cofins: 3.0, irrf: 1.5, csll: 1.0 },
+    real: { pis: 1.65, cofins: 7.6, irrf: 1.5, csll: 1.0 },
+  }
+
+  // Auto-cálculo ao mudar regime ou ligar switch
+  function calcRetencao(aliquota: number): string {
+    const val = Math.round(valorTotal * aliquota / 100)
+    return formatBRL(val)
+  }
+
+  function recalcularImpostos(regime: 'presumido' | 'real') {
+    const aliq = ALIQUOTAS[regime]
+    if (irrfRetido) setIrrfValorStr(calcRetencao(aliq.irrf))
+    if (pisRetido) setPisValorStr(calcRetencao(aliq.pis))
+    if (cofinsRetido) setCofinsValorStr(calcRetencao(aliq.cofins))
+    if (csllRetido) setCsllValorStr(calcRetencao(aliq.csll))
+  }
   const [nextKey, setNextKey] = useState(1)
 
   const createContaPagar = useCreateContaPagar()
@@ -722,10 +743,30 @@ export function ProgramarPagamentoNFDialog({
         {/* ===== Seção ISS (se aplicável) ===== */}
         {/* Retenções Tributárias */}
         <div className="space-y-4 border-t pt-4">
-          <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-            <Landmark className="h-4 w-4" />
-            Retenções Tributárias
-          </h3>
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+              <Landmark className="h-4 w-4" />
+              Retenções Tributárias
+            </h3>
+
+            {/* Seletor de regime */}
+            <div className="flex items-center gap-1 rounded-lg border p-0.5">
+              <button
+                type="button"
+                onClick={() => { setRegimeTributario('presumido'); recalcularImpostos('presumido') }}
+                className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${regimeTributario === 'presumido' ? 'bg-slate-800 text-white' : 'text-slate-500 hover:text-slate-700'}`}
+              >
+                L. Presumido
+              </button>
+              <button
+                type="button"
+                onClick={() => { setRegimeTributario('real'); recalcularImpostos('real') }}
+                className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${regimeTributario === 'real' ? 'bg-slate-800 text-white' : 'text-slate-500 hover:text-slate-700'}`}
+              >
+                L. Real
+              </button>
+            </div>
+          </div>
 
           {/* ISS */}
           {temISS && (
@@ -745,7 +786,7 @@ export function ProgramarPagamentoNFDialog({
           <div className="flex items-center justify-between gap-3">
             <div className="flex-1">
               <p className="text-sm font-medium">Reter IRRF</p>
-              <p className="text-xs text-muted-foreground">Imposto de Renda Retido na Fonte</p>
+              <p className="text-xs text-muted-foreground">{ALIQUOTAS[regimeTributario].irrf}% sobre {formatBRL(valorTotal)}</p>
             </div>
             {irrfRetido && (
               <div className="flex items-center gap-1 w-32">
@@ -753,14 +794,17 @@ export function ProgramarPagamentoNFDialog({
                 <Input value={irrfValorStr} onChange={(e) => setIrrfValorStr(e.target.value)} placeholder="0,00" className="h-8 text-sm" />
               </div>
             )}
-            <Switch checked={irrfRetido} onCheckedChange={setIrrfRetido} />
+            <Switch checked={irrfRetido} onCheckedChange={(v) => {
+              setIrrfRetido(v)
+              if (v) setIrrfValorStr(calcRetencao(ALIQUOTAS[regimeTributario].irrf))
+            }} />
           </div>
 
           {/* PIS */}
           <div className="flex items-center justify-between gap-3">
             <div className="flex-1">
               <p className="text-sm font-medium">Reter PIS</p>
-              <p className="text-xs text-muted-foreground">0,65% ou 1,65%</p>
+              <p className="text-xs text-muted-foreground">{ALIQUOTAS[regimeTributario].pis}% sobre {formatBRL(valorTotal)}</p>
             </div>
             {pisRetido && (
               <div className="flex items-center gap-1 w-32">
@@ -768,14 +812,17 @@ export function ProgramarPagamentoNFDialog({
                 <Input value={pisValorStr} onChange={(e) => setPisValorStr(e.target.value)} placeholder="0,00" className="h-8 text-sm" />
               </div>
             )}
-            <Switch checked={pisRetido} onCheckedChange={setPisRetido} />
+            <Switch checked={pisRetido} onCheckedChange={(v) => {
+              setPisRetido(v)
+              if (v) setPisValorStr(calcRetencao(ALIQUOTAS[regimeTributario].pis))
+            }} />
           </div>
 
           {/* COFINS */}
           <div className="flex items-center justify-between gap-3">
             <div className="flex-1">
               <p className="text-sm font-medium">Reter COFINS</p>
-              <p className="text-xs text-muted-foreground">3% ou 7,6%</p>
+              <p className="text-xs text-muted-foreground">{ALIQUOTAS[regimeTributario].cofins}% sobre {formatBRL(valorTotal)}</p>
             </div>
             {cofinsRetido && (
               <div className="flex items-center gap-1 w-32">
@@ -783,14 +830,17 @@ export function ProgramarPagamentoNFDialog({
                 <Input value={cofinsValorStr} onChange={(e) => setCofinsValorStr(e.target.value)} placeholder="0,00" className="h-8 text-sm" />
               </div>
             )}
-            <Switch checked={cofinsRetido} onCheckedChange={setCofinsRetido} />
+            <Switch checked={cofinsRetido} onCheckedChange={(v) => {
+              setCofinsRetido(v)
+              if (v) setCofinsValorStr(calcRetencao(ALIQUOTAS[regimeTributario].cofins))
+            }} />
           </div>
 
           {/* CSLL */}
           <div className="flex items-center justify-between gap-3">
             <div className="flex-1">
               <p className="text-sm font-medium">Reter CSLL</p>
-              <p className="text-xs text-muted-foreground">1% a 9%</p>
+              <p className="text-xs text-muted-foreground">{ALIQUOTAS[regimeTributario].csll}% sobre {formatBRL(valorTotal)}</p>
             </div>
             {csllRetido && (
               <div className="flex items-center gap-1 w-32">
@@ -798,7 +848,10 @@ export function ProgramarPagamentoNFDialog({
                 <Input value={csllValorStr} onChange={(e) => setCsllValorStr(e.target.value)} placeholder="0,00" className="h-8 text-sm" />
               </div>
             )}
-            <Switch checked={csllRetido} onCheckedChange={setCsllRetido} />
+            <Switch checked={csllRetido} onCheckedChange={(v) => {
+              setCsllRetido(v)
+              if (v) setCsllValorStr(calcRetencao(ALIQUOTAS[regimeTributario].csll))
+            }} />
           </div>
 
           {/* Resumo das retenções */}
