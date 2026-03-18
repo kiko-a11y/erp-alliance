@@ -353,11 +353,15 @@ export default function FuncionarioForm() {
     if (isEditing) {
       updateMutation.mutate(
         { id, ...payload },
-        { onSuccess: () => navigate('/funcionarios') }
+        {
+          onSuccess: () => navigate('/funcionarios'),
+          onError: (err) => alert(`Erro ao atualizar: ${err.message}`),
+        }
       )
     } else {
       createMutation.mutate(payload, {
         onSuccess: () => navigate('/funcionarios'),
+        onError: (err) => alert(`Erro ao cadastrar: ${err.message}`),
       })
     }
   }
