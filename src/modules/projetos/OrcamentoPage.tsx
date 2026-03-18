@@ -709,27 +709,24 @@ export default function OrcamentoPage() {
   const handleMoveItem = useCallback(
     async (itemId: string, direction: 'up' | 'down') => {
       if (!itens) return
-      // Encontrar o item e seu grupo
       const item = itens.find((i) => i.id === itemId)
       if (!item) return
       const grupoItems = itens
         .filter((i) => i.grupo_id === item.grupo_id && !i.is_template_row)
-        .sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0))
+        .sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0) || a.created_at.localeCompare(b.created_at))
       const idx = grupoItems.findIndex((i) => i.id === itemId)
       if (idx < 0) return
       const swapIdx = direction === 'up' ? idx - 1 : idx + 1
       if (swapIdx < 0 || swapIdx >= grupoItems.length) return
 
       const other = grupoItems[swapIdx]
-      const ordemA = item.ordem ?? idx
-      const ordemB = other.ordem ?? swapIdx
 
-      // Trocar as ordens
+      // Usar posições do array (idx/swapIdx) como ordem, garantindo valores distintos
       try {
-        await updateItem.mutateAsync({ id: item.id, projetoId: item.projeto_id, ordem: ordemB })
-        await updateItem.mutateAsync({ id: other.id, projetoId: other.projeto_id, ordem: ordemA })
-      } catch {
-        // silencioso
+        await updateItem.mutateAsync({ id: item.id, projetoId: item.projeto_id, ordem: swapIdx })
+        await updateItem.mutateAsync({ id: other.id, projetoId: other.projeto_id, ordem: idx })
+      } catch (err: any) {
+        alert(`Erro ao mover: ${err?.message || 'Erro desconhecido'}`)
       }
     },
     [itens, updateItem]
