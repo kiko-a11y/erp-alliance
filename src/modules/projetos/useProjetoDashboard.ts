@@ -99,7 +99,7 @@ const STATUS_PAGO = ['pago', 'parcial', 'conciliado']
 // exporting the internal function from useDRE.ts.
 
 async function fetchDREForDashboard(projetoId: string): Promise<DREProjetoData> {
-  const [resProjeto, resReceitas, resItens, resGrupos, resPagos, resPagosInterno] = await Promise.all([
+  const [resProjeto, resReceitas, resItens, resGrupos, resPagos, resPagosInterno, resLei] = await Promise.all([
     db.from('projetos')
       .select('id, nome, status, clientes(razao_social), business_units(nome)')
       .eq('id', projetoId)
@@ -124,6 +124,9 @@ async function fetchDREForDashboard(projetoId: string): Promise<DREProjetoData> 
       .select('item_orcamento_id, valor, valor_pago, status')
       .eq('projeto_id', projetoId)
       .not('item_orcamento_id', 'is', null),
+    db.from('projetos_lei')
+      .select('id, nome, valor_aprovado')
+      .eq('projeto_id', projetoId),
   ])
 
   if (resProjeto.error) throw resProjeto.error
@@ -134,6 +137,7 @@ async function fetchDREForDashboard(projetoId: string): Promise<DREProjetoData> 
   const grupos = (resGrupos.data || []) as { id: string; numero: number; nome: string; ordem: number }[]
   const pagos = resPagos.data || []
   const pagosInterno = resPagosInterno.data || []
+  const leis = resLei.data || []
 
   let totalReceitasOrcado = 0
   let totalReceitasRealizado = 0
@@ -150,6 +154,18 @@ async function fetchDREForDashboard(projetoId: string): Promise<DREProjetoData> 
       label: r.tipo_receita + (r.descricao ? ` — ${r.descricao}` : ''),
       nivel: 1, tipo: 'receita', valores: [orcado, realizado],
     })
+  }
+
+  // Adicionar receitas de Lei de Incentivo ao previsto
+  for (const lei of leis as { id: string; nome: string; valor_aprovado: number }[]) {
+    const valorLei = lei.valor_aprovado || 0
+    if (valorLei > 0) {
+      totalReceitasOrcado += valorLei
+      linhas.push({
+        label: `Lei Inc. — ${lei.nome}`,
+        nivel: 1, tipo: 'receita', valores: [valorLei, 0],
+      })
+    }
   }
 
   linhas.push({ label: 'TOTAL RECEITAS', nivel: 0, tipo: 'total', valores: [totalReceitasOrcado, totalReceitasRealizado], destaque: true })

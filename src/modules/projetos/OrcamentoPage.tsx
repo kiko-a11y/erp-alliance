@@ -704,6 +704,37 @@ export default function OrcamentoPage() {
     setPagamentoOpen(true)
   }, [projeto?.fechamento_financeiro])
 
+  // ---------- Mover itens (reordenar) ----------
+
+  const handleMoveItem = useCallback(
+    async (itemId: string, direction: 'up' | 'down') => {
+      if (!itens) return
+      // Encontrar o item e seu grupo
+      const item = itens.find((i) => i.id === itemId)
+      if (!item) return
+      const grupoItems = itens
+        .filter((i) => i.grupo_id === item.grupo_id && !i.is_template_row)
+        .sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0))
+      const idx = grupoItems.findIndex((i) => i.id === itemId)
+      if (idx < 0) return
+      const swapIdx = direction === 'up' ? idx - 1 : idx + 1
+      if (swapIdx < 0 || swapIdx >= grupoItems.length) return
+
+      const other = grupoItems[swapIdx]
+      const ordemA = item.ordem ?? idx
+      const ordemB = other.ordem ?? swapIdx
+
+      // Trocar as ordens
+      try {
+        await updateItem.mutateAsync({ id: item.id, projetoId: item.projeto_id, ordem: ordemB })
+        await updateItem.mutateAsync({ id: other.id, projetoId: other.projeto_id, ordem: ordemA })
+      } catch {
+        // silencioso
+      }
+    },
+    [itens, updateItem]
+  )
+
   // ---------- Selecao multipla ----------
 
   const toggleSelectItem = useCallback((itemId: string) => {
@@ -1459,6 +1490,7 @@ export default function OrcamentoPage() {
                   onUpdateItem={handleUpdateItem}
                   onDeleteItem={handleDeleteItem}
                   onProgramarPagamento={handleProgramarPagamento}
+                  onMoveItem={handleMoveItem}
                   onAddItem={handleAddItem}
                   columnOrder={columnOrder}
                   colWidths={colWidths}

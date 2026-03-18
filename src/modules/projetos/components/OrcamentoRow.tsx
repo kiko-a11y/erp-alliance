@@ -1,5 +1,5 @@
 import { memo, useCallback, useMemo, useState } from 'react'
-import { Trash2, Zap, FileCheck, HandCoins } from 'lucide-react'
+import { Trash2, Zap, FileCheck, HandCoins, ArrowUp, ArrowDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { formatBRLCompact, formatBRL, parseBRL } from '@/lib/formatters'
@@ -28,6 +28,8 @@ interface OrcamentoRowProps {
   onUpdateItem: (itemId: string, field: string, value: string | number) => void
   onDeleteItem: (itemId: string) => void
   onProgramarPagamentoItem: (item: ProjetoItemOrcamento) => void
+  onMoveUp?: () => void
+  onMoveDown?: () => void
   canEditOrcado: boolean
   isConvidado: boolean
   colorBorder: string
@@ -179,6 +181,8 @@ function OrcamentoRowInner({
   onUpdateItem,
   onDeleteItem,
   onProgramarPagamentoItem,
+  onMoveUp,
+  onMoveDown,
   canEditOrcado,
   isConvidado,
   colorBorder,
@@ -674,6 +678,17 @@ function OrcamentoRowInner({
                     <TooltipContent>Comprovantes de Pagamento</TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
+              )}
+
+              {!isConvidado && onMoveUp && (
+                <Button variant="ghost" size="icon" className="h-6 w-6 text-slate-400 hover:text-slate-700 hover:bg-slate-100" onClick={onMoveUp}>
+                  <ArrowUp className="h-3 w-3" />
+                </Button>
+              )}
+              {!isConvidado && onMoveDown && (
+                <Button variant="ghost" size="icon" className="h-6 w-6 text-slate-400 hover:text-slate-700 hover:bg-slate-100" onClick={onMoveDown}>
+                  <ArrowDown className="h-3 w-3" />
+                </Button>
               )}
 
               {!isConvidado && !item.is_template_row && (
