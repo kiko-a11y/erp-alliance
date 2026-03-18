@@ -116,6 +116,7 @@ export interface CreateUserInput {
   nome: string
   role: UserRole
   password: string
+  enviarConvite?: boolean
   buIds: string[]
   projetoIds?: string[] // apenas para convidado
 }
@@ -197,6 +198,13 @@ export function useCreateUser() {
           const rows = input.projetoIds.map((pid) => ({ user_id: userId, projeto_id: pid }))
           const { error: pcError } = await db.from('projeto_convidados').insert(rows)
           if (pcError) throw new Error(pcError.message)
+        }
+
+        // 6. Se enviarConvite, disparar email de reset de senha
+        if (input.enviarConvite) {
+          await supabase.auth.resetPasswordForEmail(input.email, {
+            redirectTo: `${window.location.origin}/login`,
+          })
         }
 
         return userId

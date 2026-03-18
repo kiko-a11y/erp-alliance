@@ -30,6 +30,7 @@ export default function CreateUserDialog({ open, onOpenChange }: Props) {
   const [showPw, setShowPw] = useState(false)
   const [selectedBUs, setSelectedBUs] = useState<Set<string>>(new Set())
   const [selectedProjetos, setSelectedProjetos] = useState<Set<string>>(new Set())
+  const [enviarConvite, setEnviarConvite] = useState(true)
   const [erro, setErro] = useState('')
 
   function reset() {
@@ -40,6 +41,7 @@ export default function CreateUserDialog({ open, onOpenChange }: Props) {
     setShowPw(false)
     setSelectedBUs(new Set())
     setSelectedProjetos(new Set())
+    setEnviarConvite(true)
     setErro('')
   }
 
@@ -88,6 +90,7 @@ export default function CreateUserDialog({ open, onOpenChange }: Props) {
         nome: nome.trim(),
         role,
         password,
+        enviarConvite,
         buIds: [...selectedBUs],
         projetoIds: role === 'convidado' ? [...selectedProjetos] : undefined,
       })
@@ -174,6 +177,20 @@ export default function CreateUserDialog({ open, onOpenChange }: Props) {
                 {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
+          </div>
+
+          {/* Enviar convite por email */}
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              id="enviarConvite"
+              checked={enviarConvite}
+              onChange={(e) => setEnviarConvite(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-300 text-blue-600"
+            />
+            <label htmlFor="enviarConvite" className="text-sm text-slate-600 cursor-pointer">
+              Enviar email de convite para o usuario definir a senha
+            </label>
           </div>
 
           {/* Projetos (apenas para convidado) */}
