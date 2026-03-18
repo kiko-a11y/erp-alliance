@@ -395,11 +395,20 @@ export interface ContaPagar extends BaseEntity {
   arquivo_nf_url?: string
   comprovante_url?: string
   comprovante_auto_url?: string
-  // Vínculo com NF e ISS
+  // Vínculo com NF e retenções tributárias
   nf_recebida_id?: string
   iss_retido?: boolean
   iss_valor?: number // centavos
   is_iss_municipio?: boolean
+  irrf_retido?: boolean
+  irrf_valor?: number
+  pis_retido?: boolean
+  pis_valor?: number
+  cofins_retido?: boolean
+  cofins_valor?: number
+  csll_retido?: boolean
+  csll_valor?: number
+  tipo_retencao?: string // 'iss_municipio' | 'irrf' | 'pis' | 'cofins' | 'csll'
   conta_pagar_principal_id?: string
   triado: boolean
   triado_em?: string
@@ -502,6 +511,19 @@ export interface ContaReceber extends BaseEntity {
   data_recebimento?: string
   observacao?: string
   empresa_id?: string
+  // Retenções tributárias (pelo cliente)
+  iss_retido?: boolean
+  iss_valor?: number
+  irrf_retido?: boolean
+  irrf_valor?: number
+  pis_retido?: boolean
+  pis_valor?: number
+  cofins_retido?: boolean
+  cofins_valor?: number
+  csll_retido?: boolean
+  csll_valor?: number
+  valor_retencoes?: number
+  valor_liquido?: number
   status: StatusContaReceber
   created_by?: string
   // joins opcionais
@@ -729,6 +751,8 @@ export interface NotaFiscalRecebida {
   icms_valor?: number // centavos
   pis_valor?: number // centavos
   cofins_valor?: number // centavos
+  irrf_valor?: number // centavos
+  csll_valor?: number // centavos
   valor_liquido?: number // centavos (valor - retenções)
   descricao_servico?: string
   fornecedor_id?: string
@@ -761,6 +785,14 @@ export interface NotaFiscalEmitida extends BaseEntity {
   pdf_url?: string
   xml_url?: string
   observacao?: string
+  // Campos fiscais
+  iss_aliquota?: number
+  iss_valor?: number
+  pis_valor?: number
+  cofins_valor?: number
+  irrf_valor?: number
+  csll_valor?: number
+  valor_liquido?: number
   created_by?: string
   // joins
   clientes?: { razao_social: string } | null

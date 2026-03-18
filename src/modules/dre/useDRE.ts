@@ -48,7 +48,7 @@ const STATUS_ATIVO = ['em_execucao', 'finalizado', 'aprovado']
 
 async function fetchDREProjeto(projetoId: string): Promise<DREProjetoData> {
   // Busca projeto, receitas, itens orçamento, grupos, pagos — tudo em paralelo
-  const [resProjeto, resReceitas, resItens, resGrupos, resPagos, resPagosInterno] = await Promise.all([
+  const [resProjeto, resReceitas, resItens, resGrupos, resPagos, resPagosInterno, resRetencoes] = await Promise.all([
     supabase
       .from('projetos')
       .select('id, nome, status, clientes(razao_social), business_units(nome)')
@@ -80,6 +80,11 @@ async function fetchDREProjeto(projetoId: string): Promise<DREProjetoData> {
       .select('item_orcamento_id, valor, valor_pago, status')
       .eq('projeto_id', projetoId)
       .not('item_orcamento_id', 'is', null),
+    // Retenções tributárias (contas a receber com impostos retidos)
+    supabase
+      .from('contas_receber')
+      .select('iss_retido, iss_valor, irrf_retido, irrf_valor, pis_retido, pis_valor, cofins_retido, cofins_valor, csll_retido, csll_valor')
+      .eq('projeto_id', projetoId),
   ])
 
   if (resProjeto.error) throw resProjeto.error
@@ -90,6 +95,7 @@ async function fetchDREProjeto(projetoId: string): Promise<DREProjetoData> {
   const grupos = (resGrupos.data || []) as any[]
   const pagos = resPagos.data || []
   const pagosInterno = resPagosInterno.data || []
+  const retencoes = (resRetencoes.data || []) as any[]
 
   // ─ Receitas
   let totalReceitasOrcado = 0
@@ -112,12 +118,47 @@ async function fetchDREProjeto(projetoId: string): Promise<DREProjetoData> {
   }
 
   linhas.push({
-    label: 'TOTAL RECEITAS',
+    label: 'RECEITA BRUTA',
     nivel: 0,
     tipo: 'total',
     valores: [totalReceitasOrcado, totalReceitasRealizado],
     destaque: true,
   })
+
+  // ─ Deduções tributárias (impostos retidos pelos clientes)
+  let totalImpostosRetidos = 0
+  let issRetidoTotal = 0
+  let irrfRetidoTotal = 0
+  let pisCofinsRetidoTotal = 0
+  let csllRetidoTotal = 0
+
+  for (const r of retencoes) {
+    if (r.iss_retido && r.iss_valor) issRetidoTotal += r.iss_valor
+    if (r.irrf_retido && r.irrf_valor) irrfRetidoTotal += r.irrf_valor
+    if (r.pis_retido && r.pis_valor) pisCofinsRetidoTotal += r.pis_valor
+    if (r.cofins_retido && r.cofins_valor) pisCofinsRetidoTotal += r.cofins_valor
+    if (r.csll_retido && r.csll_valor) csllRetidoTotal += r.csll_valor
+  }
+
+  totalImpostosRetidos = issRetidoTotal + irrfRetidoTotal + pisCofinsRetidoTotal + csllRetidoTotal
+
+  if (totalImpostosRetidos > 0) {
+    linhas.push({ label: 'DEDUÇÕES TRIBUTÁRIAS', nivel: 0, tipo: 'custo', valores: [0, 0] })
+    if (issRetidoTotal > 0) linhas.push({ label: '(-) ISS Retido', nivel: 1, tipo: 'custo', valores: [0, issRetidoTotal] })
+    if (irrfRetidoTotal > 0) linhas.push({ label: '(-) IRRF Retido', nivel: 1, tipo: 'custo', valores: [0, irrfRetidoTotal] })
+    if (pisCofinsRetidoTotal > 0) linhas.push({ label: '(-) PIS/COFINS', nivel: 1, tipo: 'custo', valores: [0, pisCofinsRetidoTotal] })
+    if (csllRetidoTotal > 0) linhas.push({ label: '(-) CSLL', nivel: 1, tipo: 'custo', valores: [0, csllRetidoTotal] })
+    linhas.push({
+      label: 'RECEITA LÍQUIDA',
+      nivel: 0,
+      tipo: 'total',
+      valores: [totalReceitasOrcado, totalReceitasRealizado - totalImpostosRetidos],
+      destaque: true,
+    })
+  }
+
+  // Ajustar receita realizada líquida para margem
+  const receitaLiquidaRealizada = totalReceitasRealizado - totalImpostosRetidos
 
   // ─ Custos agrupados
   let totalCustosOrcado = 0
@@ -222,7 +263,7 @@ async function fetchDREProjeto(projetoId: string): Promise<DREProjetoData> {
 
   // ─ Margem
   const margemOrcada = totalReceitasOrcado - totalCustosOrcado
-  const margemRealizada = totalReceitasRealizado - totalCustosRealizado
+  const margemRealizada = receitaLiquidaRealizada - totalCustosRealizado
 
   linhas.push({
     label: 'MARGEM LIQUIDA',
@@ -233,7 +274,7 @@ async function fetchDREProjeto(projetoId: string): Promise<DREProjetoData> {
   })
 
   const pctOrcado = totalReceitasOrcado > 0 ? (margemOrcada / totalReceitasOrcado) * 100 : 0
-  const pctRealizado = totalReceitasRealizado > 0 ? (margemRealizada / totalReceitasRealizado) * 100 : 0
+  const pctRealizado = receitaLiquidaRealizada > 0 ? (margemRealizada / receitaLiquidaRealizada) * 100 : 0
 
   linhas.push({
     label: 'MARGEM %',

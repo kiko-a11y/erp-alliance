@@ -25,6 +25,14 @@ export interface NFEmitidaInsert {
   conta_receber_id?: string
   status?: StatusNFEmitida
   observacao?: string
+  // Campos fiscais
+  iss_aliquota?: number
+  iss_valor?: number
+  pis_valor?: number
+  cofins_valor?: number
+  irrf_valor?: number
+  csll_valor?: number
+  valor_liquido?: number
   created_by?: string
 }
 
@@ -54,6 +62,8 @@ export interface NFRecebidaInsert {
   icms_valor?: number // centavos
   pis_valor?: number // centavos
   cofins_valor?: number // centavos
+  irrf_valor?: number // centavos
+  csll_valor?: number // centavos
   valor_liquido?: number // centavos
   descricao_servico?: string
   fornecedor_id?: string

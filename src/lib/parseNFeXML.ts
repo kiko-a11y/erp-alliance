@@ -32,6 +32,8 @@ export interface NFDataExtended extends NFData {
   icms_valor?: number // centavos
   pis_valor?: number // centavos
   cofins_valor?: number // centavos
+  irrf_valor?: number // centavos
+  csll_valor?: number // centavos
 
   // Emitente
   municipio_emitente?: string
@@ -156,8 +158,13 @@ function parseNFe(doc: Document): NFDataExtended | null {
     ? itens.map((i) => i.descricao).filter(Boolean).join('; ').slice(0, 500)
     : undefined
 
+  // Retenções tributárias federais (bloco <retTrib> em ICMSTot)
+  const retTrib = doc.querySelector('retTrib')
+  const irrfValor = toReais(getTagText(retTrib || doc, 'vRetIR'))
+  const csllValor = toReais(getTagText(retTrib || doc, 'vRetCSLL'))
+
   // Valor líquido
-  const retencoes = issRetido ? issValorTotal : 0
+  const retencoes = (issRetido ? issValorTotal : 0) + (irrfValor || 0) + (csllValor || 0)
   const valorLiquido = valor ? valor - retencoes : undefined
 
   return {
@@ -179,6 +186,8 @@ function parseNFe(doc: Document): NFDataExtended | null {
     icms_valor: icmsValor,
     pis_valor: pisValor,
     cofins_valor: cofinsValor,
+    irrf_valor: irrfValor,
+    csll_valor: csllValor,
     descricao_servico: descricaoServico,
     itens: itens.length > 0 ? itens : undefined,
     valor_liquido: valorLiquido,
@@ -306,8 +315,18 @@ function parseNFSe(doc: Document): NFDataExtended | null {
     getTagText(infNfse, 'CodigoVerificacao') ||
     getTagText(doc, 'CodigoVerificacao')
 
+  // IRRF e CSLL (ABRASF ValorIr, ValorCsll)
+  const irrfValor = toReais(
+    (valores ? getTagText(valores, 'ValorIr') : undefined) ||
+    getTagText(doc, 'ValorIr')
+  )
+  const csllValor = toReais(
+    (valores ? getTagText(valores, 'ValorCsll') : undefined) ||
+    getTagText(doc, 'ValorCsll')
+  )
+
   const valor = valorServicos || 0
-  const retencoes = issRetido && issValor ? issValor : 0
+  const retencoes = (issRetido && issValor ? issValor : 0) + (irrfValor || 0) + (csllValor || 0)
   const valorLiquido = valorLiquidoNfse || (valor > 0 ? valor - retencoes : undefined)
 
   return {
@@ -328,6 +347,8 @@ function parseNFSe(doc: Document): NFDataExtended | null {
     icms_valor: undefined, // NFS-e não tem ICMS
     pis_valor: pisValor,
     cofins_valor: cofinsValor,
+    irrf_valor: irrfValor,
+    csll_valor: csllValor,
     descricao_servico: descricaoServico?.slice(0, 1000),
     itens: descricaoServico
       ? [{ descricao: descricaoServico.slice(0, 500), valor, quantidade: 1 }]

@@ -38,7 +38,7 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react'
-import { formatBRL } from '@/lib/formatters'
+import { formatBRL, parseBRL } from '@/lib/formatters'
 import { useAuth } from '@/contexts/AuthContext'
 import {
   useBusinessUnitsWithType,
@@ -280,6 +280,14 @@ export function ProgramarPagamentoNFDialog({
   const [formaPagamento, setFormaPagamento] = useState<FormaPagamento>('ted')
   const [descricao, setDescricao] = useState('')
   const [issRetido, setIssRetido] = useState(false)
+  const [irrfRetido, setIrrfRetido] = useState(false)
+  const [irrfValorStr, setIrrfValorStr] = useState('')
+  const [pisRetido, setPisRetido] = useState(false)
+  const [pisValorStr, setPisValorStr] = useState('')
+  const [cofinsRetido, setCofinsRetido] = useState(false)
+  const [cofinsValorStr, setCofinsValorStr] = useState('')
+  const [csllRetido, setCsllRetido] = useState(false)
+  const [csllValorStr, setCsllValorStr] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [nextKey, setNextKey] = useState(1)
 
@@ -290,7 +298,12 @@ export function ProgramarPagamentoNFDialog({
   const temISS = !!nf && nf.tipo_nf === 'servico' && !!nf.iss_valor && nf.iss_valor > 0
   const valorTotal = nf?.valor ?? 0
   const issValor = temISS && issRetido ? (nf?.iss_valor ?? 0) : 0
-  const valorFornecedor = valorTotal - issValor
+  const irrfValor = irrfRetido ? parseBRL(irrfValorStr) : 0
+  const pisValor = pisRetido ? parseBRL(pisValorStr) : 0
+  const cofinsValor = cofinsRetido ? parseBRL(cofinsValorStr) : 0
+  const csllValor = csllRetido ? parseBRL(csllValorStr) : 0
+  const totalRetencoes = issValor + irrfValor + pisValor + cofinsValor + csllValor
+  const valorFornecedor = valorTotal - totalRetencoes
 
   const somaRateios = rateios.reduce((acc, r) => acc + r.valor, 0)
   const diferencaRateio = valorFornecedor - somaRateios
@@ -306,13 +319,21 @@ export function ProgramarPagamentoNFDialog({
         projetoId: nf.projeto_id || '',
         grupoId: '',
         subgrupoId: '',
-        valor: (nf.valor ?? 0) - (nf.iss_retido && nf.iss_valor ? nf.iss_valor : 0),
+        valor: (nf.valor ?? 0) - (nf.iss_retido && nf.iss_valor ? nf.iss_valor : 0), // será recalculado via useEffect
       }])
       setNextKey(1)
       setDataPagamento('')
       setFormaPagamento('ted')
       setDescricao(nf.descricao_servico || `NF ${nf.numero_nf || ''} - ${nf.emitente_razao || ''}`.trim())
       setIssRetido(nf.iss_retido ?? false)
+      setIrrfRetido(false)
+      setIrrfValorStr(nf.irrf_valor ? formatBRL(nf.irrf_valor) : '')
+      setPisRetido(false)
+      setPisValorStr(nf.pis_valor ? formatBRL(nf.pis_valor) : '')
+      setCofinsRetido(false)
+      setCofinsValorStr(nf.cofins_valor ? formatBRL(nf.cofins_valor) : '')
+      setCsllRetido(false)
+      setCsllValorStr(nf.csll_valor ? formatBRL(nf.csll_valor) : '')
       setSubmitting(false)
     }
   }, [open, nf])
@@ -408,23 +429,39 @@ export function ProgramarPagamentoNFDialog({
         if (i === 0) contaPrincipalId = conta.id
       }
 
-      // Se ISS retido, criar conta extra (ISS ao município)
-      if (issRetido && issValor > 0) {
+      // Criar DARFs para cada imposto retido
+      const darfs: Array<{ tipo: string; label: string; valor: number; isIss?: boolean }> = []
+      if (issRetido && issValor > 0) darfs.push({ tipo: 'iss_municipio', label: 'ISS', valor: issValor, isIss: true })
+      if (irrfRetido && irrfValor > 0) darfs.push({ tipo: 'irrf', label: 'IRRF', valor: irrfValor })
+      if (pisRetido && pisValor > 0) darfs.push({ tipo: 'pis', label: 'PIS', valor: pisValor })
+      if (cofinsRetido && cofinsValor > 0) darfs.push({ tipo: 'cofins', label: 'COFINS', valor: cofinsValor })
+      if (csllRetido && csllValor > 0) darfs.push({ tipo: 'csll', label: 'CSLL', valor: csllValor })
+
+      for (const darf of darfs) {
         await createContaPagar.mutateAsync({
           fornecedor_id: nf.fornecedor_id || '',
           bu_id: rateios[0].buId,
           projeto_id: rateios[0].projetoId,
           projeto_subgrupo_id: rateios[0].subgrupoId,
-          descricao: `ISS Retido - NF ${nf.numero_nf || ''} - ${nf.emitente_razao || ''}`.trim(),
-          valor: issValor,
-          valor_unitario: issValor,
+          descricao: `${darf.label} Retido - NF ${nf.numero_nf || ''} - ${nf.emitente_razao || ''}`.trim(),
+          valor: darf.valor,
+          valor_unitario: darf.valor,
           quantidade: 1,
           tipo_item: 'servico',
           data_pagamento_desejada: dataPagamento,
           forma_pagamento: 'darf',
           nf_recebida_id: nf.id,
-          is_iss_municipio: true,
-          iss_valor: issValor,
+          is_iss_municipio: darf.isIss ?? false,
+          iss_valor: darf.isIss ? darf.valor : 0,
+          irrf_retido: darf.tipo === 'irrf',
+          irrf_valor: darf.tipo === 'irrf' ? darf.valor : 0,
+          pis_retido: darf.tipo === 'pis',
+          pis_valor: darf.tipo === 'pis' ? darf.valor : 0,
+          cofins_retido: darf.tipo === 'cofins',
+          cofins_valor: darf.tipo === 'cofins' ? darf.valor : 0,
+          csll_retido: darf.tipo === 'csll',
+          csll_valor: darf.tipo === 'csll' ? darf.valor : 0,
+          tipo_retencao: darf.tipo,
           conta_pagar_principal_id: contaPrincipalId!,
           created_by: user.id,
         })
@@ -444,7 +481,7 @@ export function ProgramarPagamentoNFDialog({
       queryClient.invalidateQueries({ queryKey: ['orcamento-pagos'] })
       queryClient.invalidateQueries({ queryKey: ['projeto-realizados'] })
 
-      const totalContas = rateios.length + (issRetido && issValor > 0 ? 1 : 0)
+      const totalContas = rateios.length + darfs.length
       toast({
         title: 'Pagamento programado!',
         description: rateios.length > 1
@@ -655,74 +692,138 @@ export function ProgramarPagamentoNFDialog({
         </div>
 
         {/* ===== Seção ISS (se aplicável) ===== */}
-        {temISS && (
-          <div className="space-y-4 border-t pt-4">
-            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-              <Landmark className="h-4 w-4" />
-              Retenção de ISS
-            </h3>
+        {/* Retenções Tributárias */}
+        <div className="space-y-4 border-t pt-4">
+          <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+            <Landmark className="h-4 w-4" />
+            Retenções Tributárias
+          </h3>
 
+          {/* ISS */}
+          {temISS && (
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium">Reter ISS nesta NF?</p>
+                <p className="text-sm font-medium">Reter ISS</p>
                 <p className="text-xs text-muted-foreground">
-                  ISS: {nf.iss_aliquota ? `${nf.iss_aliquota}%` : ''}
+                  {nf.iss_aliquota ? `${nf.iss_aliquota}%` : ''} • {formatBRL(nf?.iss_valor ?? 0)}
                   {nf.municipio_emitente ? ` • ${nf.municipio_emitente}` : ''}
                 </p>
               </div>
-              <Switch
-                checked={issRetido}
-                onCheckedChange={setIssRetido}
-              />
+              <Switch checked={issRetido} onCheckedChange={setIssRetido} />
             </div>
+          )}
 
-            {issRetido && (
-              <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 space-y-3">
-                <p className="text-sm font-medium text-amber-800">
-                  O sistema gerará uma conta extra para o ISS:
-                </p>
-
-                <div className="space-y-2">
-                  <div className="flex items-center gap-3">
-                    <Building2 className="h-4 w-4 text-blue-600 shrink-0" />
-                    <div className="flex-1">
-                      <p className="text-sm font-medium">Pagamento ao Fornecedor</p>
-                      <p className="text-xs text-muted-foreground">
-                        {rateios.length > 1 ? `Rateado em ${rateios.length} projetos` : `Via ${FORMAS_PAGAMENTO.find((f) => f.value === formaPagamento)?.label || formaPagamento}`}
-                      </p>
-                    </div>
-                    <span className="font-mono font-bold text-blue-700">
-                      {formatBRL(valorFornecedor)}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <Landmark className="h-4 w-4 text-amber-600 shrink-0" />
-                    <div className="flex-1">
-                      <p className="text-sm font-medium">ISS ao Município</p>
-                      <p className="text-xs text-muted-foreground">Via DARF</p>
-                    </div>
-                    <span className="font-mono font-bold text-amber-700">
-                      {formatBRL(issValor)}
-                    </span>
-                  </div>
-
-                  <div className="border-t pt-2 flex items-center gap-3">
-                    <ArrowRight className="h-4 w-4 text-green-600 shrink-0" />
-                    <div className="flex-1">
-                      <p className="text-sm font-medium text-green-700">
-                        Total no orçamento
-                      </p>
-                    </div>
-                    <span className="font-mono font-bold text-green-700">
-                      {formatBRL(valorTotal)}
-                    </span>
-                  </div>
-                </div>
+          {/* IRRF */}
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex-1">
+              <p className="text-sm font-medium">Reter IRRF</p>
+              <p className="text-xs text-muted-foreground">Imposto de Renda Retido na Fonte</p>
+            </div>
+            {irrfRetido && (
+              <div className="flex items-center gap-1 w-32">
+                <span className="text-xs text-slate-400">R$</span>
+                <Input value={irrfValorStr} onChange={(e) => setIrrfValorStr(e.target.value)} placeholder="0,00" className="h-8 text-sm" />
               </div>
             )}
+            <Switch checked={irrfRetido} onCheckedChange={setIrrfRetido} />
           </div>
-        )}
+
+          {/* PIS */}
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex-1">
+              <p className="text-sm font-medium">Reter PIS</p>
+              <p className="text-xs text-muted-foreground">0,65% ou 1,65%</p>
+            </div>
+            {pisRetido && (
+              <div className="flex items-center gap-1 w-32">
+                <span className="text-xs text-slate-400">R$</span>
+                <Input value={pisValorStr} onChange={(e) => setPisValorStr(e.target.value)} placeholder="0,00" className="h-8 text-sm" />
+              </div>
+            )}
+            <Switch checked={pisRetido} onCheckedChange={setPisRetido} />
+          </div>
+
+          {/* COFINS */}
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex-1">
+              <p className="text-sm font-medium">Reter COFINS</p>
+              <p className="text-xs text-muted-foreground">3% ou 7,6%</p>
+            </div>
+            {cofinsRetido && (
+              <div className="flex items-center gap-1 w-32">
+                <span className="text-xs text-slate-400">R$</span>
+                <Input value={cofinsValorStr} onChange={(e) => setCofinsValorStr(e.target.value)} placeholder="0,00" className="h-8 text-sm" />
+              </div>
+            )}
+            <Switch checked={cofinsRetido} onCheckedChange={setCofinsRetido} />
+          </div>
+
+          {/* CSLL */}
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex-1">
+              <p className="text-sm font-medium">Reter CSLL</p>
+              <p className="text-xs text-muted-foreground">1% a 9%</p>
+            </div>
+            {csllRetido && (
+              <div className="flex items-center gap-1 w-32">
+                <span className="text-xs text-slate-400">R$</span>
+                <Input value={csllValorStr} onChange={(e) => setCsllValorStr(e.target.value)} placeholder="0,00" className="h-8 text-sm" />
+              </div>
+            )}
+            <Switch checked={csllRetido} onCheckedChange={setCsllRetido} />
+          </div>
+
+          {/* Resumo das retenções */}
+          {totalRetencoes > 0 && (
+            <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 space-y-2">
+              <div className="flex items-center gap-3">
+                <Building2 className="h-4 w-4 text-blue-600 shrink-0" />
+                <p className="text-sm font-medium flex-1">Pagamento ao Fornecedor</p>
+                <span className="font-mono font-bold text-blue-700">{formatBRL(valorFornecedor)}</span>
+              </div>
+              {issRetido && issValor > 0 && (
+                <div className="flex items-center gap-3">
+                  <Landmark className="h-4 w-4 text-amber-600 shrink-0" />
+                  <p className="text-sm flex-1">ISS (DARF Municipal)</p>
+                  <span className="font-mono text-sm text-amber-700">{formatBRL(issValor)}</span>
+                </div>
+              )}
+              {irrfRetido && irrfValor > 0 && (
+                <div className="flex items-center gap-3">
+                  <Landmark className="h-4 w-4 text-amber-600 shrink-0" />
+                  <p className="text-sm flex-1">IRRF (DARF Federal)</p>
+                  <span className="font-mono text-sm text-amber-700">{formatBRL(irrfValor)}</span>
+                </div>
+              )}
+              {pisRetido && pisValor > 0 && (
+                <div className="flex items-center gap-3">
+                  <Landmark className="h-4 w-4 text-amber-600 shrink-0" />
+                  <p className="text-sm flex-1">PIS (DARF Federal)</p>
+                  <span className="font-mono text-sm text-amber-700">{formatBRL(pisValor)}</span>
+                </div>
+              )}
+              {cofinsRetido && cofinsValor > 0 && (
+                <div className="flex items-center gap-3">
+                  <Landmark className="h-4 w-4 text-amber-600 shrink-0" />
+                  <p className="text-sm flex-1">COFINS (DARF Federal)</p>
+                  <span className="font-mono text-sm text-amber-700">{formatBRL(cofinsValor)}</span>
+                </div>
+              )}
+              {csllRetido && csllValor > 0 && (
+                <div className="flex items-center gap-3">
+                  <Landmark className="h-4 w-4 text-amber-600 shrink-0" />
+                  <p className="text-sm flex-1">CSLL (DARF Federal)</p>
+                  <span className="font-mono text-sm text-amber-700">{formatBRL(csllValor)}</span>
+                </div>
+              )}
+              <div className="border-t pt-2 flex items-center gap-3">
+                <ArrowRight className="h-4 w-4 text-green-600 shrink-0" />
+                <p className="text-sm font-medium text-green-700 flex-1">Total NF</p>
+                <span className="font-mono font-bold text-green-700">{formatBRL(valorTotal)}</span>
+              </div>
+            </div>
+            )}
+          </div>
 
         {/* ===== Botões ===== */}
         <div className="flex items-center justify-between pt-4 border-t">

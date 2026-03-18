@@ -19,6 +19,17 @@ export interface ContaReceberInsert {
   parcela_total?: number
   forma_recebimento?: FormaRecebimento
   observacao?: string
+  // Retenções tributárias
+  iss_retido?: boolean
+  iss_valor?: number
+  irrf_retido?: boolean
+  irrf_valor?: number
+  pis_retido?: boolean
+  pis_valor?: number
+  cofins_retido?: boolean
+  cofins_valor?: number
+  csll_retido?: boolean
+  csll_valor?: number
   created_by?: string
 }
 

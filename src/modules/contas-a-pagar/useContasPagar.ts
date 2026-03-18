@@ -31,11 +31,20 @@ export interface ContaPagarInsert {
   recorrente?: boolean
   frequencia_recorrencia?: string
   arquivo_nf_url?: string
-  // Vínculo com NF e ISS
+  // Vínculo com NF e retenções tributárias
   nf_recebida_id?: string
   iss_retido?: boolean
-  iss_valor?: number // centavos
+  iss_valor?: number
   is_iss_municipio?: boolean
+  irrf_retido?: boolean
+  irrf_valor?: number
+  pis_retido?: boolean
+  pis_valor?: number
+  cofins_retido?: boolean
+  cofins_valor?: number
+  csll_retido?: boolean
+  csll_valor?: number
+  tipo_retencao?: string
   conta_pagar_principal_id?: string
   item_orcamento_id?: string
   parcela_numero?: number

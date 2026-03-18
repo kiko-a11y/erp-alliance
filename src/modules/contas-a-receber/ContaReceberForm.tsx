@@ -86,6 +86,17 @@ interface FormData {
   parcelar: boolean
   num_parcelas: string
   intervalo_dias: string
+  // Retenções
+  iss_retido: boolean
+  iss_valor: string
+  irrf_retido: boolean
+  irrf_valor: string
+  pis_retido: boolean
+  pis_valor: string
+  cofins_retido: boolean
+  cofins_valor: string
+  csll_retido: boolean
+  csll_valor: string
 }
 
 const INITIAL_FORM: FormData = {
@@ -104,6 +115,16 @@ const INITIAL_FORM: FormData = {
   parcelar: false,
   num_parcelas: '2',
   intervalo_dias: '30',
+  iss_retido: false,
+  iss_valor: '',
+  irrf_retido: false,
+  irrf_valor: '',
+  pis_retido: false,
+  pis_valor: '',
+  cofins_retido: false,
+  cofins_valor: '',
+  csll_retido: false,
+  csll_valor: '',
 }
 
 export default function ContaReceberForm() {
@@ -151,6 +172,16 @@ export default function ContaReceberForm() {
         parcelar: false,
         num_parcelas: '2',
         intervalo_dias: '30',
+        iss_retido: contaExistente.iss_retido ?? false,
+        iss_valor: contaExistente.iss_valor ? maskBRL(contaExistente.iss_valor.toString()) : '',
+        irrf_retido: contaExistente.irrf_retido ?? false,
+        irrf_valor: contaExistente.irrf_valor ? maskBRL(contaExistente.irrf_valor.toString()) : '',
+        pis_retido: contaExistente.pis_retido ?? false,
+        pis_valor: contaExistente.pis_valor ? maskBRL(contaExistente.pis_valor.toString()) : '',
+        cofins_retido: contaExistente.cofins_retido ?? false,
+        cofins_valor: contaExistente.cofins_valor ? maskBRL(contaExistente.cofins_valor.toString()) : '',
+        csll_retido: contaExistente.csll_retido ?? false,
+        csll_valor: contaExistente.csll_valor ? maskBRL(contaExistente.csll_valor.toString()) : '',
       })
     }
   }, [contaExistente, isEditing])
@@ -333,6 +364,16 @@ export default function ContaReceberForm() {
           nf_emitida: form.nf_emitida,
           numero_nf: form.nf_emitida ? form.numero_nf || undefined : undefined,
           observacao: form.observacao || undefined,
+          iss_retido: form.iss_retido || undefined,
+          iss_valor: form.iss_retido ? parseBRL(form.iss_valor) : undefined,
+          irrf_retido: form.irrf_retido || undefined,
+          irrf_valor: form.irrf_retido ? parseBRL(form.irrf_valor) : undefined,
+          pis_retido: form.pis_retido || undefined,
+          pis_valor: form.pis_retido ? parseBRL(form.pis_valor) : undefined,
+          cofins_retido: form.cofins_retido || undefined,
+          cofins_valor: form.cofins_retido ? parseBRL(form.cofins_valor) : undefined,
+          csll_retido: form.csll_retido || undefined,
+          csll_valor: form.csll_retido ? parseBRL(form.csll_valor) : undefined,
           created_by: user?.id,
         }
 
@@ -578,6 +619,106 @@ export default function ContaReceberForm() {
                   className="max-w-[200px]"
                 />
               </div>
+            )}
+          </div>
+
+          {/* Retenções Tributárias */}
+          <div className="space-y-3">
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="tem_retencoes"
+                checked={form.iss_retido || form.irrf_retido || form.pis_retido || form.cofins_retido || form.csll_retido}
+                onCheckedChange={(v) => {
+                  if (!v) {
+                    updateField('iss_retido', false)
+                    updateField('irrf_retido', false)
+                    updateField('pis_retido', false)
+                    updateField('cofins_retido', false)
+                    updateField('csll_retido', false)
+                  }
+                }}
+              />
+              <Label htmlFor="tem_retencoes" className="cursor-pointer text-sm font-medium">
+                Cliente retém impostos nesta receita
+              </Label>
+            </div>
+
+            {(form.iss_retido || form.irrf_retido || form.pis_retido || form.cofins_retido || form.csll_retido) && (
+              <div className="rounded-lg border p-4 space-y-3 bg-amber-50/50">
+                {/* ISS */}
+                <div className="flex items-center gap-3">
+                  <Checkbox id="iss_ret" checked={form.iss_retido} onCheckedChange={(v) => updateField('iss_retido', !!v)} />
+                  <Label htmlFor="iss_ret" className="cursor-pointer text-sm w-20">ISS</Label>
+                  {form.iss_retido && (
+                    <div className="flex items-center gap-1 flex-1 max-w-[200px]">
+                      <span className="text-xs text-slate-400">R$</span>
+                      <Input value={form.iss_valor} onChange={(e) => updateField('iss_valor', maskBRL(e.target.value))} placeholder="0,00" className="h-8 text-sm" />
+                    </div>
+                  )}
+                </div>
+                {/* IRRF */}
+                <div className="flex items-center gap-3">
+                  <Checkbox id="irrf_ret" checked={form.irrf_retido} onCheckedChange={(v) => updateField('irrf_retido', !!v)} />
+                  <Label htmlFor="irrf_ret" className="cursor-pointer text-sm w-20">IRRF</Label>
+                  {form.irrf_retido && (
+                    <div className="flex items-center gap-1 flex-1 max-w-[200px]">
+                      <span className="text-xs text-slate-400">R$</span>
+                      <Input value={form.irrf_valor} onChange={(e) => updateField('irrf_valor', maskBRL(e.target.value))} placeholder="0,00" className="h-8 text-sm" />
+                    </div>
+                  )}
+                </div>
+                {/* PIS */}
+                <div className="flex items-center gap-3">
+                  <Checkbox id="pis_ret" checked={form.pis_retido} onCheckedChange={(v) => updateField('pis_retido', !!v)} />
+                  <Label htmlFor="pis_ret" className="cursor-pointer text-sm w-20">PIS</Label>
+                  {form.pis_retido && (
+                    <div className="flex items-center gap-1 flex-1 max-w-[200px]">
+                      <span className="text-xs text-slate-400">R$</span>
+                      <Input value={form.pis_valor} onChange={(e) => updateField('pis_valor', maskBRL(e.target.value))} placeholder="0,00" className="h-8 text-sm" />
+                    </div>
+                  )}
+                </div>
+                {/* COFINS */}
+                <div className="flex items-center gap-3">
+                  <Checkbox id="cofins_ret" checked={form.cofins_retido} onCheckedChange={(v) => updateField('cofins_retido', !!v)} />
+                  <Label htmlFor="cofins_ret" className="cursor-pointer text-sm w-20">COFINS</Label>
+                  {form.cofins_retido && (
+                    <div className="flex items-center gap-1 flex-1 max-w-[200px]">
+                      <span className="text-xs text-slate-400">R$</span>
+                      <Input value={form.cofins_valor} onChange={(e) => updateField('cofins_valor', maskBRL(e.target.value))} placeholder="0,00" className="h-8 text-sm" />
+                    </div>
+                  )}
+                </div>
+                {/* CSLL */}
+                <div className="flex items-center gap-3">
+                  <Checkbox id="csll_ret" checked={form.csll_retido} onCheckedChange={(v) => updateField('csll_retido', !!v)} />
+                  <Label htmlFor="csll_ret" className="cursor-pointer text-sm w-20">CSLL</Label>
+                  {form.csll_retido && (
+                    <div className="flex items-center gap-1 flex-1 max-w-[200px]">
+                      <span className="text-xs text-slate-400">R$</span>
+                      <Input value={form.csll_valor} onChange={(e) => updateField('csll_valor', maskBRL(e.target.value))} placeholder="0,00" className="h-8 text-sm" />
+                    </div>
+                  )}
+                </div>
+
+                {/* Resumo */}
+                {(() => {
+                  const totalRet = (form.iss_retido ? parseBRL(form.iss_valor) : 0) + (form.irrf_retido ? parseBRL(form.irrf_valor) : 0) + (form.pis_retido ? parseBRL(form.pis_valor) : 0) + (form.cofins_retido ? parseBRL(form.cofins_valor) : 0) + (form.csll_retido ? parseBRL(form.csll_valor) : 0)
+                  const valorBruto = parseBRL(form.valor)
+                  return totalRet > 0 ? (
+                    <div className="border-t pt-2 text-xs text-amber-700">
+                      Retenções: {formatBRL(totalRet)} → Valor líquido: <strong>{formatBRL(Math.max(0, valorBruto - totalRet))}</strong>
+                    </div>
+                  ) : null
+                })()}
+              </div>
+            )}
+
+            {/* Botão para abrir/iniciar retenções se nenhuma marcada */}
+            {!form.iss_retido && !form.irrf_retido && !form.pis_retido && !form.cofins_retido && !form.csll_retido && (
+              <Button type="button" variant="ghost" size="sm" className="text-xs text-amber-600" onClick={() => updateField('irrf_retido', true)}>
+                + Adicionar retenções (ISS, IRRF, PIS, COFINS, CSLL)
+              </Button>
             )}
           </div>
 
