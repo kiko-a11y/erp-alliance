@@ -126,57 +126,12 @@
 }
 
 /* ================================================
-   Dark Mode
+   Dark Mode — DESABILITADO
+   Os componentes usam classes Tailwind (bg-white, text-slate-800)
+   que não seguem variáveis CSS. Dark mode seria inconsistente.
+   Para implementar no futuro: migrar todos os componentes
+   para usar variáveis CSS ou classes dark: do Tailwind.
    ================================================ */
-@media (prefers-color-scheme: dark) {
-  :root {
-    /* Layout - Sidebar */
-    --sidebar-bg: #0f172a;
-    --sidebar-text: #94a3b8;
-    --sidebar-text-active: #f1f5f9;
-    --sidebar-item-hover: rgba(255, 255, 255, 0.05);
-    --sidebar-item-active: rgba(59, 130, 246, 0.25);
-    --sidebar-border: rgba(255, 255, 255, 0.04);
-
-    /* Layout - Header */
-    --header-bg: #1e293b;
-    --header-border: #334155;
-
-    /* Superfícies */
-    --bg-page: #0f172a;
-    --bg-card: #1e293b;
-    --bg-card-hover: #263244;
-    --bg-muted: #334155;
-    --bg-subtle: #1e293b;
-
-    /* Bordas */
-    --border-default: #334155;
-    --border-light: #1e293b;
-    --border-focus: #60a5fa;
-
-    /* Texto */
-    --text-primary: #f1f5f9;
-    --text-secondary: #94a3b8;
-    --text-muted: #64748b;
-    --text-inverse: #0f172a;
-
-    /* Interações */
-    --focus-ring: 0 0 0 2px #1e293b, 0 0 0 4px #60a5fa;
-
-    /* Tabelas */
-    --table-header-bg: #1e293b;
-    --table-row-hover: #263244;
-    --table-border: #334155;
-
-    /* Status colors (levemente ajustados para dark) */
-    --status-pendente: #fbbf24;
-    --status-aprovado: #34d399;
-    --status-rejeitado: #f87171;
-    --status-processado: #60a5fa;
-    --status-pago: #34d399;
-    --status-cancelado: #9ca3af;
-  }
-}
 
 /* ================================================
    Keyframes
@@ -226,22 +181,6 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Garantir contraste mínimo em todos os navegadores */
-h1, h2, h3, h4, h5, h6 {
-  color: var(--text-primary, #0f172a);
-}
-
-p, span, label, td, th, li, a {
-  color: inherit;
-}
-
-table th {
-  color: var(--text-secondary, #475569);
-}
-
-table td {
-  color: var(--text-primary, #0f172a);
-}
 
 *,
 *::before,
