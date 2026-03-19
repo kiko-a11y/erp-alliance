@@ -416,20 +416,26 @@ export function useMarcarPago() {
     mutationFn: async ({
       ids,
       data_pagamento_real,
+      conta_bancaria_id,
     }: {
       ids: string[]
       data_pagamento_real?: string
+      conta_bancaria_id?: string
     }) => {
       const dataPgto = data_pagamento_real || new Date().toISOString().split('T')[0]
       for (const id of ids) {
         const { data: cp } = await db.from('contas_pagar').select('valor').eq('id', id).single()
+        const updateData: Record<string, unknown> = {
+          status: 'pago',
+          valor_pago: cp?.valor || 0,
+          data_pagamento_real: dataPgto,
+        }
+        if (conta_bancaria_id) {
+          updateData.conta_bancaria_id = conta_bancaria_id
+        }
         const { error } = await db
           .from('contas_pagar')
-          .update({
-            status: 'pago',
-            valor_pago: cp?.valor || 0,
-            data_pagamento_real: dataPgto,
-          })
+          .update(updateData)
           .eq('id', id)
         if (error) throw error
       }

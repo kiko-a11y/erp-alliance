@@ -27,6 +27,14 @@ import {
   Banknote,
   Copy,
 } from 'lucide-react'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { useContasBancariasSelect } from '@/modules/contas-bancarias/useContasBancarias'
 
 // ---------- Helpers ----------
 
@@ -102,10 +110,12 @@ export default function FilaSemanaTab() {
   const [novaData, setNovaData] = useState('')
   const [showAtribuir, setShowAtribuir] = useState(false)
   const [dataPagamento, setDataPagamento] = useState(new Date().toISOString().split('T')[0])
+  const [contaBancariaId, setContaBancariaId] = useState('')
 
   const ateData = getDataLimite(periodo)
   const { data: fila, isLoading, isError } = useFilaSemana({ busca, responsavel_id: responsavelFiltro || undefined, ate_data: ateData })
   const { data: membros } = useMembrosFinanceiro()
+  const { data: contasBancarias } = useContasBancariasSelect()
 
   const atribuirMut = useAtribuirResponsavel()
   const marcarPagoMut = useMarcarPago()
@@ -136,7 +146,11 @@ export default function FilaSemanaTab() {
 
   const handleMarcarPago = () => {
     if (ids.length === 0) return
-    marcarPagoMut.mutate({ ids, data_pagamento_real: dataPagamento }, {
+    if (!contaBancariaId) {
+      alert('Selecione a conta bancaria de saida antes de marcar como pago.')
+      return
+    }
+    marcarPagoMut.mutate({ ids, data_pagamento_real: dataPagamento, conta_bancaria_id: contaBancariaId }, {
       onSuccess: () => setSelecionados(new Set()),
     })
   }
@@ -224,11 +238,23 @@ export default function FilaSemanaTab() {
                 onChange={(e) => setDataPagamento(e.target.value)}
                 className="rounded border px-2 py-1 text-xs"
               />
+              <Select value={contaBancariaId} onValueChange={setContaBancariaId}>
+                <SelectTrigger className="h-8 w-[180px] text-xs">
+                  <SelectValue placeholder="Conta bancaria..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {(contasBancarias ?? []).map((cb) => (
+                    <SelectItem key={cb.id} value={cb.id}>
+                      {cb.nome}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <Button
                 size="sm"
                 className="gap-1 bg-green-600 hover:bg-green-700"
                 onClick={handleMarcarPago}
-                disabled={marcarPagoMut.isPending}
+                disabled={marcarPagoMut.isPending || !contaBancariaId}
               >
                 {marcarPagoMut.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <CheckCircle2 className="h-3 w-3" />}
                 Marcar Pago
