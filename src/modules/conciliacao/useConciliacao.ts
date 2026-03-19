@@ -159,10 +159,11 @@ async function conciliarLancamento(input: {
 
   // Atualiza status da conta a pagar para 'conciliado'
   if (input.contaPagarId) {
-    await supabase
+    const { error: errCP } = await supabase
       .from('contas_pagar')
       .update({ status: 'conciliado' })
       .eq('id', input.contaPagarId)
+    if (errCP) throw new Error(`Erro ao conciliar conta a pagar: ${errCP.message}`)
   }
 
   // Para contas a receber: se estava 'a_receber', cria recebimento automatico antes de conciliar
@@ -175,7 +176,7 @@ async function conciliarLancamento(input: {
 
     if (cr?.status === 'a_receber' && lancData) {
       // Cria recebimento automatico via conciliacao
-      await supabase.from('recebimentos').insert({
+      const { error: errRec } = await supabase.from('recebimentos').insert({
         conta_receber_id: input.contaReceberId,
         valor: lancData.valor || cr.valor,
         data_recebimento: lancData.data || new Date().toISOString().split('T')[0],
@@ -183,13 +184,15 @@ async function conciliarLancamento(input: {
         observacao: 'Recebimento registrado automaticamente via conciliacao bancaria',
         created_by: input.userId,
       })
+      if (errRec) throw new Error(`Erro ao criar recebimento automatico: ${errRec.message}`)
     }
 
     // Atualiza para conciliado (trigger do recebimentos ja atualiza valor_recebido)
-    await supabase
+    const { error: errCR } = await supabase
       .from('contas_receber')
       .update({ status: 'conciliado' })
       .eq('id', input.contaReceberId)
+    if (errCR) throw new Error(`Erro ao conciliar conta a receber: ${errCR.message}`)
   }
 }
 
