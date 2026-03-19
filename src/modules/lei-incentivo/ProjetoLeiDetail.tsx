@@ -42,6 +42,7 @@ import {
   getProjetoLeiFileUrl,
 } from './useLeiIncentivo'
 import { usePatrocinadoresSelect } from './usePatrocinadores'
+import { useTotalAlocadoLei, useFontesLeiByProjetoLei } from '@/modules/projetos/useFontesLei'
 
 // ---------- Status config ----------
 
@@ -71,6 +72,10 @@ export default function ProjetoLeiDetail() {
 
   const createAloc = useCreateAlocacao()
   const deleteAloc = useDeleteAlocacao()
+
+  // Multi-fontes: quanto deste PL está alocado em itens de orçamento
+  const { data: totalAlocadoItens = 0 } = useTotalAlocadoLei(id)
+  const { data: itensVinculados } = useFontesLeiByProjetoLei(id)
 
   // Novo form alocacao
   const [showAlocForm, setShowAlocForm] = useState(false)
@@ -222,6 +227,48 @@ export default function ProjetoLeiDetail() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Saldo Alocado em Itens de Orcamento */}
+      {pl && totalAlocadoItens > 0 && (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Card>
+            <CardContent className="p-4">
+              <p className="text-xs font-medium text-slate-500 mb-1">Alocado em Itens de Orcamento</p>
+              <p className="text-lg font-bold text-blue-700">{formatBRL(totalAlocadoItens)}</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-4">
+              <p className="text-xs font-medium text-slate-500 mb-1">Saldo Disponivel (Captado - Alocado)</p>
+              <p className={`text-lg font-bold ${pl.valor_captado - totalAlocadoItens >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
+                {formatBRL(pl.valor_captado - totalAlocadoItens)}
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Itens de Orcamento Vinculados */}
+      {itensVinculados && itensVinculados.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-sm">Itens de Orcamento Vinculados</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-1">
+              {itensVinculados.map((item, idx) => (
+                <div key={idx} className="flex items-center justify-between py-1.5 border-b last:border-0">
+                  <div>
+                    <p className="text-sm font-medium">{item.subgrupo_nome} — {item.descricao}</p>
+                    <p className="text-xs text-muted-foreground">{item.projeto_nome}</p>
+                  </div>
+                  <span className="text-sm font-mono font-medium">{formatBRL(item.valor)}</span>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Info + Arquivos */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

@@ -280,6 +280,26 @@ export interface ProjetoItemOrcamento extends BaseEntity {
   projeto_lei_id?: string
   projetos_lei?: { nome: string } | null
   versao_id?: string | null
+  fontes_lei?: ItemOrcamentoFonteLei[]
+}
+
+// Fonte de lei para item de orçamento (junction table)
+export interface ItemOrcamentoFonteLei {
+  id: string
+  item_orcamento_id: string
+  projeto_lei_id: string
+  valor: number
+  created_by?: string | null
+  projetos_lei?: { nome: string; modalidade?: string; valor_captado?: number } | null
+}
+
+// Fonte de pagamento por conta a pagar
+export interface ContaPagarFonte {
+  id: string
+  conta_pagar_id: string
+  projeto_lei_id: string | null
+  valor: number
+  projetos_lei?: { nome: string } | null
 }
 
 // Versão de orçamento

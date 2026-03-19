@@ -1,5 +1,5 @@
 import { memo, useCallback, useMemo, useState } from 'react'
-import { Trash2, Zap, FileCheck, HandCoins, GripVertical } from 'lucide-react'
+import { Trash2, Zap, FileCheck, HandCoins, GripVertical, Scale } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { formatBRLCompact, formatBRL, parseBRL } from '@/lib/formatters'
@@ -7,6 +7,7 @@ import { calcTotal, useItemComprovantes } from '../useOrcamento'
 import { calcNsco, isNscoBu, FORMA_FATURAMENTO_OPTIONS } from '../nscoCalc'
 import ComprovantesDialog from './ComprovantesDialog'
 import BaixaDiretaDialog from './BaixaDiretaDialog'
+import FontesLeiDialog from './FontesLeiDialog'
 import {
   type OrcColumnDef,
   GROUP_CELL_BG,
@@ -200,6 +201,7 @@ function OrcamentoRowInner({
 }: OrcamentoRowProps) {
   const [comprovantesOpen, setComprovantesOpen] = useState(false)
   const [baixaDiretaOpen, setBaixaDiretaOpen] = useState(false)
+  const [fontesLeiOpen, setFontesLeiOpen] = useState(false)
 
   const totalOrcadoBase = calcTotal(item.qtd_orcado, item.dias_orcado, item.valor_unitario_orcado)
   const totalRealizadoBase = calcTotal(item.qtd_realizado, item.dias_realizado, item.valor_unitario_realizado)
@@ -566,28 +568,32 @@ function OrcamentoRowInner({
       case 'projeto_lei':
         return (
           <td key={colId} className={cls} style={style}>
-            {projetosLeiOptions.length > 0 ? (
-              <SelectCell
-                value={item.projeto_lei_id || ''}
-                options={projetosLeiOptions}
-                displayValue={item.projetos_lei?.nome}
-                onSave={(v) => onUpdate('projeto_lei_id', v)}
-                placeholder="—"
-              />
-            ) : (
-              <span className="text-xs text-slate-400 px-1.5">—</span>
-            )}
+            <button
+              type="button"
+              onClick={() => setFontesLeiOpen(true)}
+              className="flex items-center gap-1 px-1.5 py-0.5 rounded text-xs hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors w-full"
+              title="Fontes de Lei de Incentivo"
+            >
+              {item.fontes_lei && item.fontes_lei.length > 0 ? (
+                <span className="truncate text-blue-600 dark:text-blue-400 font-medium">
+                  {item.fontes_lei.length} lei{item.fontes_lei.length > 1 ? 's' : ''} • {formatBRLCompact(item.valor_lei_incentivo)}
+                </span>
+              ) : projetosLeiOptions.length > 0 ? (
+                <span className="text-slate-400 flex items-center gap-1">
+                  <Scale className="h-3 w-3" /> —
+                </span>
+              ) : (
+                <span className="text-slate-400">—</span>
+              )}
+            </button>
           </td>
         )
       case 'lei_incentivo':
         return (
           <td key={colId} className={cls} style={style}>
-            <EditableCell
-              value={item.valor_lei_incentivo}
-              type="currency"
-              onSave={(v) => onUpdate('valor_lei_incentivo', v)}
-              placeholder="-"
-            />
+            <span className="text-xs font-mono px-1.5">
+              {item.valor_lei_incentivo > 0 ? formatBRLCompact(item.valor_lei_incentivo) : '-'}
+            </span>
           </td>
         )
       case 'observacao':
@@ -763,6 +769,20 @@ function OrcamentoRowInner({
         </div>
       </td>
       {columnOrder.map((colId, idx) => renderCell(colId, idx))}
+
+      {/* Fontes Lei Dialog — renderizado dentro do td de ações pra evitar hydration issues */}
+      {fontesLeiOpen && (
+        <td style={{ display: 'none' }}>
+          <FontesLeiDialog
+            open={fontesLeiOpen}
+            onOpenChange={setFontesLeiOpen}
+            itemId={item.id}
+            projetoId={projeto.id}
+            itemTotal={totalRealizado}
+            fontesAtuais={item.fontes_lei}
+          />
+        </td>
+      )}
     </tr>
   )
 }

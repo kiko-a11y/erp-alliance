@@ -51,7 +51,11 @@ const ITENS_SELECT = `
   responsavel:users!projeto_itens_orcamento_responsavel_id_fkey(nome),
   fornecedores(razao_social, is_interno),
   projeto_subgrupos(nome),
-  projetos_lei(nome)
+  projetos_lei(nome),
+  fontes_lei:item_orcamento_fontes_lei(
+    id, projeto_lei_id, valor,
+    projetos_lei(nome, modalidade, valor_captado)
+  )
 `
 
 const TEMPLATE_SELECT = `
