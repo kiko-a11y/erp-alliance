@@ -240,12 +240,12 @@ async function fetchDREForDashboard(projetoId: string): Promise<DREProjetoData> 
   linhas.push({ label: 'CUSTOS', nivel: 0, tipo: 'custo', valores: [0, 0, 0] })
 
   for (const grupo of grupos) {
-    const grupoItens = (itens as { grupo_id: string; qtd_orcado: number; dias_orcado: number; valor_unitario_orcado: number; qtd_realizado: number; dias_realizado: number; valor_unitario_realizado: number }[]).filter((i) => i.grupo_id === grupo.id)
+    const grupoItens = (itens as any[]).filter((i: any) => i.grupo_id === grupo.id)
     let grupoOrcado = 0
     let grupoRealizado = 0
     for (const item of grupoItens) {
-      grupoOrcado += calcTotal(item.qtd_orcado, item.dias_orcado, item.valor_unitario_orcado)
-      grupoRealizado += calcTotal(item.qtd_realizado, item.dias_realizado, item.valor_unitario_realizado)
+      grupoOrcado += calcTotal(Number(item.qtd_orcado) || 0, Number(item.dias_orcado) || 0, Number(item.valor_unitario_orcado) || 0)
+      grupoRealizado += calcTotal(Number(item.qtd_realizado) || 0, Number(item.dias_realizado) || 0, Number(item.valor_unitario_realizado) || 0)
     }
     const grupoPago = pagosPorGrupo.get(grupo.id) || 0
     totalCustosOrcado += grupoOrcado

@@ -237,7 +237,7 @@ export async function instanciarItensOrcamento(
       subgrupo_id: subgrupoReal.id,
       descricao: tpl.descricao || '',
       ordem: tpl.ordem,
-      is_template_row: true,
+      is_template_row: false,
       created_by: createdBy,
     })
   }
