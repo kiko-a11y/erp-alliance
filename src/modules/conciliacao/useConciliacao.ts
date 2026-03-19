@@ -46,7 +46,7 @@ async function fetchExtratos(filters: ExtratoFilters) {
 
   let query = supabase
     .from('extratos_bancarios')
-    .select('*, contas_bancarias(nome, banco_nome), users:importado_por(nome)', { count: 'exact' })
+    .select('*, contas_bancarias(nome, banco_nome), importado_por', { count: 'exact' })
     .order('created_at', { ascending: false })
     .range(from, to)
 
@@ -89,7 +89,7 @@ async function fetchLancamentos(filters: LancamentoFilters) {
 async function fetchExtrato(id: string) {
   const { data, error } = await supabase
     .from('extratos_bancarios')
-    .select('*, contas_bancarias(nome, banco_nome), users:importado_por(nome)')
+    .select('*, contas_bancarias(nome, banco_nome), importado_por')
     .eq('id', id)
     .single()
 
