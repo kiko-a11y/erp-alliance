@@ -534,6 +534,7 @@ function DashboardContent({ data }: { data: ProjetoDashboardData }) {
               <TableHeader>
                 <TableRow>
                   <TableHead>Data</TableHead>
+                  <TableHead className="text-center w-24">Peso %</TableHead>
                   <TableHead className="text-right">Custos Alocados</TableHead>
                   <TableHead className="text-right">Fixo Rateado</TableHead>
                   <TableHead className="text-right">Total</TableHead>
@@ -543,6 +544,26 @@ function DashboardContent({ data }: { data: ProjetoDashboardData }) {
                 {custosPorData.map((d) => (
                   <TableRow key={d.data}>
                     <TableCell className="font-medium">{formatDate(d.data)}</TableCell>
+                    <TableCell className="text-center">
+                      <input
+                        type="number"
+                        min={0}
+                        max={100}
+                        step={0.1}
+                        defaultValue={d.peso ?? ''}
+                        placeholder="—"
+                        className="w-16 rounded border px-2 py-1 text-center text-sm"
+                        onBlur={async (e) => {
+                          const val = e.target.value ? parseFloat(e.target.value) : null
+                          await (supabase as any)
+                            .from('projeto_datas')
+                            .update({ peso: val })
+                            .eq('id', d.dataId)
+                          // Recarregar dashboard
+                          window.location.reload()
+                        }}
+                      />
+                    </TableCell>
                     <TableCell className="text-right">{formatBRL(d.alocado)}</TableCell>
                     <TableCell className="text-right text-muted-foreground">{formatBRL(d.fixoRateado)}</TableCell>
                     <TableCell className="text-right font-semibold">{formatBRL(d.total)}</TableCell>
@@ -550,6 +571,12 @@ function DashboardContent({ data }: { data: ProjetoDashboardData }) {
                 ))}
                 <TableRow className="border-t-2 font-semibold">
                   <TableCell>TOTAL</TableCell>
+                  <TableCell className="text-center text-sm">
+                    {custosPorData.some((d) => d.peso != null)
+                      ? `${custosPorData.reduce((s, d) => s + (d.peso || 0), 0).toFixed(1)}%`
+                      : 'Igual'
+                    }
+                  </TableCell>
                   <TableCell className="text-right">{formatBRL(custosPorData.reduce((s, d) => s + d.alocado, 0))}</TableCell>
                   <TableCell className="text-right">{formatBRL(custosPorData.reduce((s, d) => s + d.fixoRateado, 0))}</TableCell>
                   <TableCell className="text-right">{formatBRL(custosPorData.reduce((s, d) => s + d.total, 0))}</TableCell>

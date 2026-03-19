@@ -90,7 +90,9 @@ export interface SubgrupoCusto {
 }
 
 export interface CustoPorData {
+  dataId: string
   data: string
+  peso: number | null
   alocado: number
   fixoRateado: number
   total: number
@@ -547,7 +549,7 @@ async function fetchProjetoDashboard(projetoId: string): Promise<ProjetoDashboar
     db.from('projeto_itens_orcamento')
       .select('grupo_id, subgrupo_id, projeto_data_id, qtd_orcado, dias_orcado, valor_unitario_orcado, qtd_realizado, dias_realizado, valor_unitario_realizado, fornecedores(is_interno), projeto_subgrupos(nome, projeto_grupos(nome))')
       .eq('projeto_id', projetoId).eq('is_template_row', false),
-    db.from('projeto_datas').select('id, data, ordem').eq('projeto_id', projetoId).order('data'),
+    db.from('projeto_datas').select('id, data, ordem, peso').eq('projeto_id', projetoId).order('data'),
     db.from('projetos').select('multiplas_datas, tem_socios_externos').eq('id', projetoId).single(),
   ])
 
@@ -626,7 +628,7 @@ async function fetchProjetoDashboard(projetoId: string): Promise<ProjetoDashboar
   }
 
   // Custos por data (se múltiplas datas)
-  const datas = (resDatas.data ?? []) as { id: string; data: string; ordem: number }[]
+  const datas = (resDatas.data ?? []) as { id: string; data: string; ordem: number; peso: number | null }[]
   const custosPorData: CustoPorData[] = []
   if (multiplasDatas && datas.length > 0) {
     let custoFixoTotal = 0
@@ -643,10 +645,21 @@ async function fetchProjetoDashboard(projetoId: string): Promise<ProjetoDashboar
       }
     }
 
-    const fixoRateado = datas.length > 0 ? Math.round(custoFixoTotal / datas.length) : 0
+    // Verificar se alguma data tem peso definido
+    const temPesos = datas.some((d) => d.peso != null && d.peso > 0)
+    const totalPesos = temPesos ? datas.reduce((s, d) => s + (d.peso || 0), 0) : 0
+
     for (const d of datas) {
       const alocado = porData.get(d.id) || 0
-      custosPorData.push({ data: d.data, alocado, fixoRateado, total: alocado + fixoRateado })
+      let fixoRateado: number
+      if (temPesos && totalPesos > 0) {
+        // Ratear proporcionalmente pelo peso
+        fixoRateado = Math.round(custoFixoTotal * (d.peso || 0) / totalPesos)
+      } else {
+        // Dividir igualmente
+        fixoRateado = Math.round(custoFixoTotal / datas.length)
+      }
+      custosPorData.push({ dataId: d.id, data: d.data, peso: d.peso, alocado, fixoRateado, total: alocado + fixoRateado })
     }
   }
 
