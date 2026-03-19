@@ -36,7 +36,14 @@ export default function RegistrarRecebimentoDialog({ open, onOpenChange, conta }
   const uploadComprovante = useUploadComprovante()
   const { data: contasBancarias } = useContasBancariasSelect()
 
-  const saldoRestante = (conta.valor ?? 0) - (conta.valor_recebido ?? 0)
+  // Considerar retenções no cálculo do saldo
+  const totalRetido = (conta.iss_retido ? (conta.iss_valor || 0) : 0)
+    + (conta.irrf_retido ? (conta.irrf_valor || 0) : 0)
+    + (conta.pis_retido ? (conta.pis_valor || 0) : 0)
+    + (conta.cofins_retido ? (conta.cofins_valor || 0) : 0)
+    + (conta.csll_retido ? (conta.csll_valor || 0) : 0)
+  const valorLiquido = (conta.valor ?? 0) - totalRetido
+  const saldoRestante = valorLiquido - (conta.valor_recebido ?? 0)
 
   const [valorStr, setValorStr] = useState(formatBRL(saldoRestante))
   const [dataRecebimento, setDataRecebimento] = useState(
@@ -50,7 +57,12 @@ export default function RegistrarRecebimentoDialog({ open, onOpenChange, conta }
   const [erro, setErro] = useState('')
 
   function resetForm() {
-    const novoSaldo = (conta.valor ?? 0) - (conta.valor_recebido ?? 0)
+    const retido = (conta.iss_retido ? (conta.iss_valor || 0) : 0)
+      + (conta.irrf_retido ? (conta.irrf_valor || 0) : 0)
+      + (conta.pis_retido ? (conta.pis_valor || 0) : 0)
+      + (conta.cofins_retido ? (conta.cofins_valor || 0) : 0)
+      + (conta.csll_retido ? (conta.csll_valor || 0) : 0)
+    const novoSaldo = (conta.valor ?? 0) - retido - (conta.valor_recebido ?? 0)
     setValorStr(formatBRL(novoSaldo))
     setDataRecebimento(new Date().toISOString().split('T')[0])
     setForma('pix')

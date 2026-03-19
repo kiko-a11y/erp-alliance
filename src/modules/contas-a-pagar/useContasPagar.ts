@@ -734,6 +734,57 @@ export function usePendingSummary(filters?: {
   })
 }
 
+// ---------- Baixa Manual (registrar pagamento) ----------
+
+export function useRegistrarPagamento() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (input: {
+      conta_id: string
+      valor: number
+      data_pagamento: string
+      conta_bancaria_id: string
+      forma_pagamento?: string
+      observacao?: string
+      created_by?: string
+    }) => {
+      // Atualizar conta a pagar com valor pago e data
+      const { data: conta, error: errFetch } = await db
+        .from('contas_pagar')
+        .select('valor, valor_pago')
+        .eq('id', input.conta_id)
+        .single()
+
+      if (errFetch) throw new Error(errFetch.message)
+
+      const novoValorPago = (conta.valor_pago || 0) + input.valor
+      const novoStatus = novoValorPago >= (conta.valor || 0) ? 'pago' : 'parcial'
+
+      const { error: errUpdate } = await db
+        .from('contas_pagar')
+        .update({
+          valor_pago: novoValorPago,
+          status: novoStatus,
+          data_pagamento: input.data_pagamento,
+          conta_bancaria_id: input.conta_bancaria_id,
+        })
+        .eq('id', input.conta_id)
+
+      if (errUpdate) throw new Error(errUpdate.message)
+
+      return { novoValorPago, novoStatus }
+    },
+    onSuccess: (_d, vars) => {
+      queryClient.invalidateQueries({ queryKey: ['conta-pagar', vars.conta_id] })
+      queryClient.invalidateQueries({ queryKey: ['contas-pagar'] })
+      queryClient.invalidateQueries({ queryKey: ['fluxo-caixa'] })
+      queryClient.invalidateQueries({ queryKey: ['bi-pagamentos'] })
+      queryClient.invalidateQueries({ queryKey: ['projeto-realizados'] })
+    },
+  })
+}
+
 export function usePendingContasCount() {
   return useQuery({
     queryKey: ['contas-pagar-pending-count'],

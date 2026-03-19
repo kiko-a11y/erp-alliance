@@ -32,6 +32,7 @@ import {
   STATUS_COLORS,
   FORMA_PAGAMENTO_LABELS,
 } from './useContasPagar'
+import RegistrarPagamentoDialog from './RegistrarPagamentoDialog'
 
 export default function ContaPagarDetail() {
   const navigate = useNavigate()
@@ -49,6 +50,7 @@ export default function ContaPagarDetail() {
   const [loadingNf, setLoadingNf] = useState(false)
   const [loadingComprovante, setLoadingComprovante] = useState<'auto' | 'manual' | null>(null)
   const [copied, setCopied] = useState(false)
+  const [pagamentoDialogOpen, setPagamentoDialogOpen] = useState(false)
 
   if (isLoading) {
     return (
@@ -163,12 +165,20 @@ export default function ContaPagarDetail() {
           </div>
         </div>
 
-        {podeEditar && (
-          <Button variant="outline" onClick={() => navigate(`/contas-a-pagar/${id}/editar`)}>
-            <Pencil className="h-4 w-4" />
-            Editar
-          </Button>
-        )}
+        <div className="flex items-center gap-2">
+          {podeEditar && (
+            <Button variant="outline" onClick={() => navigate(`/contas-a-pagar/${id}/editar`)}>
+              <Pencil className="h-4 w-4" />
+              Editar
+            </Button>
+          )}
+          {conta && ['aprovado_gerente', 'aprovado_diretoria', 'parcial'].includes(conta.status) &&
+            (user?.role === 'financeiro' || user?.role === 'diretoria') && (
+            <Button onClick={() => setPagamentoDialogOpen(true)}>
+              Registrar Pagamento
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Informacoes Gerais */}
@@ -565,6 +575,15 @@ export default function ContaPagarDetail() {
             )}
           </CardContent>
         </Card>
+      )}
+
+      {/* Dialog Registrar Pagamento */}
+      {conta && (
+        <RegistrarPagamentoDialog
+          open={pagamentoDialogOpen}
+          onOpenChange={setPagamentoDialogOpen}
+          conta={conta}
+        />
       )}
     </div>
   )

@@ -60,7 +60,15 @@ export default function ContaReceberDetail() {
     )
   }
 
-  const saldoRestante = (conta.valor ?? 0) - (conta.valor_recebido ?? 0)
+  // Calcular total retido em impostos
+  const totalRetido = (conta.iss_retido ? (conta.iss_valor || 0) : 0)
+    + (conta.irrf_retido ? (conta.irrf_valor || 0) : 0)
+    + (conta.pis_retido ? (conta.pis_valor || 0) : 0)
+    + (conta.cofins_retido ? (conta.cofins_valor || 0) : 0)
+    + (conta.csll_retido ? (conta.csll_valor || 0) : 0)
+  // Valor líquido a receber = bruto - retenções
+  const valorLiquido = (conta.valor ?? 0) - totalRetido
+  const saldoRestante = valorLiquido - (conta.valor_recebido ?? 0)
   const hoje = new Date().toISOString().split('T')[0]
   const vencido =
     conta.data_prevista &&
@@ -117,15 +125,20 @@ export default function ContaReceberDetail() {
       </div>
 
       {/* Cards resumo */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-500">Valor Total</CardTitle>
+            <CardTitle className="text-sm font-medium text-slate-500">Valor Bruto</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-bold text-slate-800 font-mono">
               {formatBRL(conta.valor)}
             </p>
+            {totalRetido > 0 && (
+              <p className="text-xs text-amber-600 mt-1">
+                Retenções: {formatBRL(totalRetido)} → Líquido: {formatBRL(valorLiquido)}
+              </p>
+            )}
           </CardContent>
         </Card>
 
