@@ -307,7 +307,7 @@ export default function ProjetoDetail() {
     setReceitaDialog(true)
   }
 
-  function handleReceitaSave() {
+  async function handleReceitaSave() {
     const tipo = receitaForm.tipo_receita
     let valorPrevisto = 0
     let valorRealizado = 0
@@ -370,8 +370,26 @@ export default function ProjetoDetail() {
           valor_previsto: parseBRL(p.valor_previsto),
           valor_realizado: parseBRL(p.valor_realizado),
         }))
-      valorPrevisto = empresas.reduce((s, e) => s + e.valor_previsto, 0)
-      valorRealizado = empresas.reduce((s, e) => s + e.valor_realizado, 0)
+      const manualPrevisto = empresas.reduce((s, e) => s + e.valor_previsto, 0)
+      const manualRealizado = empresas.reduce((s, e) => s + e.valor_realizado, 0)
+
+      // Preservar valor que veio de apropriações (patrocínios anuais)
+      // O trigger do banco seta valor_previsto/realizado com a soma das apropriações
+      // Precisamos somar o manual ao que veio das apropriações
+      let apropriadoTotal = 0
+      if (editingReceita) {
+        try {
+          const { data: aprs } = await (supabase as any)
+            .from('patrocinio_apropriacoes')
+            .select('valor')
+            .eq('projeto_id', proj.id)
+          apropriadoTotal = (aprs ?? []).reduce((s: number, a: any) => s + (a.valor || 0), 0)
+        } catch {
+          // silencioso
+        }
+      }
+      valorPrevisto = manualPrevisto + apropriadoTotal
+      valorRealizado = manualRealizado + apropriadoTotal
       detalhes = { tipo: 'patrocinio', empresas } as ReceitaDetalhesPatrocinio
     } else {
       valorPrevisto = receitaForm.valor_previsto ? parseBRL(receitaForm.valor_previsto) : 0
