@@ -36,6 +36,8 @@ export default function SolicitacaoNFDetail() {
 
   const [showRejeitar, setShowRejeitar] = useState(false)
   const [motivoRejeicao, setMotivoRejeicao] = useState('')
+  const [nfNumero, setNfNumero] = useState('')
+  const [nfEmitida, setNfEmitida] = useState(false)
 
   if (isLoading) {
     return (
@@ -64,7 +66,12 @@ export default function SolicitacaoNFDetail() {
 
   async function handleProcessar() {
     if (!user || !id) return
-    await processarMutation.mutateAsync({ id, userId: user.id })
+    await processarMutation.mutateAsync({
+      id,
+      userId: user.id,
+      nfEmitida,
+      nfNumero: nfNumero.trim() || undefined,
+    })
   }
 
   async function handleRejeitar() {
@@ -279,7 +286,35 @@ export default function SolicitacaoNFDetail() {
             )}
 
             {!showRejeitar && (
-              <div className="flex items-center gap-3">
+              <div className="space-y-4">
+                {/* Campos de NF */}
+                <div className="rounded-lg border p-4 space-y-3">
+                  <div className="flex items-center gap-3">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={nfEmitida}
+                        onChange={(e) => setNfEmitida(e.target.checked)}
+                        className="h-4 w-4 rounded"
+                      />
+                      <span className="text-sm font-medium">NF ja foi emitida</span>
+                    </label>
+                  </div>
+                  {nfEmitida && (
+                    <div className="flex items-center gap-2">
+                      <label className="text-sm text-slate-600">Numero da NF:</label>
+                      <input
+                        type="text"
+                        value={nfNumero}
+                        onChange={(e) => setNfNumero(e.target.value)}
+                        placeholder="Ex: 12345"
+                        className="rounded border px-3 py-1.5 text-sm w-40"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-3">
                 <Button
                   onClick={handleProcessar}
                   disabled={processarMutation.isPending}
@@ -302,6 +337,7 @@ export default function SolicitacaoNFDetail() {
                   <XCircle className="h-4 w-4" />
                   Rejeitar
                 </Button>
+                </div>
               </div>
             )}
 

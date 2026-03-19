@@ -149,8 +149,13 @@ async function createSolicitacao(input: { solicitacao: SolicitacaoNFInsert; parc
   return sol
 }
 
-async function processarSolicitacao(input: { id: string; userId: string }) {
-  const { id, userId } = input
+async function processarSolicitacao(input: {
+  id: string
+  userId: string
+  nfEmitida?: boolean
+  nfNumero?: string
+}) {
+  const { id, userId, nfEmitida, nfNumero } = input
 
   // Buscar solicitação com parcelas
   const { data: sol, error: errSol } = await db
@@ -177,7 +182,8 @@ async function processarSolicitacao(input: { id: string; userId: string }) {
       descricao: sol.descricao + (parcelas.length > 1 ? ` (Parcela ${parcela.numero}/${parcelas.length})` : ''),
       valor: parcela.valor,
       data_prevista: parcela.data_vencimento,
-      nf_emitida: false,
+      nf_emitida: nfEmitida ?? false,
+      numero_nf: nfNumero || null,
       parcela_numero: parcela.numero,
       parcela_total: parcelas.length,
       observacao: parcela.observacao || null,

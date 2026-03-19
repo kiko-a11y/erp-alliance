@@ -141,7 +141,7 @@ async function fetchFluxoCaixa(filtros: FluxoFiltros): Promise<{
   // Fetch contas a pagar
   let qPagar = supabase
     .from('contas_pagar')
-    .select('id, valor, valor_pago, data_pagamento_desejada, status, conta_bancaria_id')
+    .select('id, valor, valor_pago, data_pagamento_desejada, data_pagamento_real, status, conta_bancaria_id')
     .gte('data_pagamento_desejada', dataInicio)
     .lte('data_pagamento_desejada', dataFim)
 
@@ -153,7 +153,7 @@ async function fetchFluxoCaixa(filtros: FluxoFiltros): Promise<{
   // Fetch contas a receber (entradas não têm conta_bancaria_id direto, mas recebimentos sim)
   let qReceber = supabase
     .from('contas_receber')
-    .select('id, valor, valor_recebido, data_prevista, status')
+    .select('id, valor, valor_recebido, data_prevista, data_recebimento, status')
     .gte('data_prevista', dataInicio)
     .lte('data_prevista', dataFim)
 
@@ -199,7 +199,9 @@ async function fetchFluxoCaixa(filtros: FluxoFiltros): Promise<{
 
   // Aggregate contas a pagar
   for (const cp of contasPagar) {
-    const key = getKey(cp.data_pagamento_desejada)
+    // Usar data real de pagamento quando disponível, senão data desejada
+    const dataEfetiva = (cp as any).data_pagamento_real || cp.data_pagamento_desejada
+    const key = getKey(dataEfetiva)
     const period = periodMap.get(key)
     if (!period) continue
 
@@ -212,7 +214,9 @@ async function fetchFluxoCaixa(filtros: FluxoFiltros): Promise<{
 
   // Aggregate contas a receber
   for (const cr of contasReceber) {
-    const key = getKey(cr.data_prevista)
+    // Usar data real de recebimento quando disponível, senão data prevista
+    const dataEfetiva = (cr as any).data_recebimento || cr.data_prevista
+    const key = getKey(dataEfetiva)
     const period = periodMap.get(key)
     if (!period) continue
 
@@ -286,7 +290,7 @@ async function fetchFluxoDetalhes(filtros: FluxoFiltros): Promise<LancamentoFlux
 
   let qPagar = supabase
     .from('contas_pagar')
-    .select('id, descricao, valor, valor_pago, data_pagamento_desejada, status, fornecedores(razao_social), projetos(nome), business_units(nome)')
+    .select('id, descricao, valor, valor_pago, data_pagamento_desejada, data_pagamento_real, status, fornecedores(razao_social), projetos(nome), business_units(nome)')
     .gte('data_pagamento_desejada', dataInicio)
     .lte('data_pagamento_desejada', dataFim)
     .order('data_pagamento_desejada', { ascending: true })
@@ -298,7 +302,7 @@ async function fetchFluxoDetalhes(filtros: FluxoFiltros): Promise<LancamentoFlux
 
   let qReceber = supabase
     .from('contas_receber')
-    .select('id, descricao, valor, valor_recebido, data_prevista, status, clientes(razao_social), projetos(nome), business_units(nome)')
+    .select('id, descricao, valor, valor_recebido, data_prevista, data_recebimento, status, clientes(razao_social), projetos(nome), business_units(nome)')
     .gte('data_prevista', dataInicio)
     .lte('data_prevista', dataFim)
     .order('data_prevista', { ascending: true })
@@ -333,7 +337,7 @@ async function fetchFluxoDetalhes(filtros: FluxoFiltros): Promise<LancamentoFlux
   for (const cp of (resPagar.data || []) as any[]) {
     lancamentos.push({
       id: cp.id,
-      data: cp.data_pagamento_desejada,
+      data: cp.data_pagamento_real || cp.data_pagamento_desejada,
       tipo: 'saida',
       descricao: cp.descricao,
       entidade: cp.fornecedores?.razao_social || '—',
@@ -348,7 +352,7 @@ async function fetchFluxoDetalhes(filtros: FluxoFiltros): Promise<LancamentoFlux
   for (const cr of (resReceber.data || []) as any[]) {
     lancamentos.push({
       id: cr.id,
-      data: cr.data_prevista,
+      data: cr.data_recebimento || cr.data_prevista,
       tipo: 'entrada',
       descricao: cr.descricao,
       entidade: cr.clientes?.razao_social || '—',
