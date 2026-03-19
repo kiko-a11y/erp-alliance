@@ -77,17 +77,21 @@ export default function FontesLeiDialog({
 
   const handleSave = async () => {
     if (!user) return
-    await saveMut.mutateAsync({
-      itemId,
-      fontes: fontes
-        .filter((f) => parseBRL(f.valor) > 0)
-        .map((f) => ({
-          projeto_lei_id: f.projeto_lei_id,
-          valor: parseBRL(f.valor),
-        })),
-      userId: user.id,
-    })
-    onOpenChange(false)
+    try {
+      await saveMut.mutateAsync({
+        itemId,
+        fontes: fontes
+          .filter((f) => parseBRL(f.valor) > 0)
+          .map((f) => ({
+            projeto_lei_id: f.projeto_lei_id,
+            valor: parseBRL(f.valor),
+          })),
+        userId: user.id,
+      })
+      onOpenChange(false)
+    } catch (err: any) {
+      alert(`Erro ao salvar fontes: ${err?.message || 'Erro desconhecido'}`)
+    }
   }
 
   return (

@@ -45,7 +45,7 @@ export function useSaveFontesLei() {
         .delete()
         .eq('item_orcamento_id', itemId)
 
-      if (errDel) throw errDel
+      if (errDel) throw new Error(errDel.message)
 
       // Inserir novas (filtrando valor > 0)
       const rows = fontes
@@ -62,7 +62,7 @@ export function useSaveFontesLei() {
           .from('item_orcamento_fontes_lei')
           .insert(rows)
 
-        if (errIns) throw errIns
+        if (errIns) throw new Error(errIns.message)
       }
     },
     onSuccess: (_d, vars) => {
