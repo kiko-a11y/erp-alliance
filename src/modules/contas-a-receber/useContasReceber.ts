@@ -173,12 +173,46 @@ async function updateContaReceber(id: string, input: Partial<ContaReceberInsert>
 async function fetchRecebimentos(contaReceberId: string): Promise<Recebimento[]> {
   const { data, error } = await db
     .from('recebimentos')
-    .select('*, users:users(nome), contas_bancarias(nome, banco_nome)')
+    .select('*')
     .eq('conta_receber_id', contaReceberId)
     .order('data_recebimento', { ascending: true })
 
   if (error) throw new Error(error.message)
-  return (data ?? []) as Recebimento[]
+
+  const rows = (data ?? []) as any[]
+
+  // Buscar nomes de users e contas bancárias separadamente
+  const userIds = [...new Set(rows.map((r) => r.created_by).filter(Boolean))]
+  const cbIds = [...new Set(rows.map((r) => r.conta_bancaria_id).filter(Boolean))]
+
+  let usersMap: Record<string, string> = {}
+  let cbMap: Record<string, { nome: string; banco_nome: string }> = {}
+
+  if (userIds.length > 0) {
+    const { data: usersData } = await db
+      .from('users')
+      .select('id, nome')
+      .in('id', userIds)
+    for (const u of (usersData || [])) {
+      usersMap[u.id] = u.nome
+    }
+  }
+
+  if (cbIds.length > 0) {
+    const { data: cbData } = await db
+      .from('contas_bancarias')
+      .select('id, nome, banco_nome')
+      .in('id', cbIds)
+    for (const cb of (cbData || [])) {
+      cbMap[cb.id] = { nome: cb.nome, banco_nome: cb.banco_nome }
+    }
+  }
+
+  return rows.map((r) => ({
+    ...r,
+    users: r.created_by ? { nome: usersMap[r.created_by] || null } : null,
+    contas_bancarias: r.conta_bancaria_id ? cbMap[r.conta_bancaria_id] || null : null,
+  })) as Recebimento[]
 }
 
 async function registrarRecebimento(input: RecebimentoInsert): Promise<Recebimento> {
