@@ -707,6 +707,7 @@ export default function OrcamentoPage() {
   // ---------- Drag and drop para reordenar ----------
 
   const dragItemRef = useRef<string | null>(null)
+  const dragOverRef = useRef<string | null>(null)
 
   const handleRowDragStart = useCallback((itemId: string) => {
     dragItemRef.current = itemId
@@ -714,57 +715,52 @@ export default function OrcamentoPage() {
 
   const handleRowDragOver = useCallback((e: React.DragEvent, targetId: string) => {
     e.preventDefault()
-    if (!dragItemRef.current || dragItemRef.current === targetId || !itens) return
-
-    const dragItem = itens.find((i) => i.id === dragItemRef.current)
-    const target = itens.find((i) => i.id === targetId)
-    if (!dragItem || !target || dragItem.grupo_id !== target.grupo_id) return
-
-    // Reordenar no cache local (visual) — salvar só no drop
-    const grupoItems = itens
-      .filter((i) => i.grupo_id === dragItem.grupo_id && !i.is_template_row)
-    const fromIdx = grupoItems.findIndex((i) => i.id === dragItemRef.current)
-    const toIdx = grupoItems.findIndex((i) => i.id === targetId)
-    if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return
-
-    // Swap ordens no cache
-    const newItens = [...itens]
-    const dragIdx = newItens.findIndex((i) => i.id === dragItemRef.current)
-    const targetIdx = newItens.findIndex((i) => i.id === targetId)
-    const dragOrdem = newItens[dragIdx].ordem ?? fromIdx
-    const targetOrdem = newItens[targetIdx].ordem ?? toIdx
-    newItens[dragIdx] = { ...newItens[dragIdx], ordem: targetOrdem }
-    newItens[targetIdx] = { ...newItens[targetIdx], ordem: dragOrdem }
-
-    queryClient.setQueryData(['projeto-itens-orcamento', id], newItens)
-  }, [itens, id, queryClient])
+    dragOverRef.current = targetId
+  }, [])
 
   const handleRowDragEnd = useCallback(async () => {
     const dragId = dragItemRef.current
+    const dropId = dragOverRef.current
     dragItemRef.current = null
-    if (!dragId || !itens) return
+    dragOverRef.current = null
 
-    // Salvar todas as ordens do grupo no banco
+    if (!dragId || !dropId || dragId === dropId || !itens) return
+
     const dragItem = itens.find((i) => i.id === dragId)
-    if (!dragItem) return
+    const dropItem = itens.find((i) => i.id === dropId)
+    if (!dragItem || !dropItem || dragItem.grupo_id !== dropItem.grupo_id) return
 
+    // Pegar itens do grupo ordenados
     const grupoItems = itens
       .filter((i) => i.grupo_id === dragItem.grupo_id && !i.is_template_row)
       .sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0))
 
+    const fromIdx = grupoItems.findIndex((i) => i.id === dragId)
+    const toIdx = grupoItems.findIndex((i) => i.id === dropId)
+    if (fromIdx < 0 || toIdx < 0) return
+
+    // Reordenar: remove da posição original e insere na nova
+    const reordered = [...grupoItems]
+    const [moved] = reordered.splice(fromIdx, 1)
+    reordered.splice(toIdx, 0, moved)
+
+    // Salvar novas ordens no banco
     try {
-      for (let i = 0; i < grupoItems.length; i++) {
-        if (grupoItems[i].ordem !== i) {
-          await (supabase as any)
+      const db = supabase as any
+      for (let i = 0; i < reordered.length; i++) {
+        if (reordered[i].ordem !== i) {
+          await db
             .from('projeto_itens_orcamento')
             .update({ ordem: i })
-            .eq('id', grupoItems[i].id)
+            .eq('id', reordered[i].id)
         }
       }
+      // Refetch para atualizar a tela
+      queryClient.invalidateQueries({ queryKey: ['projeto-itens-orcamento', id] })
     } catch {
-      // silencioso — refetch vai corrigir
+      queryClient.invalidateQueries({ queryKey: ['projeto-itens-orcamento', id] })
     }
-  }, [itens])
+  }, [itens, id, queryClient])
 
   // ---------- Selecao multipla ----------
 
