@@ -42,7 +42,7 @@ import {
   getProjetoLeiFileUrl,
 } from './useLeiIncentivo'
 import { usePatrocinadoresSelect } from './usePatrocinadores'
-import { useTotalAlocadoLei, useFontesLeiByProjetoLei } from '@/modules/projetos/useFontesLei'
+import { useTotalAlocadoLei, useFontesLeiByProjetoLei, useTotalProgramadoLei } from '@/modules/projetos/useFontesLei'
 
 // ---------- Status config ----------
 
@@ -76,6 +76,7 @@ export default function ProjetoLeiDetail() {
   // Multi-fontes: quanto deste PL está alocado em itens de orçamento
   const { data: totalAlocadoItens = 0 } = useTotalAlocadoLei(id)
   const { data: itensVinculados } = useFontesLeiByProjetoLei(id)
+  const { data: totalProgramado } = useTotalProgramadoLei(id)
 
   // Novo form alocacao
   const [showAlocForm, setShowAlocForm] = useState(false)
@@ -230,16 +231,28 @@ export default function ProjetoLeiDetail() {
 
       {/* Saldo Alocado em Itens de Orcamento */}
       {pl && totalAlocadoItens > 0 && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Card>
             <CardContent className="p-4">
-              <p className="text-xs font-medium text-slate-500 mb-1">Alocado em Itens de Orcamento</p>
+              <p className="text-xs font-medium text-slate-500 mb-1">Alocado em Itens</p>
               <p className="text-lg font-bold text-blue-700">{formatBRL(totalAlocadoItens)}</p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="p-4">
-              <p className="text-xs font-medium text-slate-500 mb-1">Saldo Disponivel (Captado - Alocado)</p>
+              <p className="text-xs font-medium text-slate-500 mb-1">Programado p/ Pagar</p>
+              <p className="text-lg font-bold text-amber-700">{formatBRL(totalProgramado?.programado ?? 0)}</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-4">
+              <p className="text-xs font-medium text-slate-500 mb-1">Ja Pago</p>
+              <p className="text-lg font-bold text-emerald-700">{formatBRL(totalProgramado?.pago ?? 0)}</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-4">
+              <p className="text-xs font-medium text-slate-500 mb-1">Saldo Disponivel</p>
               <p className={`text-lg font-bold ${pl.valor_captado - totalAlocadoItens >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
                 {formatBRL(pl.valor_captado - totalAlocadoItens)}
               </p>

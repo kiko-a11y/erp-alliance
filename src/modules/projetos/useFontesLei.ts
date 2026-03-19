@@ -164,6 +164,34 @@ export function useCreateContaPagarFontes() {
   })
 }
 
+// ---------- Total programado/pago por projeto de lei ----------
+
+export function useTotalProgramadoLei(projetoLeiId?: string) {
+  return useQuery<{ programado: number; pago: number }>({
+    queryKey: ['total-programado-lei', projetoLeiId],
+    enabled: !!projetoLeiId,
+    queryFn: async () => {
+      const { data, error } = await db
+        .from('contas_pagar_fontes')
+        .select('valor, conta_pagar_id, contas_pagar(status, valor_pago)')
+        .eq('projeto_lei_id', projetoLeiId)
+
+      if (error) throw new Error(error.message)
+
+      let programado = 0
+      let pago = 0
+      for (const r of (data ?? []) as any[]) {
+        programado += r.valor || 0
+        const cp = r.contas_pagar
+        if (cp && ['pago', 'conciliado', 'processado'].includes(cp.status)) {
+          pago += r.valor || 0
+        }
+      }
+      return { programado, pago }
+    },
+  })
+}
+
 // ---------- Projetos de lei vinculados a um projeto ----------
 
 export function useProjetosLeiDoProjeto(projetoId?: string) {

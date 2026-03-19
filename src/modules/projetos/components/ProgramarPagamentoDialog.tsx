@@ -26,6 +26,7 @@ import { useCreateContaPagar, useUploadNF } from '@/modules/contas-a-pagar/useCo
 import { supabase } from '@/lib/supabase'
 import { useNFsPendentesByFornecedor } from '@/modules/fiscal/useFiscal'
 import { useAuth } from '@/contexts/AuthContext'
+import { useCreateContaPagarFontes } from '../useFontesLei'
 
 interface ProgramarPagamentoDialogProps {
   item: ProjetoItemOrcamento | null
@@ -59,6 +60,7 @@ export default function ProgramarPagamentoDialog({
   const { user } = useAuth()
   const createContaPagar = useCreateContaPagar()
   const uploadNFMutation = useUploadNF()
+  const createCPFontes = useCreateContaPagarFontes()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const { data: nfsPendentes } = useNFsPendentesByFornecedor(item?.fornecedor_id || undefined)
 
@@ -71,15 +73,25 @@ export default function ProgramarPagamentoDialog({
   const [nfFile, setNfFile] = useState<File | null>(null)
   const [temSaving, setTemSaving] = useState(false)
   const [savingValorStr, setSavingValorStr] = useState('')
+  const [fontesValores, setFontesValores] = useState<Record<string, string>>({})
 
-  // Reset saving ao trocar de item
+  // Reset ao trocar de item
   useEffect(() => {
     if (item) {
       setTemSaving(item.tem_saving ?? false)
       setSavingValorStr(item.saving_valor ? formatBRL(item.saving_valor) : '')
+      // Inicializar fontes com valores alocados
+      const fv: Record<string, string> = {}
+      if (item.fontes_lei) {
+        for (const f of item.fontes_lei) {
+          fv[f.projeto_lei_id] = f.valor > 0 ? formatBRL(f.valor) : ''
+        }
+      }
+      setFontesValores(fv)
     } else {
       setTemSaving(false)
       setSavingValorStr('')
+      setFontesValores({})
     }
   }, [item?.id])
 
@@ -93,7 +105,11 @@ export default function ProgramarPagamentoDialog({
 
   // Saving calculado dos campos locais
   const savingAmount = temSaving ? (parseBRL(savingValorStr) || 0) : 0
-  const valorProgramado = Math.max(totalRealizado - savingAmount, 0)
+
+  // Fontes de lei
+  const temFontesLei = item.fontes_lei && item.fontes_lei.length > 0
+  const totalFontesLei = Object.values(fontesValores).reduce((s, v) => s + parseBRL(v), 0)
+  const valorProgramado = Math.max(totalRealizado - savingAmount - totalFontesLei, 0)
 
   // Soma das parcelas
   const totalParcelas = parcelas.reduce((sum, p) => sum + (p.valor ? parseBRL(p.valor) : 0), 0)
@@ -192,12 +208,34 @@ export default function ProgramarPagamentoDialog({
           }
         }
       }
+
+      // Criar breakdown de fontes de pagamento
+      if (result?.id && temFontesLei && totalFontesLei > 0) {
+        const fontesPagamento: { projeto_lei_id: string | null; valor: number }[] = []
+        // Fontes de lei
+        for (const fonte of item.fontes_lei!) {
+          const valorFonte = parseBRL(fontesValores[fonte.projeto_lei_id] || '')
+          if (valorFonte > 0) {
+            // Proporcional à parcela se houver múltiplas
+            const prop = totalParcelas > 1 ? valorFonte / totalParcelas : valorFonte
+            fontesPagamento.push({ projeto_lei_id: fonte.projeto_lei_id, valor: Math.round(prop) })
+          }
+        }
+        // naSala proprio (restante)
+        const totalLeiParcela = fontesPagamento.reduce((s, f) => s + f.valor, 0)
+        const nasalaParcela = valorParcela - totalLeiParcela
+        if (nasalaParcela > 0) {
+          fontesPagamento.push({ projeto_lei_id: null, valor: nasalaParcela })
+        }
+        await createCPFontes.mutateAsync({ contaPagarId: result.id, fontes: fontesPagamento })
+      }
     }
 
     onOpenChange(false)
     setForm({ forma_pagamento: 'pix', numero_nf: '', nf_recebida_id: '' })
     setParcelas([{ data: '', valor: '' }])
     setNfFile(null)
+    setFontesValores({})
   }
 
   const saving = createContaPagar.isPending || uploadNFMutation.isPending
@@ -248,6 +286,47 @@ export default function ProgramarPagamentoDialog({
               </span>
             </div>
           </div>
+
+          {/* Fontes de Lei */}
+          {temFontesLei && (
+            <div className="rounded-lg bg-blue-50 border border-blue-200 p-3 space-y-2">
+              <p className="text-sm font-medium text-blue-700">Fontes de Lei de Incentivo</p>
+              <p className="text-xs text-blue-600">
+                Defina quanto deste pagamento sai de cada projeto de lei. O restante sera pago pela naSala.
+              </p>
+              {item.fontes_lei!.map((fonte) => (
+                <div key={fonte.projeto_lei_id} className="flex items-center gap-2">
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-medium truncate">{fonte.projetos_lei?.nome || '—'}</p>
+                    <p className="text-[10px] text-blue-500">
+                      Alocado: {formatBRL(fonte.valor)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0 w-32">
+                    <span className="text-xs text-slate-400">R$</span>
+                    <Input
+                      value={fontesValores[fonte.projeto_lei_id] || ''}
+                      onChange={(e) => {
+                        const digits = e.target.value.replace(/\D/g, '')
+                        const masked = digits ? (parseInt(digits, 10) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''
+                        setFontesValores(prev => ({ ...prev, [fonte.projeto_lei_id]: masked }))
+                      }}
+                      placeholder="0,00"
+                      className="text-right font-mono text-sm h-8"
+                    />
+                  </div>
+                </div>
+              ))}
+              <div className="flex justify-between text-xs border-t border-blue-200 pt-2 mt-1">
+                <span className="text-blue-600">Total Lei</span>
+                <span className="font-mono font-bold text-blue-700">{formatBRL(totalFontesLei)}</span>
+              </div>
+              <div className="flex justify-between text-xs">
+                <span className="text-slate-600">naSala (proprio)</span>
+                <span className="font-mono font-bold text-slate-700">{formatBRL(valorProgramado)}</span>
+              </div>
+            </div>
+          )}
 
           {/* Saving */}
           <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 space-y-2">
