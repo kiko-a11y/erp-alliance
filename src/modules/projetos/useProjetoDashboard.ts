@@ -654,17 +654,32 @@ async function fetchProjetoDashboard(projetoId: string): Promise<ProjetoDashboar
     const temPesos = datas.some((d) => d.peso != null && d.peso > 0)
     const totalPesos = temPesos ? datas.reduce((s, d) => s + (d.peso || 0), 0) : 0
 
-    // Calcular receita total que deve ser rateada (tudo exceto bilheteria e bar)
-    // Bilheteria e bar têm valor por data (campos próprios)
-    const receitasBilheteriaBar = new Set(['Bilheteria', 'Venda Bar', 'Venda de Bar', 'Bar'])
+    // Separar receitas que têm dados por data vs receitas rateáveis
+    const receitasPorDataTipos = new Set(['Bilheteria', 'Venda Bar', 'Venda de Bar', 'Bar', 'Venda Food'])
     const receitaTotalRateavel = (receitas as any[])
-      .filter((r: any) => !receitasBilheteriaBar.has(r.tipo_receita))
+      .filter((r: any) => !receitasPorDataTipos.has(r.tipo_receita))
       .reduce((s: number, r: any) => s + (r.valor_realizado || 0), 0)
+
+    // Construir mapa de receita por data a partir dos detalhes das receitas
+    const bilheteriaPorData = new Map<string, number>()
+    const barFoodPorData = new Map<string, number>()
+    for (const r of receitas as any[]) {
+      if (!receitasPorDataTipos.has(r.tipo_receita)) continue
+      const porDataArr = r.detalhes?.por_data || []
+      for (const pd of porDataArr) {
+        const val = (pd.pessoas_real || 0) * (pd.tm_real || 0)
+        if (r.tipo_receita === 'Bilheteria') {
+          bilheteriaPorData.set(pd.data_id, (bilheteriaPorData.get(pd.data_id) || 0) + val)
+        } else {
+          barFoodPorData.set(pd.data_id, (barFoodPorData.get(pd.data_id) || 0) + val)
+        }
+      }
+    }
 
     for (const d of datas) {
       const alocado = porData.get(d.id) || 0
-      const receitaBilheteria = d.receita_bilheteria || 0
-      const receitaBar = d.receita_bar || 0
+      const receitaBilheteria = bilheteriaPorData.get(d.id) || (d.receita_bilheteria || 0)
+      const receitaBar = barFoodPorData.get(d.id) || (d.receita_bar || 0)
       let fixoRateado: number
       let receitaRateada: number
 

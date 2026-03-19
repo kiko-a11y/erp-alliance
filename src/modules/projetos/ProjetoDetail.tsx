@@ -166,6 +166,8 @@ export default function ProjetoDetail() {
   const [lotesReal, setLotesReal] = useState<{ nome: string; quantidade: string; preco: string }[]>([])
   // Detalhes: patrocínio (lista de empresas)
   const [patrocinadores, setPatrocinadores] = useState<{ nome: string; valor_previsto: string; valor_realizado: string }[]>([])
+  // Detalhes: por data (para multi-data + receitas público)
+  const [dadosPorData, setDadosPorData] = useState<{ data_id: string; data: string; pessoas_prev: string; tm_prev: string; pessoas_real: string; tm_real: string }[]>([])
 
   const createReceita = useCreateProjetoReceita()
   const updateReceita = useUpdateProjetoReceita()
@@ -303,6 +305,28 @@ export default function ProjetoDetail() {
       setLotesPrev([])
       setLotesReal([])
       setPatrocinadores([])
+      setDadosPorData([])
+    }
+    // Inicializar dadosPorData para projetos multi-data
+    if (proj.multiplas_datas && projetoDatas && projetoDatas.length > 0) {
+      const tipoRec = receita?.tipo_receita || ''
+      if (RECEITAS_PUBLICO.has(tipoRec)) {
+        const det = receita?.detalhes
+        const porDataExistente = (det as any)?.por_data || []
+        setDadosPorData(
+          projetoDatas.map((pd) => {
+            const existing = porDataExistente.find((e: any) => e.data_id === pd.id)
+            return {
+              data_id: pd.id,
+              data: pd.data,
+              pessoas_prev: existing ? String(existing.pessoas_prev || '') : '',
+              tm_prev: existing?.tm_prev ? formatBRL(existing.tm_prev) : '',
+              pessoas_real: existing ? String(existing.pessoas_real || '') : '',
+              tm_real: existing?.tm_real ? formatBRL(existing.tm_real) : '',
+            }
+          })
+        )
+      }
     }
     setReceitaDialog(true)
   }
@@ -314,6 +338,49 @@ export default function ProjetoDetail() {
     let detalhes: ReceitaDetalhes | null = null
 
     if (RECEITAS_PUBLICO.has(tipo)) {
+      // Modo por data (multi-data)
+      if (proj.multiplas_datas && dadosPorData.length > 0) {
+        const porDataProcessado = dadosPorData.map((dd) => ({
+          data_id: dd.data_id,
+          data: dd.data,
+          pessoas_prev: parseInt(dd.pessoas_prev) || 0,
+          tm_prev: parseBRL(dd.tm_prev),
+          pessoas_real: parseInt(dd.pessoas_real) || 0,
+          tm_real: parseBRL(dd.tm_real),
+        }))
+        valorPrevisto = porDataProcessado.reduce((s, d) => s + d.pessoas_prev * d.tm_prev, 0)
+        valorRealizado = porDataProcessado.reduce((s, d) => s + d.pessoas_real * d.tm_real, 0)
+        const pessoasPrevTotal = porDataProcessado.reduce((s, d) => s + d.pessoas_prev, 0)
+        const pessoasRealTotal = porDataProcessado.reduce((s, d) => s + d.pessoas_real, 0)
+        detalhes = {
+          tipo: 'publico',
+          previsto: { pessoas: pessoasPrevTotal, ticket_medio: pessoasPrevTotal > 0 ? Math.round(valorPrevisto / pessoasPrevTotal) : 0 },
+          realizado: { pessoas: pessoasRealTotal, ticket_medio: pessoasRealTotal > 0 ? Math.round(valorRealizado / pessoasRealTotal) : 0 },
+          por_data: porDataProcessado,
+        } as any
+
+        const payload = {
+          tipo_receita: tipo,
+          descricao: receitaForm.descricao || undefined,
+          valor_previsto: valorPrevisto,
+          valor_realizado: valorRealizado,
+          detalhes,
+        }
+
+        if (editingReceita) {
+          updateReceita.mutate(
+            { id: editingReceita.id, projetoId: proj.id, ...payload },
+            { onSuccess: () => setReceitaDialog(false) }
+          )
+        } else {
+          createReceita.mutate(
+            { projeto_id: proj.id, ...payload },
+            { onSuccess: () => setReceitaDialog(false) }
+          )
+        }
+        return
+      }
+
       // Montar lotes se ativo
       const lotesP: LoteItem[] = usarLotes
         ? lotesPrev.filter((l) => l.nome.trim()).map((l) => ({
@@ -1036,12 +1103,17 @@ export default function ProjetoDetail() {
               <Label>Tipo de Receita *</Label>
               <Input
                 value={receitaForm.tipo_receita}
-                onChange={(e) =>
-                  setReceitaForm((prev) => ({
-                    ...prev,
-                    tipo_receita: e.target.value,
-                  }))
-                }
+                onChange={(e) => {
+                  const novoTipo = e.target.value
+                  setReceitaForm((prev) => ({ ...prev, tipo_receita: novoTipo }))
+                  // Inicializar dadosPorData quando muda pra tipo público em multi-data
+                  if (proj.multiplas_datas && projetoDatas && RECEITAS_PUBLICO.has(novoTipo) && dadosPorData.length === 0) {
+                    setDadosPorData(projetoDatas.map((pd) => ({
+                      data_id: pd.id, data: pd.data,
+                      pessoas_prev: '', tm_prev: '', pessoas_real: '', tm_real: '',
+                    })))
+                  }
+                }}
                 placeholder="Ex: Fee, Producao, Midia"
                 disabled={!!editingReceita}
               />
@@ -1086,7 +1158,61 @@ export default function ProjetoDetail() {
                   </div>
                 )}
 
-                {usarLotes ? (
+                {/* MODO POR DATA (multi-data) */}
+                {projeto.multiplas_datas && dadosPorData.length > 0 ? (
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold text-slate-500">Valores por data do evento</p>
+                    <div className="space-y-2">
+                      {dadosPorData.map((dd, idx) => {
+                        const prevTotal = (parseInt(dd.pessoas_prev) || 0) * parseBRL(dd.tm_prev)
+                        const realTotal = (parseInt(dd.pessoas_real) || 0) * parseBRL(dd.tm_real)
+                        return (
+                          <div key={dd.data_id} className="rounded-lg border p-3 space-y-2">
+                            <p className="text-xs font-medium text-slate-700">{formatDateBR(dd.data)}</p>
+                            <div className="grid grid-cols-2 gap-3">
+                              <div className="rounded bg-blue-50/50 p-2 space-y-1">
+                                <p className="text-[10px] font-semibold text-blue-600">Previsto</p>
+                                <div className="grid grid-cols-3 gap-1.5 items-end">
+                                  <div>
+                                    <Label className="text-[10px]">Pessoas</Label>
+                                    <Input type="number" value={dd.pessoas_prev} className="h-7 text-xs"
+                                      onChange={(e) => { const n = [...dadosPorData]; n[idx] = { ...n[idx], pessoas_prev: e.target.value }; setDadosPorData(n) }} />
+                                  </div>
+                                  <div>
+                                    <Label className="text-[10px]">TM</Label>
+                                    <Input value={dd.tm_prev} className="h-7 text-xs"
+                                      onChange={(e) => { const n = [...dadosPorData]; n[idx] = { ...n[idx], tm_prev: maskBRL(e.target.value) }; setDadosPorData(n) }} />
+                                  </div>
+                                  <p className="text-[10px] text-right font-medium pb-1">= {formatBRL(prevTotal)}</p>
+                                </div>
+                              </div>
+                              <div className="rounded bg-green-50/50 p-2 space-y-1">
+                                <p className="text-[10px] font-semibold text-green-600">Realizado</p>
+                                <div className="grid grid-cols-3 gap-1.5 items-end">
+                                  <div>
+                                    <Label className="text-[10px]">Pessoas</Label>
+                                    <Input type="number" value={dd.pessoas_real} className="h-7 text-xs"
+                                      onChange={(e) => { const n = [...dadosPorData]; n[idx] = { ...n[idx], pessoas_real: e.target.value }; setDadosPorData(n) }} />
+                                  </div>
+                                  <div>
+                                    <Label className="text-[10px]">TM</Label>
+                                    <Input value={dd.tm_real} className="h-7 text-xs"
+                                      onChange={(e) => { const n = [...dadosPorData]; n[idx] = { ...n[idx], tm_real: maskBRL(e.target.value) }; setDadosPorData(n) }} />
+                                  </div>
+                                  <p className="text-[10px] text-right font-medium pb-1">= {formatBRL(realTotal)}</p>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                    <div className="flex justify-between text-sm font-medium pt-1">
+                      <span>Total Previsto: {formatBRL(dadosPorData.reduce((s, d) => s + (parseInt(d.pessoas_prev) || 0) * parseBRL(d.tm_prev), 0))}</span>
+                      <span>Total Realizado: {formatBRL(dadosPorData.reduce((s, d) => s + (parseInt(d.pessoas_real) || 0) * parseBRL(d.tm_real), 0))}</span>
+                    </div>
+                  </div>
+                ) : usarLotes ? (
                   /* ── MODO LOTES ── */
                   <>
                     {/* Lotes Previsto */}
