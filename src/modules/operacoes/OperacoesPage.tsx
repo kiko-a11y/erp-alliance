@@ -35,6 +35,7 @@ import {
   ArrowUp,
   ArrowDown,
   ArrowUpDown,
+  ExternalLink,
 } from 'lucide-react'
 
 type ViewMode = 'board' | 'lista'
@@ -554,6 +555,17 @@ function OperacaoCard({
               .map(([k, v]) => `${k}: ${(v as string[]).join(', ')}`)
               .join(' · ')}
           </p>
+        )}
+        {operacao.link_drive && (
+          <a
+            href={operacao.link_drive}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            className="inline-flex items-center gap-1 text-xs text-blue-500 hover:text-blue-700 hover:underline mt-0.5"
+          >
+            <ExternalLink className="h-3 w-3" /> Drive
+          </a>
         )}
       </div>
 
