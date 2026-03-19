@@ -418,14 +418,21 @@ export function useDeleteContaReceber() {
 
   return useMutation({
     mutationFn: async (id: string) => {
+      // Desvincular extrato_lancamentos
+      await (supabase as any).from('extrato_lancamentos').update({ conta_receber_id: null }).eq('conta_receber_id', id)
       // Deletar recebimentos vinculados primeiro
-      await (supabase as any).from('recebimentos').delete().eq('conta_receber_id', id)
+      const { error: errRec } = await (supabase as any).from('recebimentos').delete().eq('conta_receber_id', id)
+      if (errRec) throw new Error(`Erro ao deletar recebimentos: ${errRec.message}`)
       // Deletar a conta
       const { error } = await (supabase as any).from('contas_receber').delete().eq('id', id)
       if (error) throw new Error(error.message)
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['contas-receber'] })
+      queryClient.invalidateQueries({ queryKey: ['contas-receber-totais'] })
+    },
+    onError: (err) => {
+      alert(`Erro ao excluir: ${err instanceof Error ? err.message : 'Erro desconhecido'}`)
     },
   })
 }
