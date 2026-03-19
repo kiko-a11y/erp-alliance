@@ -707,27 +707,23 @@ export default function OrcamentoPage() {
   // ---------- Drag and drop para reordenar ----------
 
   const dragItemRef = useRef<string | null>(null)
-  const dragOverRef = useRef<string | null>(null)
 
   const handleRowDragStart = useCallback((itemId: string) => {
     dragItemRef.current = itemId
   }, [])
 
-  const handleRowDragOver = useCallback((e: React.DragEvent, targetId: string) => {
+  const handleRowDragOver = useCallback((e: React.DragEvent, _targetId: string) => {
     e.preventDefault()
-    dragOverRef.current = targetId
   }, [])
 
-  const handleRowDragEnd = useCallback(async () => {
+  const handleRowDrop = useCallback(async (targetId: string) => {
     const dragId = dragItemRef.current
-    const dropId = dragOverRef.current
     dragItemRef.current = null
-    dragOverRef.current = null
 
-    if (!dragId || !dropId || dragId === dropId || !itens) return
+    if (!dragId || !targetId || dragId === targetId || !itens) return
 
     const dragItem = itens.find((i) => i.id === dragId)
-    const dropItem = itens.find((i) => i.id === dropId)
+    const dropItem = itens.find((i) => i.id === targetId)
     if (!dragItem || !dropItem || dragItem.grupo_id !== dropItem.grupo_id) return
 
     // Pegar itens do grupo ordenados
@@ -736,7 +732,7 @@ export default function OrcamentoPage() {
       .sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0))
 
     const fromIdx = grupoItems.findIndex((i) => i.id === dragId)
-    const toIdx = grupoItems.findIndex((i) => i.id === dropId)
+    const toIdx = grupoItems.findIndex((i) => i.id === targetId)
     if (fromIdx < 0 || toIdx < 0) return
 
     // Reordenar: remove da posição original e insere na nova
@@ -755,11 +751,10 @@ export default function OrcamentoPage() {
             .eq('id', reordered[i].id)
         }
       }
-      // Refetch para atualizar a tela
-      queryClient.invalidateQueries({ queryKey: ['projeto-itens-orcamento', id] })
     } catch {
-      queryClient.invalidateQueries({ queryKey: ['projeto-itens-orcamento', id] })
+      // silencioso
     }
+    queryClient.invalidateQueries({ queryKey: ['projeto-itens-orcamento', id] })
   }, [itens, id, queryClient])
 
   // ---------- Selecao multipla ----------
@@ -1519,7 +1514,7 @@ export default function OrcamentoPage() {
                   onProgramarPagamento={handleProgramarPagamento}
                   onDragStart={handleRowDragStart}
                   onDragOver={handleRowDragOver}
-                  onDragEnd={handleRowDragEnd}
+                  onRowDrop={handleRowDrop}
                   onAddItem={handleAddItem}
                   columnOrder={columnOrder}
                   colWidths={colWidths}

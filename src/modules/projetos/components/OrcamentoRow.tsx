@@ -30,7 +30,7 @@ interface OrcamentoRowProps {
   onProgramarPagamentoItem: (item: ProjetoItemOrcamento) => void
   onDragStart?: (itemId: string) => void
   onDragOver?: (e: React.DragEvent, itemId: string) => void
-  onDragEnd?: () => void
+  onDrop?: (targetId: string) => void
   canEditOrcado: boolean
   isConvidado: boolean
   colorBorder: string
@@ -184,7 +184,7 @@ function OrcamentoRowInner({
   onProgramarPagamentoItem,
   onDragStart,
   onDragOver,
-  onDragEnd,
+  onDrop,
   canEditOrcado,
   isConvidado,
   colorBorder,
@@ -739,7 +739,7 @@ function OrcamentoRowInner({
         onDragStart?.(item.id)
       }}
       onDragOver={onDragOver ? (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; onDragOver(e, item.id) } : undefined}
-      onDrop={(e) => { e.preventDefault(); setCanDrag(false); onDragEnd?.() }}
+      onDrop={(e) => { e.preventDefault(); setCanDrag(false); onDrop?.(item.id) }}
       onDragEnd={() => { setCanDrag(false) }}
     >
       <td className="sticky left-0 z-10 bg-inherit min-w-[60px] px-0.5 py-0.5 border-r border-slate-100">

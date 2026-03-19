@@ -30,7 +30,7 @@ interface GrupoSectionProps {
   onProgramarPagamento: (item: ProjetoItemOrcamento) => void
   onDragStart: (itemId: string) => void
   onDragOver: (e: React.DragEvent, itemId: string) => void
-  onDragEnd: () => void
+  onRowDrop: (targetId: string) => void
   onAddItem: (grupoId: string) => void
   columnOrder: string[]
   colWidths: Record<string, number>
@@ -59,7 +59,7 @@ export default function GrupoSection({
   onProgramarPagamento,
   onDragStart,
   onDragOver,
-  onDragEnd,
+  onRowDrop,
   onAddItem,
   columnOrder,
   colWidths,
@@ -372,7 +372,7 @@ export default function GrupoSection({
             onProgramarPagamentoItem={onProgramarPagamento}
             onDragStart={onDragStart}
             onDragOver={onDragOver}
-            onDragEnd={onDragEnd}
+            onDrop={onRowDrop}
             canEditOrcado={canEditOrcado}
             isConvidado={isConvidado}
             colorBorder={colors.border}
