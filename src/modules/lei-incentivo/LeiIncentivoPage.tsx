@@ -1,5 +1,7 @@
 import { useState, useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { supabase } from '@/lib/supabase'
 import {
   Search,
   Plus,
@@ -201,6 +203,32 @@ function ProjetosLeiTab() {
           Erro ao carregar projetos de lei: {error.message}
         </div>
       )}
+
+      {/* Cards Resumo */}
+      {data?.data && data.data.length > 0 && (() => {
+        const totalInscrito = data.data.reduce((s: number, pl: any) => s + (pl.valor_inscrito || 0), 0)
+        const totalCaptado = data.data.reduce((s: number, pl: any) => s + (pl.valor_captado || 0), 0)
+        const totalDisponivel = totalInscrito - totalCaptado
+        const pctCaptado = totalInscrito > 0 ? ((totalCaptado / totalInscrito) * 100).toFixed(1) : '0'
+        return (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="rounded-lg border bg-white p-4">
+              <p className="text-xs font-medium text-slate-500 uppercase">Total Aprovado</p>
+              <p className="text-xl font-bold text-slate-800 mt-1">{formatBRL(totalInscrito)}</p>
+              <p className="text-xs text-slate-400">{data.data.length} projeto(s) de lei</p>
+            </div>
+            <div className="rounded-lg border bg-white p-4">
+              <p className="text-xs font-medium text-slate-500 uppercase">Total Captado</p>
+              <p className="text-xl font-bold text-green-600 mt-1">{formatBRL(totalCaptado)}</p>
+              <p className="text-xs text-slate-400">{pctCaptado}% do aprovado</p>
+            </div>
+            <div className="rounded-lg border bg-white p-4">
+              <p className="text-xs font-medium text-slate-500 uppercase">Disponivel para Captacao</p>
+              <p className="text-xl font-bold text-blue-600 mt-1">{formatBRL(totalDisponivel)}</p>
+            </div>
+          </div>
+        )
+      })()}
 
       {/* Tabela */}
       <div className="rounded-lg border border-slate-200 bg-white">
@@ -501,6 +529,21 @@ function PatrocinadoresTab() {
   const { data, isLoading, error } = usePatrocinadores(filters)
   const totalPages = data ? Math.ceil(data.count / PAGE_SIZE) : 0
 
+  // Buscar total captado por patrocinador
+  const { data: totaisCaptados } = useQuery({
+    queryKey: ['patrocinadores-totais-captados'],
+    queryFn: async () => {
+      const { data: alocs } = await (supabase as any)
+        .from('alocacoes_incentivo')
+        .select('patrocinador_id, valor')
+      const map = new Map<string, number>()
+      for (const a of (alocs ?? []) as any[]) {
+        map.set(a.patrocinador_id, (map.get(a.patrocinador_id) || 0) + (a.valor || 0))
+      }
+      return map
+    },
+  })
+
   function handleEdit(id: string) {
     setEditingId(id)
     setDialogOpen(true)
@@ -542,6 +585,7 @@ function PatrocinadoresTab() {
               <TableHead>Razao Social</TableHead>
               <TableHead>CNPJ</TableHead>
               <TableHead>Contato</TableHead>
+              <TableHead className="text-right">Total Captado</TableHead>
               <TableHead>Cliente Vinculado</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="w-[60px]" />
@@ -551,14 +595,14 @@ function PatrocinadoresTab() {
             {isLoading ? (
               Array.from({ length: 5 }).map((_, i) => (
                 <TableRow key={i}>
-                  {Array.from({ length: 6 }).map((_, j) => (
+                  {Array.from({ length: 7 }).map((_, j) => (
                     <TableCell key={j}><Skeleton className="h-4 w-24" /></TableCell>
                   ))}
                 </TableRow>
               ))
             ) : data?.data.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="h-32 text-center text-slate-500">
+                <TableCell colSpan={7} className="h-32 text-center text-slate-500">
                   Nenhum patrocinador cadastrado.
                 </TableCell>
               </TableRow>
@@ -572,6 +616,9 @@ function PatrocinadoresTab() {
                   <TableCell className="text-sm">
                     {p.contato?.responsavel && <p className="text-slate-700">{p.contato.responsavel}</p>}
                     {p.contato?.email && <p className="text-xs text-slate-500">{p.contato.email}</p>}
+                  </TableCell>
+                  <TableCell className="text-right font-mono text-sm">
+                    {totaisCaptados?.get(p.id) ? formatBRL(totaisCaptados.get(p.id)!) : '—'}
                   </TableCell>
                   <TableCell className="text-sm text-slate-600">
                     {p.clientes?.razao_social ?? '-'}
