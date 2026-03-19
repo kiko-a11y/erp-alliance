@@ -492,8 +492,9 @@ export default function OrcamentoPage() {
     if (!itens) return []
     if (!temVersoes) return itens // sem versões = mostra tudo
     if (versaoAtiva === null) return itens // consolidado = mostra tudo
-    return itens.filter((item) => item.versao_id === versaoAtiva)
-  }, [itens, temVersoes, versaoAtiva])
+    // Versão específica: itens dessa versão + itens sem versão (legados)
+    return itens.filter((item) => item.versao_id === versaoAtiva || (!item.versao_id && versoes?.[0]?.id === versaoAtiva))
+  }, [itens, temVersoes, versaoAtiva, versoes])
 
   const itensByGrupo = useMemo(() => {
     const map = new Map<string, ProjetoItemOrcamento[]>()
@@ -1365,65 +1366,99 @@ export default function OrcamentoPage() {
 
         {/* Abas de versão */}
         {temVersoes && (
-          <div className="flex items-center gap-1 flex-wrap -mt-2">
-            <button
-              type="button"
-              onClick={() => setVersaoAtiva(null)}
-              className={`px-3 py-1.5 rounded-t-lg text-sm font-medium transition-colors ${
-                versaoAtiva === null
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              Consolidado
-            </button>
-            {versoes?.map((v) => (
+          <div className="space-y-2 -mt-2">
+            <div className="flex items-center gap-1 flex-wrap">
               <button
-                key={v.id}
                 type="button"
-                onClick={() => setVersaoAtiva(v.id)}
-                className={`px-3 py-1.5 rounded-t-lg text-sm font-medium transition-colors flex items-center gap-1.5 ${
-                  versaoAtiva === v.id
+                onClick={() => setVersaoAtiva(null)}
+                className={`px-3 py-1.5 rounded-t-lg text-sm font-medium transition-colors ${
+                  versaoAtiva === null
                     ? 'bg-blue-600 text-white'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
-                {v.nome || `V${v.numero}`}
-                {v.status === 'aprovada' && <span className="text-green-400">✓</span>}
+                Consolidado
               </button>
-            ))}
-            <button
-              type="button"
-              onClick={async () => {
-                if (!id || !user) return
-                const nextNum = (versoes?.length ?? 0) + 1
-                const nova = await createVersao.mutateAsync({
-                  projeto_id: id,
-                  numero: nextNum,
-                  created_by: user.id,
-                })
-                setVersaoAtiva(nova.id)
-              }}
-              className="px-3 py-1.5 rounded-t-lg text-sm font-medium bg-slate-50 text-blue-600 hover:bg-blue-50 border border-dashed border-blue-300"
-            >
-              + Nova Versao
-            </button>
-            {versaoAtual && versaoAtual.status === 'em_edicao' && (
+              {versoes?.map((v) => {
+                // Calcular total da versão
+                const itensVersao = (itens ?? []).filter((i) => i.versao_id === v.id)
+                const totalVersao = itensVersao.reduce((s, i) => s + calcTotal(i.qtd_orcado, i.dias_orcado, i.valor_unitario_orcado), 0)
+                return (
+                  <button
+                    key={v.id}
+                    type="button"
+                    onClick={() => setVersaoAtiva(v.id)}
+                    className={`px-3 py-1.5 rounded-t-lg text-sm font-medium transition-colors flex items-center gap-1.5 ${
+                      versaoAtiva === v.id
+                        ? 'bg-blue-600 text-white'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    {v.nome || `V${v.numero}`}
+                    {v.status === 'aprovada' && <span className="text-green-400">✓</span>}
+                    {totalVersao > 0 && (
+                      <span className={`text-[10px] ${versaoAtiva === v.id ? 'text-blue-200' : 'text-slate-400'}`}>
+                        {formatBRL(totalVersao)}
+                      </span>
+                    )}
+                  </button>
+                )
+              })}
               <button
                 type="button"
-                onClick={() => {
-                  if (!versaoAtual || !id) return
-                  updateVersao.mutate({
-                    id: versaoAtual.id,
-                    projetoId: id,
-                    status: 'aprovada',
-                    data_aprovacao: new Date().toISOString(),
+                onClick={async () => {
+                  if (!id || !user) return
+                  const nextNum = (versoes?.length ?? 0) + 1
+                  const nova = await createVersao.mutateAsync({
+                    projeto_id: id,
+                    numero: nextNum,
+                    created_by: user.id,
                   })
+                  setVersaoAtiva(nova.id)
                 }}
-                className="px-3 py-1.5 rounded-t-lg text-sm font-medium bg-green-50 text-green-700 hover:bg-green-100 border border-green-300"
+                className="px-3 py-1.5 rounded-t-lg text-sm font-medium bg-slate-50 text-blue-600 hover:bg-blue-50 border border-dashed border-blue-300"
               >
-                ✓ Aprovar {versaoAtual.nome || `V${versaoAtual.numero}`}
+                + Nova Versao
               </button>
+            </div>
+            {/* Botões de ação da versão (fora da aba) */}
+            {versaoAtual && (
+              <div className="flex items-center gap-2 ml-1">
+                {versaoAtual.status === 'em_edicao' ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-7 text-xs text-green-700 border-green-300 hover:bg-green-50"
+                    onClick={() => {
+                      if (!confirm(`Aprovar ${versaoAtual.nome || 'V' + versaoAtual.numero}? A versao ficara somente leitura.`)) return
+                      updateVersao.mutate({
+                        id: versaoAtual.id,
+                        projetoId: id!,
+                        status: 'aprovada',
+                        data_aprovacao: new Date().toISOString(),
+                      })
+                    }}
+                  >
+                    ✓ Aprovar {versaoAtual.nome || `V${versaoAtual.numero}`}
+                  </Button>
+                ) : (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-7 text-xs text-amber-700 border-amber-300 hover:bg-amber-50"
+                    onClick={() => {
+                      updateVersao.mutate({
+                        id: versaoAtual.id,
+                        projetoId: id!,
+                        status: 'em_edicao',
+                        data_aprovacao: null,
+                      })
+                    }}
+                  >
+                    Reabrir {versaoAtual.nome || `V${versaoAtual.numero}`}
+                  </Button>
+                )}
+              </div>
             )}
           </div>
         )}
@@ -1441,6 +1476,14 @@ export default function OrcamentoPage() {
                   numero: 1,
                   created_by: user.id,
                 })
+                // Migrar itens existentes (sem versão) para a V1
+                const { supabase: sb } = await import('@/lib/supabase')
+                await (sb as any)
+                  .from('projeto_itens_orcamento')
+                  .update({ versao_id: nova.id })
+                  .eq('projeto_id', id)
+                  .is('versao_id', null)
+                queryClient.invalidateQueries({ queryKey: ['itens-orcamento', id] })
                 setVersaoAtiva(nova.id)
               }}
             >
