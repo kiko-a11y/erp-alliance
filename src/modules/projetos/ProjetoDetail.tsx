@@ -1086,7 +1086,7 @@ export default function ProjetoDetail() {
 
       {/* Dialog de Receita */}
       <Dialog open={receitaDialog} onOpenChange={setReceitaDialog}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {editingReceita ? 'Editar Receita' : 'Nova Receita'}
