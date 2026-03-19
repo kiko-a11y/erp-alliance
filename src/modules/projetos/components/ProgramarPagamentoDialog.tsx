@@ -52,9 +52,14 @@ const FORMAS_PAGAMENTO = [
   { value: 'concessionaria', label: 'Concessionaria' },
 ]
 
-const ALIQUOTAS = {
-  presumido: { pis: 0.65, cofins: 3.0, irrf: 1.5, csll: 1.0 },
-  real: { pis: 1.65, cofins: 7.6, irrf: 1.5, csll: 1.0 },
+// Alíquotas de retenção padrão (Lei 10.833/2003)
+// Na prática, PIS/COFINS/CSLL/IRRF sobre serviços são fixos, não mudam por regime
+// O regime do fornecedor define se retém ou não (Simples/MEI = não retém federais)
+const ALIQUOTAS_RETENCAO = {
+  irrf: 1.5,
+  pis: 0.65,
+  cofins: 3.0,
+  csll: 1.0,
 }
 
 export default function ProgramarPagamentoDialog({
@@ -87,7 +92,7 @@ export default function ProgramarPagamentoDialog({
 
   // Tax retention state
   const [issRetido, setIssRetido] = useState(false)
-  const [regimeTributario, setRegimeTributario] = useState<'presumido' | 'real'>('presumido')
+  const [fornecedorSimples, setFornecedorSimples] = useState(false) // true = Simples/MEI, não retém federais
   const [irrfRetido, setIrrfRetido] = useState(false)
   const [irrfValorStr, setIrrfValorStr] = useState('')
   const [pisRetido, setPisRetido] = useState(false)
@@ -129,7 +134,7 @@ export default function ProgramarPagamentoDialog({
     // Reset tax state
     setNfData(null)
     setIssRetido(false)
-    setRegimeTributario('presumido')
+    setFornecedorSimples(false)
     setIrrfRetido(false)
     setIrrfValorStr('')
     setPisRetido(false)
@@ -142,6 +147,21 @@ export default function ProgramarPagamentoDialog({
     setForm({ forma_pagamento: 'pix', numero_nf: '', nf_recebida_id: '' })
     setParcelas([{ data: '', valor: '' }])
     setNfFile(null)
+    // Buscar regime tributário do fornecedor
+    const fornId = items[0]?.fornecedor_id
+    if (fornId) {
+      (supabase as any)
+        .from('fornecedores')
+        .select('regime_tributario')
+        .eq('id', fornId)
+        .single()
+        .then(({ data }: any) => {
+          if (data?.regime_tributario) {
+            const isSimples = ['simples', 'mei'].includes(data.regime_tributario)
+            setFornecedorSimples(isSimples)
+          }
+        })
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [itemsKey])
 
@@ -192,14 +212,6 @@ export default function ProgramarPagamentoDialog({
     return formatBRL(val)
   }
 
-  function recalcularImpostos(regime: 'presumido' | 'real') {
-    const aliq = ALIQUOTAS[regime]
-    if (irrfRetido) setIrrfValorStr(calcRetencao(aliq.irrf))
-    if (pisRetido) setPisValorStr(calcRetencao(aliq.pis))
-    if (cofinsRetido) setCofinsValorStr(calcRetencao(aliq.cofins))
-    if (csllRetido) setCsllValorStr(calcRetencao(aliq.csll))
-  }
-
   function addParcela() {
     setParcelas(prev => [...prev, { data: '', valor: '' }])
   }
@@ -240,30 +252,29 @@ export default function ProgramarPagamentoDialog({
           if (parsed.numero_nf) {
             setForm(f => ({ ...f, numero_nf: parsed.numero_nf || f.numero_nf }))
           }
-          // Auto-fill ISS
+          // Auto-fill ISS (retém independente do regime)
           if (parsed.iss_retido && parsed.iss_valor) {
             setIssRetido(true)
           }
-          // Auto-fill IRRF
-          if (parsed.irrf_valor && parsed.irrf_valor > 0) {
-            setIrrfRetido(true)
-            setIrrfValorStr(formatBRL(parsed.irrf_valor))
+          // Impostos federais: só retém se fornecedor NÃO é Simples/MEI
+          if (!fornecedorSimples) {
+            if (parsed.irrf_valor && parsed.irrf_valor > 0) {
+              setIrrfRetido(true)
+              setIrrfValorStr(formatBRL(parsed.irrf_valor))
+            }
+            if (parsed.pis_valor && parsed.pis_valor > 0) {
+              setPisRetido(true)
+              setPisValorStr(formatBRL(parsed.pis_valor))
+            }
+            if (parsed.cofins_valor && parsed.cofins_valor > 0) {
+              setCofinsRetido(true)
+              setCofinsValorStr(formatBRL(parsed.cofins_valor))
+            }
+            if (parsed.csll_valor && parsed.csll_valor > 0) {
+              setCsllRetido(true)
+              setCsllValorStr(formatBRL(parsed.csll_valor))
           }
-          // Auto-fill PIS
-          if (parsed.pis_valor && parsed.pis_valor > 0) {
-            setPisRetido(true)
-            setPisValorStr(formatBRL(parsed.pis_valor))
-          }
-          // Auto-fill COFINS
-          if (parsed.cofins_valor && parsed.cofins_valor > 0) {
-            setCofinsRetido(true)
-            setCofinsValorStr(formatBRL(parsed.cofins_valor))
-          }
-          // Auto-fill CSLL
-          if (parsed.csll_valor && parsed.csll_valor > 0) {
-            setCsllRetido(true)
-            setCsllValorStr(formatBRL(parsed.csll_valor))
-          }
+          } // end if (!fornecedorSimples)
         }
       } catch {
         // XML parse failed, just use file as attachment
@@ -810,35 +821,13 @@ export default function ProgramarPagamentoDialog({
             <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 space-y-3">
               <p className="text-sm font-medium text-amber-800">Retencoes Tributarias</p>
 
-              {/* Regime selector */}
-              <div className="space-y-1">
-                <Label className="text-xs text-amber-700">Regime Tributario</Label>
-                <div className="flex gap-1.5">
-                  <Button
-                    type="button"
-                    variant={regimeTributario === 'presumido' ? 'default' : 'outline'}
-                    size="sm"
-                    className="h-7 text-xs flex-1"
-                    onClick={() => {
-                      setRegimeTributario('presumido')
-                      recalcularImpostos('presumido')
-                    }}
-                  >
-                    Presumido
-                  </Button>
-                  <Button
-                    type="button"
-                    variant={regimeTributario === 'real' ? 'default' : 'outline'}
-                    size="sm"
-                    className="h-7 text-xs flex-1"
-                    onClick={() => {
-                      setRegimeTributario('real')
-                      recalcularImpostos('real')
-                    }}
-                  >
-                    Lucro Real
-                  </Button>
-                </div>
+              {/* Info regime fornecedor */}
+              <div className="rounded-md bg-amber-100/50 p-2 text-xs text-amber-700">
+                {fornecedorSimples ? (
+                  <p>⚠️ Fornecedor <strong>Simples Nacional / MEI</strong> — impostos federais (IRRF, PIS, COFINS, CSLL) nao sao retidos. Apenas ISS pode ser retido se BH→BH.</p>
+                ) : (
+                  <p>Fornecedor <strong>Lucro Presumido / Real</strong> — aliquotas padrao de retencao aplicadas. Valores editaveis.</p>
+                )}
               </div>
 
               {/* ISS - only for servico */}
@@ -869,13 +858,13 @@ export default function ProgramarPagamentoDialog({
                       onCheckedChange={(checked) => {
                         setIrrfRetido(checked)
                         if (checked && !irrfValorStr) {
-                          setIrrfValorStr(calcRetencao(ALIQUOTAS[regimeTributario].irrf))
+                          setIrrfValorStr(calcRetencao(ALIQUOTAS_RETENCAO.irrf))
                         }
                         if (!checked) setIrrfValorStr('')
                       }}
                     />
                     <span className="text-xs font-medium text-amber-800">IRRF</span>
-                    <span className="text-[10px] text-amber-600">({ALIQUOTAS[regimeTributario].irrf}%)</span>
+                    <span className="text-[10px] text-amber-600">({ALIQUOTAS_RETENCAO.irrf}%)</span>
                   </div>
                 </div>
                 {irrfRetido && (
@@ -898,13 +887,13 @@ export default function ProgramarPagamentoDialog({
                       onCheckedChange={(checked) => {
                         setPisRetido(checked)
                         if (checked && !pisValorStr) {
-                          setPisValorStr(calcRetencao(ALIQUOTAS[regimeTributario].pis))
+                          setPisValorStr(calcRetencao(ALIQUOTAS_RETENCAO.pis))
                         }
                         if (!checked) setPisValorStr('')
                       }}
                     />
                     <span className="text-xs font-medium text-amber-800">PIS</span>
-                    <span className="text-[10px] text-amber-600">({ALIQUOTAS[regimeTributario].pis}%)</span>
+                    <span className="text-[10px] text-amber-600">({ALIQUOTAS_RETENCAO.pis}%)</span>
                   </div>
                 </div>
                 {pisRetido && (
@@ -927,13 +916,13 @@ export default function ProgramarPagamentoDialog({
                       onCheckedChange={(checked) => {
                         setCofinsRetido(checked)
                         if (checked && !cofinsValorStr) {
-                          setCofinsValorStr(calcRetencao(ALIQUOTAS[regimeTributario].cofins))
+                          setCofinsValorStr(calcRetencao(ALIQUOTAS_RETENCAO.cofins))
                         }
                         if (!checked) setCofinsValorStr('')
                       }}
                     />
                     <span className="text-xs font-medium text-amber-800">COFINS</span>
-                    <span className="text-[10px] text-amber-600">({ALIQUOTAS[regimeTributario].cofins}%)</span>
+                    <span className="text-[10px] text-amber-600">({ALIQUOTAS_RETENCAO.cofins}%)</span>
                   </div>
                 </div>
                 {cofinsRetido && (
@@ -956,13 +945,13 @@ export default function ProgramarPagamentoDialog({
                       onCheckedChange={(checked) => {
                         setCsllRetido(checked)
                         if (checked && !csllValorStr) {
-                          setCsllValorStr(calcRetencao(ALIQUOTAS[regimeTributario].csll))
+                          setCsllValorStr(calcRetencao(ALIQUOTAS_RETENCAO.csll))
                         }
                         if (!checked) setCsllValorStr('')
                       }}
                     />
                     <span className="text-xs font-medium text-amber-800">CSLL</span>
-                    <span className="text-[10px] text-amber-600">({ALIQUOTAS[regimeTributario].csll}%)</span>
+                    <span className="text-[10px] text-amber-600">({ALIQUOTAS_RETENCAO.csll}%)</span>
                   </div>
                 </div>
                 {csllRetido && (
