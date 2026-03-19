@@ -184,12 +184,47 @@ async function createAlocacao(input: {
 }
 
 async function deleteAlocacao(id: string): Promise<void> {
+  // Buscar dados da alocação antes de deletar (para limpar conta_receber)
+  const { data: aloc } = await db
+    .from('alocacoes_incentivo')
+    .select('id, projeto_lei_id, patrocinador_id, valor, projetos_lei(projeto_id, nome), patrocinadores(razao_social)')
+    .eq('id', id)
+    .single()
+
+  // Deletar a alocação
   const { error } = await db
     .from('alocacoes_incentivo')
     .delete()
     .eq('id', id)
 
   if (error) throw new Error(error.message)
+
+  // Deletar a conta a receber correspondente
+  if (aloc?.projetos_lei?.projeto_id && aloc?.projetos_lei?.nome && aloc?.patrocinadores?.razao_social) {
+    const descPattern = `Lei Inc. — ${aloc.projetos_lei.nome} — ${aloc.patrocinadores.razao_social}`
+    await db
+      .from('contas_receber')
+      .delete()
+      .eq('projeto_id', aloc.projetos_lei.projeto_id)
+      .eq('tipo_receita', 'Lei de Incentivo')
+      .like('descricao', `%${descPattern}%`)
+
+    // Atualizar projeto_receitas (subtrair o valor)
+    const { data: receita } = await db
+      .from('projeto_receitas')
+      .select('id, valor_realizado')
+      .eq('projeto_id', aloc.projetos_lei.projeto_id)
+      .eq('tipo_receita', 'Lei de Incentivo')
+      .maybeSingle()
+
+    if (receita) {
+      const novoValor = Math.max(0, (receita.valor_realizado || 0) - (aloc.valor || 0))
+      await db
+        .from('projeto_receitas')
+        .update({ valor_realizado: novoValor })
+        .eq('id', receita.id)
+    }
+  }
 }
 
 // ---------- API: Auto criar conta_receber ----------
