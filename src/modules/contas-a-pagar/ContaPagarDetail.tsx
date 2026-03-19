@@ -174,7 +174,15 @@ export default function ContaPagarDetail() {
           )}
           {conta && ['aprovado_gerente', 'aprovado_diretoria', 'parcial'].includes(conta.status) &&
             (user?.role === 'financeiro' || user?.role === 'diretoria') && (
-            <Button onClick={() => setPagamentoDialogOpen(true)}>
+            <Button
+              type="button"
+              className="bg-emerald-600 hover:bg-emerald-700"
+              onClick={(e) => {
+                e.preventDefault()
+                e.stopPropagation()
+                setPagamentoDialogOpen(true)
+              }}
+            >
               Registrar Pagamento
             </Button>
           )}
