@@ -153,6 +153,7 @@ export default function OperacoesPage() {
   const [busca, setBusca] = useState('')
   const [statusFilters, setStatusFilters] = useState<StatusOperacao[]>([])
   const [responsavelFilter, setResponsavelFilter] = useState('')
+  const [squadFilter, setSquadFilter] = useState('')
 
   const filters: OperacaoFilters = {
     busca: busca || undefined,
@@ -167,9 +168,28 @@ export default function OperacoesPage() {
   const { data: teamMembers = [] } = useTeamMembers()
   const updateOperacao = useUpdateOperacao()
 
-  const operacoes = result?.data ?? []
+  const operacoesRaw = result?.data ?? []
   const statusOptions = STATUS_BY_QUADRO[quadro]
   const quadroLabel = QUADRO_OPTIONS.find(q => q.value === quadro)?.label ?? 'Fluxo'
+
+  // Filtro por squad (client-side — equipe é JSONB)
+  const operacoes = useMemo(() => {
+    if (!squadFilter) return operacoesRaw
+    return operacoesRaw.filter(op => {
+      // Checar se o nome está em qualquer campo de equipe
+      if (op.equipe) {
+        for (const nomes of Object.values(op.equipe)) {
+          if (Array.isArray(nomes) && nomes.some(n => typeof n === 'string' && n.toLowerCase().includes(squadFilter.toLowerCase()))) {
+            return true
+          }
+        }
+      }
+      // Checar se é o responsável
+      const resNome = teamMembers.find(m => m.id === op.responsavel_id)?.nome
+      if (resNome && resNome.toLowerCase().includes(squadFilter.toLowerCase())) return true
+      return false
+    })
+  }, [operacoesRaw, squadFilter, teamMembers])
 
   // Group by grupo for board view
   const grouped = useMemo(() => {
@@ -360,6 +380,15 @@ export default function OperacoesPage() {
             <SelectItem value="all">Todos</SelectItem>
             {teamMembers.map(m => (
               <SelectItem key={m.id} value={m.id}>{m.nome}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={squadFilter || 'all'} onValueChange={v => setSquadFilter(v === 'all' ? '' : v)}>
+          <SelectTrigger className="w-40"><SelectValue placeholder="Squad" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos (Squad)</SelectItem>
+            {teamMembers.map(m => (
+              <SelectItem key={m.id} value={m.nome}>{m.nome}</SelectItem>
             ))}
           </SelectContent>
         </Select>

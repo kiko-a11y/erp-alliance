@@ -141,7 +141,7 @@ export function statusToGrupo(status: StatusOperacao, responsavelNome?: string):
 
 // ---------- Campos válidos de equipe ----------
 
-export const EQUIPE_FIELDS_VALIDOS = ['planejamento', 'criacao', 'arquitetura', 'producao', 'squad'] as const
+export const EQUIPE_FIELDS_VALIDOS = ['planejamento', 'criacao', 'arquitetura', 'producao', 'atendimento', 'squad'] as const
 
 // ---------- BU → Fluxo mapping ----------
 
