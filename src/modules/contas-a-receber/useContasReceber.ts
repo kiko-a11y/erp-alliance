@@ -173,7 +173,7 @@ async function updateContaReceber(id: string, input: Partial<ContaReceberInsert>
 async function fetchRecebimentos(contaReceberId: string): Promise<Recebimento[]> {
   const { data, error } = await db
     .from('recebimentos')
-    .select('*, users:users!recebimentos_created_by_fkey(nome), contas_bancarias(nome, banco_nome)')
+    .select('*, users:users(nome), contas_bancarias(nome, banco_nome)')
     .eq('conta_receber_id', contaReceberId)
     .order('data_recebimento', { ascending: true })
 
