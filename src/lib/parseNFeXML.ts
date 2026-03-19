@@ -357,9 +357,105 @@ function parseNFSe(doc: Document): NFDataExtended | null {
   }
 }
 
+// ---------- Parser NFS-e SPED (novo padrão nacional) ----------
+
+function parseNFSeSPED(doc: Document): NFDataExtended | null {
+  const infNFSe = doc.querySelector('infNFSe')
+  if (!infNFSe) return null
+
+  // Chave de acesso
+  const chaveAcesso = infNFSe.getAttribute('Id')?.replace('NFS', '') || undefined
+
+  // Número da NFS-e
+  const numeroNf = getTagText(infNFSe, 'nNFSe')
+
+  // Emitente
+  const emit = infNFSe.querySelector('emit')
+  const emitenteCnpj = getTagText(emit || doc, 'CNPJ')
+  const emitenteRazao = getTagText(emit || doc, 'xNome')
+
+  // Endereço emitente
+  const enderEmit = emit?.querySelector('enderNac')
+  const municipioEmitente = getTagText(infNFSe, 'xLocEmi') || undefined
+  const ufEmitente = getTagText(enderEmit || doc, 'UF')
+
+  // Tomador (quem contratou o serviço)
+  const dps = infNFSe.querySelector('DPS')
+  const toma = dps?.querySelector('toma')
+  const destCnpj = getTagText(toma || doc, 'CNPJ')
+
+  // Data emissão
+  const dhEmi = getTagText(dps || doc, 'dhEmi')
+  const dataEmissao = dhEmi ? dhEmi.split('T')[0] : undefined
+
+  // Valores principais
+  const valoresNfse = infNFSe.querySelector('valores')
+  const valorBC = toReais(getTagText(valoresNfse || doc, 'vBC'))
+  const valorLiquido = toReais(getTagText(valoresNfse || doc, 'vLiq'))
+
+  // ISS
+  const issAliquota = parseFloat(getTagText(valoresNfse || doc, 'pAliqAplic') || '0') || undefined
+  const issValor = toReais(getTagText(valoresNfse || doc, 'vISSQN'))
+
+  // Retenções — buscar na DPS/valores/trib
+  const tribFed = dps?.querySelector('tribFed')
+  const pisCofinsTrib = tribFed?.querySelector('piscofins')
+
+  const pisValor = toReais(getTagText(pisCofinsTrib || doc, 'vPis'))
+  const cofinsValor = toReais(getTagText(pisCofinsTrib || doc, 'vCofins'))
+  const irrfValor = toReais(getTagText(tribFed || doc, 'vRetIRRF'))
+  const csllValor = toReais(getTagText(tribFed || doc, 'vRetCSLL'))
+
+  // Verificar se ISS é retido (tpRetISSQN: 2 = retido pelo tomador)
+  const tribMun = dps?.querySelector('tribMun')
+  const tpRetISSQN = getTagText(tribMun || doc, 'tpRetISSQN')
+  const issRetido = tpRetISSQN === '2'
+
+  // Total retenções do cabeçalho
+  const vTotalRet = toReais(getTagText(valoresNfse || doc, 'vTotalRet'))
+
+  // Descrição do serviço
+  const serv = dps?.querySelector('serv')
+  const descricaoServico = getTagText(serv || doc, 'xDescServ')
+
+  const valor = valorBC || 0
+  const retencoes = vTotalRet || ((issRetido && issValor ? issValor : 0) + (irrfValor || 0) + (csllValor || 0) + (pisValor || 0) + (cofinsValor || 0))
+
+  // PIS/COFINS retidos? — verificar tpRetPisCofins (3 = retido pelo tomador)
+  const tpRetPisCofins = getTagText(pisCofinsTrib || doc, 'tpRetPisCofins')
+  const pisRetido = tpRetPisCofins === '3'
+
+  return {
+    chave_acesso: chaveAcesso,
+    emitente_cnpj: emitenteCnpj,
+    emitente_razao: emitenteRazao,
+    destinatario_cnpj: destCnpj,
+    valor,
+    data_emissao: dataEmissao,
+    numero_nf: numeroNf,
+    serie: undefined,
+    municipio_emitente: municipioEmitente,
+    uf_emitente: ufEmitente,
+    tipo_nf: 'servico',
+    iss_aliquota: issAliquota,
+    iss_valor: issValor,
+    iss_retido: issRetido,
+    icms_valor: undefined,
+    pis_valor: pisRetido ? pisValor : undefined,
+    cofins_valor: pisRetido ? cofinsValor : undefined,
+    irrf_valor: irrfValor,
+    csll_valor: csllValor,
+    descricao_servico: descricaoServico?.slice(0, 1000),
+    itens: descricaoServico
+      ? [{ descricao: descricaoServico.slice(0, 500), valor, quantidade: 1 }]
+      : undefined,
+    valor_liquido: valorLiquido || (valor > 0 ? valor - retencoes : undefined),
+  }
+}
+
 // ---------- Detector de tipo + Wrapper ----------
 
-function detectXMLType(doc: Document): 'nfe' | 'nfse' | 'unknown' {
+function detectXMLType(doc: Document): 'nfe' | 'nfse' | 'nfse-sped' | 'unknown' {
   // NF-e 4.0
   if (
     doc.querySelector('NFe') ||
@@ -367,6 +463,15 @@ function detectXMLType(doc: Document): 'nfe' | 'nfse' | 'unknown' {
     doc.querySelector('infNFe')
   ) {
     return 'nfe'
+  }
+
+  // NFS-e SPED (novo padrão nacional — sped.fazenda.gov.br)
+  if (
+    doc.querySelector('NFSe') ||
+    doc.querySelector('infNFSe') ||
+    doc.querySelector('DPS')
+  ) {
+    return 'nfse-sped'
   }
 
   // NFS-e ABRASF
@@ -403,6 +508,8 @@ export function parseNFeXML(xmlString: string): NFDataExtended | null {
     switch (tipo) {
       case 'nfe':
         return parseNFe(doc)
+      case 'nfse-sped':
+        return parseNFSeSPED(doc)
       case 'nfse':
         return parseNFSe(doc)
       default:

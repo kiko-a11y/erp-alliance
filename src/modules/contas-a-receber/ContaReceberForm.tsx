@@ -259,12 +259,26 @@ export default function ContaReceberForm() {
 
       setNfData(parsed)
 
+      // Preencher campos do form incluindo retenções
+      const ext = parsed as import('@/lib/parseNFeXML').NFDataExtended
       setForm((prev) => ({
         ...prev,
         nf_emitida: true,
         numero_nf: parsed.numero_nf || prev.numero_nf,
         valor: parsed.valor ? maskBRL(parsed.valor.toString()) : prev.valor,
         data_prevista: parsed.data_emissao || prev.data_prevista,
+        descricao: ext.descricao_servico?.slice(0, 200) || prev.descricao,
+        // Retenções
+        iss_retido: ext.iss_retido ?? prev.iss_retido,
+        iss_valor: ext.iss_valor ? maskBRL(ext.iss_valor.toString()) : prev.iss_valor,
+        irrf_retido: !!(ext.irrf_valor && ext.irrf_valor > 0),
+        irrf_valor: ext.irrf_valor ? maskBRL(ext.irrf_valor.toString()) : prev.irrf_valor,
+        pis_retido: !!(ext.pis_valor && ext.pis_valor > 0),
+        pis_valor: ext.pis_valor ? maskBRL(ext.pis_valor.toString()) : prev.pis_valor,
+        cofins_retido: !!(ext.cofins_valor && ext.cofins_valor > 0),
+        cofins_valor: ext.cofins_valor ? maskBRL(ext.cofins_valor.toString()) : prev.cofins_valor,
+        csll_retido: !!(ext.csll_valor && ext.csll_valor > 0),
+        csll_valor: ext.csll_valor ? maskBRL(ext.csll_valor.toString()) : prev.csll_valor,
       }))
 
       setErro('')
