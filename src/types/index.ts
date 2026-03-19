@@ -1178,6 +1178,7 @@ export interface EquipeOperacao {
   criacao?: string[]
   arquitetura?: string[]
   producao?: string[]
+  atendimento?: string[]
   squad?: string[]
 }
 
@@ -1232,6 +1233,9 @@ export interface Operacao {
   ordem: number
   quadro: QuadroOperacao
   equipe?: EquipeOperacao
+  link_drive?: string
+  briefing?: string
+  briefing_arquivos?: Array<{ nome: string; url: string }>
   id_evento?: string
   data_apresentacao?: string
   created_by?: string
@@ -1420,6 +1424,7 @@ export interface OperacaoTarefa {
   status: StatusTarefaOperacao
   data_prazo?: string
   observacao?: string
+  grupo?: string
   ordem: number
   created_by?: string
   created_at: string

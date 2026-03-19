@@ -37,6 +37,7 @@ export default function OperacaoForm({ open, onOpenChange, operacao, quadro }: P
   const [dataDeadline, setDataDeadline] = useState('')
   const [dataEvento, setDataEvento] = useState('')
   const [observacao, setObservacao] = useState('')
+  const [linkDrive, setLinkDrive] = useState('')
   const [equipe, setEquipe] = useState<EquipeOperacao>({})
   const [vincularExistente, setVincularExistente] = useState(false)
   const [projetoExistenteId, setProjetoExistenteId] = useState('')
@@ -100,6 +101,7 @@ export default function OperacaoForm({ open, onOpenChange, operacao, quadro }: P
       setDataDeadline(operacao.data_deadline || '')
       setDataEvento(operacao.data_evento || '')
       setObservacao(operacao.observacao || '')
+      setLinkDrive(operacao.link_drive || '')
       setEquipe(operacao.equipe || {})
     } else {
       setEscritorio('')
@@ -113,6 +115,7 @@ export default function OperacaoForm({ open, onOpenChange, operacao, quadro }: P
       setDataDeadline('')
       setDataEvento('')
       setObservacao('')
+      setLinkDrive('')
       setEquipe({})
       setVincularExistente(false)
       setProjetoExistenteId('')
@@ -154,6 +157,7 @@ export default function OperacaoForm({ open, onOpenChange, operacao, quadro }: P
       data_deadline: dataDeadline || null,
       data_evento: dataEvento || null,
       observacao: observacao || undefined,
+      link_drive: linkDrive || undefined,
       grupo: getGrupo(),
       quadro: getQuadro(),
       equipe: Object.fromEntries(
@@ -379,6 +383,7 @@ export default function OperacaoForm({ open, onOpenChange, operacao, quadro }: P
               { key: 'criacao' as const, label: 'Criação' },
               { key: 'arquitetura' as const, label: 'Arquitetura' },
               { key: 'producao' as const, label: 'Produção' },
+              { key: 'atendimento' as const, label: 'Atendimento' },
               { key: 'squad' as const, label: 'Squad' },
             ]).map(({ key, label }) => (
               <div key={key} className="flex items-start gap-2">
@@ -431,6 +436,17 @@ export default function OperacaoForm({ open, onOpenChange, operacao, quadro }: P
                 </div>
               </div>
             ))}
+          </div>
+
+          {/* Link Drive */}
+          <div>
+            <Label>Link do Drive</Label>
+            <Input
+              value={linkDrive}
+              onChange={e => setLinkDrive(e.target.value)}
+              placeholder="https://drive.google.com/..."
+              type="url"
+            />
           </div>
 
           {/* Observacao */}

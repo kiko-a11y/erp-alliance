@@ -25,6 +25,9 @@ export interface OperacaoInsert {
   ordem?: number
   quadro?: QuadroOperacao
   equipe?: EquipeOperacao
+  link_drive?: string
+  briefing?: string
+  briefing_arquivos?: Array<{ nome: string; url: string }>
   id_evento?: string
   data_apresentacao?: string | null
 }
@@ -36,6 +39,7 @@ export interface TarefaInsert {
   status?: StatusTarefaOperacao
   data_prazo?: string | null
   observacao?: string
+  grupo?: string
   ordem?: number
 }
 
