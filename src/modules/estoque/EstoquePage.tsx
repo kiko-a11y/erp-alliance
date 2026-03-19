@@ -1,9 +1,18 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useEstoqueSaldos, useMovimentacoes } from './useEstoque'
+import { useEstoqueSaldos, useMovimentacoes, useAjusteInventario } from './useEstoque'
+import { useAuth } from '@/contexts/AuthContext'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { formatBRL } from '@/lib/formatters'
 import HelpButton from '@/components/HelpButton'
 import {
@@ -13,14 +22,22 @@ import {
   ArrowUpCircle,
   AlertTriangle,
   History,
+  ClipboardCheck,
+  Loader2,
 } from 'lucide-react'
 
 export default function EstoquePage() {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const { data: saldos, isLoading } = useEstoqueSaldos()
   const { data: ultimasMovs } = useMovimentacoes({ limit: 10 })
+  const ajusteMut = useAjusteInventario()
   const [busca, setBusca] = useState('')
   const [showMovs, setShowMovs] = useState(false)
+  const [ajusteOpen, setAjusteOpen] = useState(false)
+  const [ajusteProdutoId, setAjusteProdutoId] = useState('')
+  const [ajusteQtd, setAjusteQtd] = useState('')
+  const [ajusteObs, setAjusteObs] = useState('')
 
   const filtrados = (saldos ?? []).filter(
     (s) =>
@@ -51,6 +68,10 @@ export default function EstoquePage() {
           <Button variant="outline" onClick={() => navigate('/estoque/saida')}>
             <ArrowUpCircle className="mr-2 h-4 w-4 text-red-500" />
             Saida
+          </Button>
+          <Button variant="outline" onClick={() => { setAjusteOpen(true); setAjusteProdutoId(''); setAjusteQtd(''); setAjusteObs('') }}>
+            <ClipboardCheck className="mr-2 h-4 w-4 text-amber-500" />
+            Ajuste
           </Button>
         </div>
       </div>
@@ -200,6 +221,73 @@ export default function EstoquePage() {
           </table>
         </div>
       )}
+      {/* Dialog de Ajuste de Inventário */}
+      <Dialog open={ajusteOpen} onOpenChange={setAjusteOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Ajuste de Inventario</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-1.5">
+              <Label>Produto *</Label>
+              <select
+                value={ajusteProdutoId}
+                onChange={(e) => setAjusteProdutoId(e.target.value)}
+                className="w-full rounded-md border px-3 py-2 text-sm"
+              >
+                <option value="">Selecione o produto...</option>
+                {(saldos ?? []).map((s) => (
+                  <option key={s.produto_id} value={s.produto_id}>
+                    {s.produto_nome} (saldo: {Number(s.saldo_quantidade).toFixed(2)} {s.unidade})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Quantidade (positiva = encontrou a mais, negativa = a menos) *</Label>
+              <Input
+                type="number"
+                step="0.01"
+                value={ajusteQtd}
+                onChange={(e) => setAjusteQtd(e.target.value)}
+                placeholder="Ex: 5 ou -3"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Observacao (obrigatoria) *</Label>
+              <Textarea
+                value={ajusteObs}
+                onChange={(e) => setAjusteObs(e.target.value)}
+                placeholder="Ex: Contagem fisica 19/03/2026"
+                rows={2}
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="outline" onClick={() => setAjusteOpen(false)}>Cancelar</Button>
+              <Button
+                disabled={!ajusteProdutoId || !ajusteQtd || !ajusteObs.trim() || ajusteMut.isPending}
+                onClick={async () => {
+                  if (!user) return
+                  try {
+                    await ajusteMut.mutateAsync({
+                      produto_id: ajusteProdutoId,
+                      quantidade: parseFloat(ajusteQtd) || 0,
+                      observacao: ajusteObs.trim(),
+                      userId: user.id,
+                    })
+                    setAjusteOpen(false)
+                  } catch (err: any) {
+                    alert(`Erro: ${err?.message || 'Erro desconhecido'}`)
+                  }
+                }}
+              >
+                {ajusteMut.isPending && <Loader2 className="h-4 w-4 animate-spin mr-1" />}
+                Salvar Ajuste
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

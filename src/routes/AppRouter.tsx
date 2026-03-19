@@ -66,7 +66,7 @@ import PublicFormPage from '@/modules/formularios/PublicFormPage'
 import ProdutosPage from '@/modules/estoque/ProdutosPage'
 import EstoquePage from '@/modules/estoque/EstoquePage'
 import MovimentacaoForm from '@/modules/estoque/MovimentacaoForm'
-import CMVPage from '@/modules/estoque/CMVPage'
+import EstoqueDashboardPage from '@/modules/estoque/EstoqueDashboardPage'
 import BoletosDDAPage from '@/modules/boletos-dda/BoletosDDAPage'
 import PainelFinanceiroPage from '@/modules/painel-financeiro/PainelFinanceiroPage'
 import DashboardRecebiveisPage from '@/modules/dashboard-recebiveis/DashboardRecebiveisPage'
@@ -265,7 +265,7 @@ export default function AppRouter() {
               <Route path="estoque" element={<EstoquePage />} />
               <Route path="estoque/entrada" element={<MovimentacaoForm />} />
               <Route path="estoque/saida" element={<MovimentacaoForm />} />
-              <Route path="cmv" element={<CMVPage />} />
+              <Route path="estoque/dashboard" element={<RoleGuard roles={['gerente', 'diretoria']}><EstoqueDashboardPage /></RoleGuard>} />
 
               {/* Boletos DDA — financeiro+ */}
               <Route path="boletos-dda" element={<RoleGuard roles={['financeiro', 'gerente', 'diretoria']}><BoletosDDAPage /></RoleGuard>} />

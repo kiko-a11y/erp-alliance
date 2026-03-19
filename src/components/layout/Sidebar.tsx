@@ -147,7 +147,7 @@ const NAV_SECTIONS: NavSection[] = [
     items: [
       { label: 'Produtos', href: '/produtos', icon: PackageSearch, roles: ALL_ROLES },
       { label: 'Estoque Central', href: '/estoque', icon: Warehouse, roles: ALL_ROLES },
-      { label: 'CMV por Projeto', href: '/cmv', icon: BarChart, roles: GERENTE_UP },
+      { label: 'Dashboard Estoque', href: '/estoque/dashboard', icon: BarChart, roles: GERENTE_UP },
     ],
   },
   {

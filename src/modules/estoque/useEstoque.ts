@@ -226,6 +226,142 @@ export function useCMVProjetos() {
   })
 }
 
+// ==================== DASHBOARD ESTOQUE ====================
+
+export interface EstoqueDashboardData {
+  valorTotalEstoque: number
+  qtdSkus: number
+  entradasMes: { valor: number; qtd: number }
+  saidasMes: { valor: number; qtd: number }
+  abaixoMinimo: EstoqueSaldo[]
+  ultimasMovimentacoes: EstoqueMovimentacao[]
+  porCategoria: { categoria: string; qtdProdutos: number; valorTotal: number }[]
+  topProdutos: { produto: string; qtdSaidas: number; valorSaidas: number }[]
+}
+
+export function useEstoqueDashboard() {
+  return useQuery<EstoqueDashboardData>({
+    queryKey: ['estoque-dashboard'],
+    queryFn: async () => {
+      // 1. Saldos
+      const { data: saldos } = await db.from('estoque_saldos').select('*')
+      const saldosList = (saldos ?? []) as EstoqueSaldo[]
+
+      const valorTotalEstoque = saldosList.reduce(
+        (s, item) => s + Math.round((item.saldo_quantidade || 0) * (item.custo_medio || 0)),
+        0
+      )
+      const qtdSkus = saldosList.length
+      const abaixoMinimo = saldosList.filter((s) => s.abaixo_minimo)
+
+      // 2. Movimentações do mês
+      const now = new Date()
+      const inicioMes = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`
+      const { data: movsMes } = await db
+        .from('estoque_movimentacoes')
+        .select('tipo, custo_total, quantidade')
+        .gte('created_at', inicioMes)
+      const movsMesList = (movsMes ?? []) as any[]
+
+      const entradasMes = { valor: 0, qtd: 0 }
+      const saidasMes = { valor: 0, qtd: 0 }
+      for (const m of movsMesList) {
+        if (m.tipo === 'entrada') {
+          entradasMes.valor += m.custo_total || 0
+          entradasMes.qtd += 1
+        } else if (m.tipo === 'saida') {
+          saidasMes.valor += m.custo_total || 0
+          saidasMes.qtd += 1
+        }
+      }
+
+      // 3. Últimas 10 movimentações
+      const { data: ultimas } = await db
+        .from('estoque_movimentacoes')
+        .select('*, produtos(nome, unidade), projetos(nome)')
+        .order('created_at', { ascending: false })
+        .limit(10)
+
+      // 4. Por categoria
+      const catMap = new Map<string, { qtd: number; valor: number }>()
+      for (const s of saldosList) {
+        const cat = s.categoria_nome || 'Sem categoria'
+        const prev = catMap.get(cat) || { qtd: 0, valor: 0 }
+        prev.qtd += 1
+        prev.valor += Math.round((s.saldo_quantidade || 0) * (s.custo_medio || 0))
+        catMap.set(cat, prev)
+      }
+      const porCategoria = [...catMap.entries()]
+        .map(([categoria, v]) => ({ categoria, qtdProdutos: v.qtd, valorTotal: v.valor }))
+        .sort((a, b) => b.valorTotal - a.valorTotal)
+
+      // 5. Top 10 produtos mais movimentados (saídas)
+      const { data: topData } = await db
+        .from('estoque_movimentacoes')
+        .select('produto_id, quantidade, custo_total, produtos(nome)')
+        .eq('tipo', 'saida')
+      const topMap = new Map<string, { produto: string; qtd: number; valor: number }>()
+      for (const m of (topData ?? []) as any[]) {
+        const pid = m.produto_id
+        const prev = topMap.get(pid) || { produto: m.produtos?.nome || '—', qtd: 0, valor: 0 }
+        prev.qtd += Number(m.quantidade) || 0
+        prev.valor += m.custo_total || 0
+        topMap.set(pid, prev)
+      }
+      const topProdutos = [...topMap.values()]
+        .sort((a, b) => b.valor - a.valor)
+        .slice(0, 10)
+        .map((p) => ({ produto: p.produto, qtdSaidas: p.qtd, valorSaidas: p.valor }))
+
+      return {
+        valorTotalEstoque,
+        qtdSkus,
+        entradasMes,
+        saidasMes,
+        abaixoMinimo,
+        ultimasMovimentacoes: (ultimas ?? []) as EstoqueMovimentacao[],
+        porCategoria,
+        topProdutos,
+      }
+    },
+  })
+}
+
+// ==================== AJUSTE DE INVENTÁRIO ====================
+
+export function useAjusteInventario() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({
+      produto_id,
+      quantidade,
+      observacao,
+      userId,
+    }: {
+      produto_id: string
+      quantidade: number
+      observacao: string
+      userId: string
+    }) => {
+      const { error } = await db.from('estoque_movimentacoes').insert({
+        produto_id,
+        tipo: 'ajuste',
+        quantidade,
+        custo_unitario: 0,
+        custo_total: 0,
+        observacao,
+        created_by: userId,
+      })
+      if (error) throw error
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['estoque-saldos'] })
+      qc.invalidateQueries({ queryKey: ['estoque-dashboard'] })
+      qc.invalidateQueries({ queryKey: ['estoque-movimentacoes'] })
+    },
+  })
+}
+
 // CMV detalhado de um projeto especifico
 export function useCMVDetalheProjeto(projetoId?: string) {
   return useQuery<EstoqueMovimentacao[]>({
