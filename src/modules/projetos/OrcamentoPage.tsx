@@ -28,6 +28,9 @@ import {
   calcTotal,
   GRUPO_COLORS,
   type PagosMap,
+  useProjetoVersoes,
+  useCreateVersao,
+  useUpdateVersao,
 } from './useOrcamento'
 import {
   getColumnsForBU,
@@ -333,10 +336,20 @@ export default function OrcamentoPage() {
   const { data: projetoDatas } = useProjetoDatas(id)
   const { data: pagosMap } = useOrcamentoPagos(id, itens)
   const { data: projetosLeiData } = useProjetosLeiSelect(id)
+  const { data: versoes } = useProjetoVersoes(id)
+  const createVersao = useCreateVersao()
+  const updateVersao = useUpdateVersao()
 
   const createItem = useCreateItemOrcamento()
   const updateItem = useUpdateItemOrcamento()
   const deleteItem = useDeleteItemOrcamento()
+
+  // Versão ativa: null = consolidado (ou sem versões), uuid = versão específica
+  const [versaoAtiva, setVersaoAtiva] = useState<string | null>(null)
+  const temVersoes = (versoes ?? []).length > 0
+  const versaoAtual = versoes?.find((v) => v.id === versaoAtiva)
+  const isConsolidado = temVersoes && versaoAtiva === null
+  const isVersaoAprovada = versaoAtual?.status === 'aprovada'
 
   const [pagamentoItem, setPagamentoItem] = useState<ProjetoItemOrcamento | null>(null)
   const [pagamentoOpen, setPagamentoOpen] = useState(false)
@@ -474,15 +487,23 @@ export default function OrcamentoPage() {
     [users]
   )
 
+  // Filtrar itens pela versão ativa
+  const itensFiltrados = useMemo(() => {
+    if (!itens) return []
+    if (!temVersoes) return itens // sem versões = mostra tudo
+    if (versaoAtiva === null) return itens // consolidado = mostra tudo
+    return itens.filter((item) => item.versao_id === versaoAtiva)
+  }, [itens, temVersoes, versaoAtiva])
+
   const itensByGrupo = useMemo(() => {
     const map = new Map<string, ProjetoItemOrcamento[]>()
-    for (const item of itens ?? []) {
+    for (const item of itensFiltrados) {
       const list = map.get(item.grupo_id) ?? []
       list.push(item)
       map.set(item.grupo_id, list)
     }
     return map
-  }, [itens])
+  }, [itensFiltrados])
 
   const safePagosMap: PagosMap = pagosMap ?? new Map()
 
@@ -689,10 +710,11 @@ export default function OrcamentoPage() {
         projeto_id: id,
         grupo_id: grupoId,
         subgrupo_id: subgrupoId,
+        versao_id: versaoAtiva || undefined,
         created_by: user.id,
       })
     },
-    [id, user, createItem]
+    [id, user, createItem, versaoAtiva]
   )
 
   const handleProgramarPagamento = useCallback((item: ProjetoItemOrcamento) => {
@@ -1341,7 +1363,90 @@ export default function OrcamentoPage() {
           </div>
         </div>
 
+        {/* Abas de versão */}
+        {temVersoes && (
+          <div className="flex items-center gap-1 flex-wrap -mt-2">
+            <button
+              type="button"
+              onClick={() => setVersaoAtiva(null)}
+              className={`px-3 py-1.5 rounded-t-lg text-sm font-medium transition-colors ${
+                versaoAtiva === null
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }`}
+            >
+              Consolidado
+            </button>
+            {versoes?.map((v) => (
+              <button
+                key={v.id}
+                type="button"
+                onClick={() => setVersaoAtiva(v.id)}
+                className={`px-3 py-1.5 rounded-t-lg text-sm font-medium transition-colors flex items-center gap-1.5 ${
+                  versaoAtiva === v.id
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {v.nome || `V${v.numero}`}
+                {v.status === 'aprovada' && <span className="text-green-400">✓</span>}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={async () => {
+                if (!id || !user) return
+                const nextNum = (versoes?.length ?? 0) + 1
+                const nova = await createVersao.mutateAsync({
+                  projeto_id: id,
+                  numero: nextNum,
+                  created_by: user.id,
+                })
+                setVersaoAtiva(nova.id)
+              }}
+              className="px-3 py-1.5 rounded-t-lg text-sm font-medium bg-slate-50 text-blue-600 hover:bg-blue-50 border border-dashed border-blue-300"
+            >
+              + Nova Versao
+            </button>
+            {versaoAtual && versaoAtual.status === 'em_edicao' && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (!versaoAtual || !id) return
+                  updateVersao.mutate({
+                    id: versaoAtual.id,
+                    projetoId: id,
+                    status: 'aprovada',
+                    data_aprovacao: new Date().toISOString(),
+                  })
+                }}
+                className="px-3 py-1.5 rounded-t-lg text-sm font-medium bg-green-50 text-green-700 hover:bg-green-100 border border-green-300"
+              >
+                ✓ Aprovar {versaoAtual.nome || `V${versaoAtual.numero}`}
+              </button>
+            )}
+          </div>
+        )}
+
         <div className="flex items-center gap-3 flex-wrap">
+          {/* Botão criar primeira versão (só nSco) */}
+          {!temVersoes && isNsco && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={async () => {
+                if (!id || !user) return
+                const nova = await createVersao.mutateAsync({
+                  projeto_id: id,
+                  numero: 1,
+                  created_by: user.id,
+                })
+                setVersaoAtiva(nova.id)
+              }}
+            >
+              + Criar V1
+            </Button>
+          )}
           <Button
             variant="outline"
             size="sm"
@@ -1506,7 +1611,7 @@ export default function OrcamentoPage() {
                   responsavelOptions={responsavelOptions}
                   colorIndex={idx}
                   colors={color}
-                  canEditOrcado={!!canEditOrcado}
+                  canEditOrcado={!!canEditOrcado && !isConsolidado && !isVersaoAprovada}
                   isConvidado={!!isConvidado}
                   pagosMap={safePagosMap}
                   onUpdateItem={handleUpdateItem}

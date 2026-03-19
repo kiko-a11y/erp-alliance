@@ -144,19 +144,21 @@ export default function GrupoSection({
           className={`sticky left-0 z-10 px-3 py-1.5 border-r border-slate-100 ${border}`}
           style={style}
         >
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-6 text-xs text-slate-500 hover:text-slate-700 px-1"
-            onMouseDown={(e) => {
-              e.preventDefault()
-              e.stopPropagation()
-              onAddItem(grupoId)
-            }}
-          >
-            <Plus className="h-3 w-3 mr-1" />
-            Adicionar item
-          </Button>
+          {canEditOrcado && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-6 text-xs text-slate-500 hover:text-slate-700 px-1"
+              onMouseDown={(e) => {
+                e.preventDefault()
+                e.stopPropagation()
+                onAddItem(grupoId)
+              }}
+            >
+              <Plus className="h-3 w-3 mr-1" />
+              Adicionar item
+            </Button>
+          )}
         </td>
       )
     }

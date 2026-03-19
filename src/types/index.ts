@@ -279,6 +279,19 @@ export interface ProjetoItemOrcamento extends BaseEntity {
   projeto_datas?: { data: string } | null
   projeto_lei_id?: string
   projetos_lei?: { nome: string } | null
+  versao_id?: string | null
+}
+
+// Versão de orçamento
+export interface ProjetoVersao {
+  id: string
+  projeto_id: string
+  numero: number
+  nome: string | null
+  status: 'em_edicao' | 'aprovada'
+  data_aprovacao: string | null
+  created_by: string | null
+  created_at: string
 }
 
 // Template de item de orcamento (configuracao por tipo_bu)

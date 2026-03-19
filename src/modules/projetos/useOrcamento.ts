@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
-import type { ProjetoItemOrcamento, ProjetoItemOrcamentoTemplate, FormaFaturamento } from '@/types'
+import type { ProjetoItemOrcamento, ProjetoItemOrcamentoTemplate, FormaFaturamento, ProjetoVersao } from '@/types'
 import { closeAllDropdowns } from './orcamentoDropdown'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Database type is placeholder
@@ -32,6 +32,7 @@ export interface ItemOrcamentoInsert {
   observacao?: string
   ordem?: number
   is_template_row?: boolean
+  versao_id?: string | null
   created_by: string
 }
 
@@ -564,6 +565,80 @@ async function syncGrupoOrcamentos(projetoId: string): Promise<void> {
       .update({ orcamento_previsto: total })
       .eq('id', grupoId)
   }
+}
+
+// ---------- Versões de Orçamento ----------
+
+export function useProjetoVersoes(projetoId?: string) {
+  return useQuery<ProjetoVersao[]>({
+    queryKey: ['projeto-versoes', projetoId],
+    enabled: !!projetoId,
+    queryFn: async () => {
+      const { data, error } = await db
+        .from('projeto_versoes')
+        .select('*')
+        .eq('projeto_id', projetoId)
+        .order('numero')
+      if (error) throw error
+      return data ?? []
+    },
+  })
+}
+
+export function useCreateVersao() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ projeto_id, numero, nome, created_by }: {
+      projeto_id: string; numero: number; nome?: string; created_by: string
+    }) => {
+      const { data, error } = await db
+        .from('projeto_versoes')
+        .insert({ projeto_id, numero, nome: nome || `V${numero}`, created_by })
+        .select('*')
+        .single()
+      if (error) throw error
+      return data as ProjetoVersao
+    },
+    onSuccess: (_d, vars) => {
+      qc.invalidateQueries({ queryKey: ['projeto-versoes', vars.projeto_id] })
+    },
+  })
+}
+
+export function useUpdateVersao() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, projetoId, ...input }: {
+      id: string; projetoId: string; status?: string; nome?: string; data_aprovacao?: string | null
+    }) => {
+      const { error } = await db
+        .from('projeto_versoes')
+        .update(input)
+        .eq('id', id)
+      if (error) throw error
+    },
+    onSuccess: (_d, vars) => {
+      qc.invalidateQueries({ queryKey: ['projeto-versoes', vars.projetoId] })
+    },
+  })
+}
+
+export function useDeleteVersao() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, projetoId: _pid }: { id: string; projetoId: string }) => {
+      void _pid
+      // Deletar itens da versão primeiro
+      await db.from('projeto_itens_orcamento').delete().eq('versao_id', id)
+      // Deletar versão
+      const { error } = await db.from('projeto_versoes').delete().eq('id', id)
+      if (error) throw error
+    },
+    onSuccess: (_d, vars) => {
+      qc.invalidateQueries({ queryKey: ['projeto-versoes', vars.projetoId] })
+      qc.invalidateQueries({ queryKey: ['itens-orcamento', vars.projetoId] })
+    },
+  })
 }
 
 // ---------- Helpers ----------
