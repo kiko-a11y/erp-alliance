@@ -682,18 +682,6 @@ function OrcamentoRowInner({
                 </TooltipProvider>
               )}
 
-              {!isConvidado && onDragStart && (
-                <div
-                  draggable
-                  onDragStart={() => onDragStart(item.id)}
-                  onDragEnd={onDragEnd}
-                  className="cursor-grab active:cursor-grabbing p-0.5 text-slate-400 hover:text-slate-600"
-                  title="Arrastar para reordenar"
-                >
-                  <GripVertical className="h-3.5 w-3.5" />
-                </div>
-              )}
-
               {!isConvidado && !item.is_template_row && (
                 <TooltipProvider delayDuration={200}>
                   <Tooltip>
@@ -739,18 +727,34 @@ function OrcamentoRowInner({
     }
   }
 
+  const [isDragging, setIsDragging] = useState(false)
+
   return (
     <tr
-      className={`border-b border-slate-100 hover:bg-slate-50/50 transition-colors border-l-2 ${colorBorder} ${isSelected ? 'bg-blue-50/60' : ''}`}
-      onDragOver={onDragOver ? (e) => onDragOver(e, item.id) : undefined}
+      className={`border-b border-slate-100 hover:bg-slate-50/50 transition-colors border-l-2 ${colorBorder} ${isSelected ? 'bg-blue-50/60' : ''} ${isDragging ? 'opacity-40 bg-blue-100' : ''}`}
+      draggable={isDragging}
+      onDragOver={onDragOver ? (e) => { e.preventDefault(); onDragOver(e, item.id) } : undefined}
+      onDragEnd={() => { setIsDragging(false); onDragEnd?.() }}
     >
-      <td className="sticky left-0 z-10 bg-inherit w-9 min-w-[36px] px-1 py-0.5 text-center border-r border-slate-100">
-        <input
-          type="checkbox"
-          checked={isSelected}
-          onChange={() => onToggleSelect(item.id)}
-          className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600 cursor-pointer"
-        />
+      <td className="sticky left-0 z-10 bg-inherit min-w-[60px] px-0.5 py-0.5 border-r border-slate-100">
+        <div className="flex items-center gap-0.5">
+          {onDragStart && !isConvidado && (
+            <div
+              className="cursor-grab active:cursor-grabbing p-0.5 text-slate-300 hover:text-slate-500"
+              onMouseDown={() => setIsDragging(true)}
+              onDragStart={() => onDragStart(item.id)}
+              title="Arrastar para reordenar"
+            >
+              <GripVertical className="h-3.5 w-3.5" />
+            </div>
+          )}
+          <input
+            type="checkbox"
+            checked={isSelected}
+            onChange={() => onToggleSelect(item.id)}
+            className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600 cursor-pointer"
+          />
+        </div>
       </td>
       {columnOrder.map((colId, idx) => renderCell(colId, idx))}
     </tr>
