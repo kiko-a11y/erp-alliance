@@ -18,8 +18,17 @@ const queryClient = new QueryClient({
     },
   }),
   mutationCache: new MutationCache({
-    onError: (error) => {
-      console.error('[Mutation Error]:', error instanceof Error ? error.message : error)
+    onError: (error, _variables, _context, mutation) => {
+      const msg = error instanceof Error ? error.message : 'Erro desconhecido'
+      console.error('[Mutation Error]:', msg)
+      // Se erro de auth, forçar refresh
+      if (error instanceof Error && /401|403|JWT|expired|invalid/i.test(msg)) {
+        supabase.auth.getUser().catch(() => {})
+      }
+      // Mostrar erro ao usuário SE a mutation não tem onError próprio
+      if (!mutation.options.onError) {
+        alert(`Erro ao salvar: ${msg}`)
+      }
     },
   }),
   defaultOptions: {

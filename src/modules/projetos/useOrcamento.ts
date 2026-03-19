@@ -263,7 +263,8 @@ export function useItensOrcamento(projetoId: string | undefined) {
     queryKey: ['projeto-itens-orcamento', projetoId],
     queryFn: () => fetchItensOrcamento(projetoId!),
     enabled: !!projetoId,
-    staleTime: 30_000, // 30s — evita refetch agressivo
+    staleTime: 15_000, // 15s
+    refetchInterval: 30_000, // Polling a cada 30s — garante que outros usuários vejam mudanças
   })
 }
 
