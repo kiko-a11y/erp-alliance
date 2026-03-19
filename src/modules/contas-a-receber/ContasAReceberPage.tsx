@@ -457,9 +457,14 @@ export default function ContasAReceberPage() {
                           <DropdownMenuItem
                             onClick={(e) => {
                               e.stopPropagation()
-                              if (confirm('Excluir esta conta a receber?')) {
-                                deleteMut.mutate(conta.id)
-                              }
+                              // setTimeout para rodar depois que o dropdown fechar
+                              setTimeout(() => {
+                                if (window.confirm('Tem certeza que deseja excluir esta conta a receber?')) {
+                                  deleteMut.mutateAsync(conta.id).catch((err) => {
+                                    alert(`Erro ao excluir: ${err?.message || 'Erro desconhecido'}`)
+                                  })
+                                }
+                              }, 100)
                             }}
                             className="text-red-600 focus:text-red-600"
                           >
