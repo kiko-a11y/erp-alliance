@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import { supabase } from '@/lib/supabase'
+import { useQueryClient } from '@tanstack/react-query'
 import type { Session } from '@supabase/supabase-js'
 
 // ---------- Types ----------
@@ -56,6 +57,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [loading, setLoading] = useState(true)
   const authListenerPaused = useRef(false)
+  const queryClient = useQueryClient()
 
   /**
    * Busca perfil do usuário na tabela public.users e suas BUs associadas.
@@ -202,22 +204,27 @@ export function AuthProvider({ children }: AuthProviderProps) {
         if (mounted) setUser(null)
       } else if (event === 'TOKEN_REFRESHED' && session) {
         const profile = await fetchUserProfile(session)
-        if (mounted) setUser(profile)
+        if (mounted) {
+          setUser(profile)
+          // Invalidar cache do React Query para refetch com o novo token
+          queryClient.invalidateQueries()
+        }
       }
     })
 
-    // Quando o usuario volta a aba depois de muito tempo, força refresh da sessao
+    // Quando o usuario volta a aba depois de muito tempo, valida sessao no servidor
     function handleVisibilityChange() {
       if (document.visibilityState === 'visible' && !authListenerPaused.current) {
-        supabase.auth.getSession().then(({ data: { session }, error }) => {
+        supabase.auth.getUser().then(({ data: { user: authUser }, error }) => {
           if (!mounted) return
-          if (error || !session) {
+          if (error || !authUser) {
             // Sessao expirou e nao conseguiu renovar
             console.warn('Auth: sessao expirada ao voltar a aba')
             setUser(null)
             return
           }
-          // Sessao valida — nao precisa atualizar user (token refresh event ja cuida)
+          // Sessao valida — invalidar queries pra refetch com dados frescos
+          queryClient.invalidateQueries()
         })
       }
     }
@@ -239,7 +246,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       document.removeEventListener('visibilitychange', handleVisibilityChange)
       clearInterval(keepAliveInterval)
     }
-  }, [fetchUserProfile])
+  }, [fetchUserProfile, queryClient])
 
   /**
    * Login com email e senha.
