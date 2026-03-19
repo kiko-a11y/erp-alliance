@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom'
 import {
   Search,
   Plus,
-  Filter,
   ChevronLeft,
   ChevronRight,
   MoreHorizontal,
@@ -144,26 +143,29 @@ export default function ProjetosPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <Filter className="h-4 w-4 text-slate-400" />
-          <Select
-            value={statusFiltro}
-            onValueChange={(v) => {
-              setStatusFiltro(v as StatusProjeto | 'todos')
-              setPage(1)
-            }}
-          >
-            <SelectTrigger className="w-[160px]">
-              <SelectValue placeholder="Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="todos">Todos</SelectItem>
-              <SelectItem value="em_orcamento">Em Orcamento</SelectItem>
-              <SelectItem value="aprovado">Aprovado</SelectItem>
-              <SelectItem value="em_execucao">Em Execucao</SelectItem>
-              <SelectItem value="finalizado">Finalizado</SelectItem>
-              <SelectItem value="cancelado">Cancelado</SelectItem>
-            </SelectContent>
-          </Select>
+          <div className="flex rounded-lg border overflow-hidden">
+            {([
+              { value: 'todos', label: 'Todos' },
+              { value: 'em_orcamento', label: 'Em Orcamento' },
+              { value: 'aprovado', label: 'Aprovados' },
+              { value: 'em_execucao', label: 'Em Execucao' },
+              { value: 'finalizado', label: 'Finalizados' },
+              { value: 'cancelado', label: 'Cancelados' },
+            ] as const).map(({ value, label }) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => { setStatusFiltro(value as StatusProjeto | 'todos'); setPage(1) }}
+                className={`px-3 py-1.5 text-xs font-medium transition-colors border-r last:border-r-0 ${
+                  statusFiltro === value
+                    ? 'bg-slate-800 text-white'
+                    : 'bg-white text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
 
           {bus && bus.length > 0 && (
             <Select
