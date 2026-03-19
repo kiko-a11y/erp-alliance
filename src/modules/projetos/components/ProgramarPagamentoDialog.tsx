@@ -19,6 +19,7 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Switch } from '@/components/ui/switch'
 import { formatBRL, parseBRL } from '@/lib/formatters'
 import { calcTotal } from '../useOrcamento'
 import type { ProjetoItemOrcamento } from '@/types'
@@ -27,9 +28,10 @@ import { supabase } from '@/lib/supabase'
 import { useNFsPendentesByFornecedor } from '@/modules/fiscal/useFiscal'
 import { useAuth } from '@/contexts/AuthContext'
 import { useCreateContaPagarFontes } from '../useFontesLei'
+import { parseNFeXML, type NFDataExtended } from '@/lib/parseNFeXML'
 
 interface ProgramarPagamentoDialogProps {
-  item: ProjetoItemOrcamento | null
+  items: ProjetoItemOrcamento[]
   projetoId: string
   buId: string
   open: boolean
@@ -50,8 +52,13 @@ const FORMAS_PAGAMENTO = [
   { value: 'concessionaria', label: 'Concessionaria' },
 ]
 
+const ALIQUOTAS = {
+  presumido: { pis: 0.65, cofins: 3.0, irrf: 1.5, csll: 1.0 },
+  real: { pis: 1.65, cofins: 7.6, irrf: 1.5, csll: 1.0 },
+}
+
 export default function ProgramarPagamentoDialog({
-  item,
+  items,
   projetoId,
   buId,
   open,
@@ -62,7 +69,7 @@ export default function ProgramarPagamentoDialog({
   const uploadNFMutation = useUploadNF()
   const createCPFontes = useCreateContaPagarFontes()
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const { data: nfsPendentes } = useNFsPendentesByFornecedor(item?.fornecedor_id || undefined)
+  const { data: nfsPendentes } = useNFsPendentesByFornecedor(items[0]?.fornecedor_id || undefined)
 
   const [form, setForm] = useState({
     forma_pagamento: 'pix',
@@ -75,16 +82,42 @@ export default function ProgramarPagamentoDialog({
   const [savingValorStr, setSavingValorStr] = useState('')
   const [fontesValores, setFontesValores] = useState<Record<string, string>>({})
 
-  // Reset ao trocar de item
+  // NF XML parsing state
+  const [nfData, setNfData] = useState<NFDataExtended | null>(null)
+
+  // Tax retention state
+  const [issRetido, setIssRetido] = useState(false)
+  const [regimeTributario, setRegimeTributario] = useState<'presumido' | 'real'>('presumido')
+  const [irrfRetido, setIrrfRetido] = useState(false)
+  const [irrfValorStr, setIrrfValorStr] = useState('')
+  const [pisRetido, setPisRetido] = useState(false)
+  const [pisValorStr, setPisValorStr] = useState('')
+  const [cofinsRetido, setCofinsRetido] = useState(false)
+  const [cofinsValorStr, setCofinsValorStr] = useState('')
+  const [csllRetido, setCsllRetido] = useState(false)
+  const [csllValorStr, setCsllValorStr] = useState('')
+
+  // Reset ao trocar de items
+  const itemsKey = items.map(i => i.id).join(',')
   useEffect(() => {
-    if (item) {
-      setTemSaving(item.tem_saving ?? false)
-      setSavingValorStr(item.saving_valor ? formatBRL(item.saving_valor) : '')
-      // Inicializar fontes com valores alocados
+    if (items.length > 0) {
+      // For saving, use first item values (bulk: will apply to all)
+      const first = items[0]
+      setTemSaving(first.tem_saving ?? false)
+      setSavingValorStr(first.saving_valor ? formatBRL(first.saving_valor) : '')
+      // Inicializar fontes com valores alocados (merge across all items)
       const fv: Record<string, string> = {}
-      if (item.fontes_lei) {
-        for (const f of item.fontes_lei) {
-          fv[f.projeto_lei_id] = f.valor > 0 ? formatBRL(f.valor) : ''
+      for (const item of items) {
+        if (item.fontes_lei) {
+          for (const f of item.fontes_lei) {
+            if (!fv[f.projeto_lei_id]) {
+              fv[f.projeto_lei_id] = f.valor > 0 ? formatBRL(f.valor) : ''
+            } else if (f.valor > 0) {
+              // Sum values from multiple items for same fonte
+              const existing = parseBRL(fv[f.projeto_lei_id])
+              fv[f.projeto_lei_id] = formatBRL(existing + f.valor)
+            }
+          }
         }
       }
       setFontesValores(fv)
@@ -93,29 +126,79 @@ export default function ProgramarPagamentoDialog({
       setSavingValorStr('')
       setFontesValores({})
     }
-  }, [item?.id])
+    // Reset tax state
+    setNfData(null)
+    setIssRetido(false)
+    setRegimeTributario('presumido')
+    setIrrfRetido(false)
+    setIrrfValorStr('')
+    setPisRetido(false)
+    setPisValorStr('')
+    setCofinsRetido(false)
+    setCofinsValorStr('')
+    setCsllRetido(false)
+    setCsllValorStr('')
+    // Reset form
+    setForm({ forma_pagamento: 'pix', numero_nf: '', nf_recebida_id: '' })
+    setParcelas([{ data: '', valor: '' }])
+    setNfFile(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [itemsKey])
 
-  if (!item) return null
+  if (items.length === 0) return null
 
-  const totalRealizado = calcTotal(
-    item.qtd_realizado,
-    item.dias_realizado,
-    item.valor_unitario_realizado
+  const item = items[0] // Reference item for fornecedor, subgrupo, etc.
+
+  // Compute totalRealizado as sum of all items
+  const totalRealizado = items.reduce(
+    (sum, it) => sum + calcTotal(it.qtd_realizado, it.dias_realizado, it.valor_unitario_realizado),
+    0
   )
 
   // Saving calculado dos campos locais
   const savingAmount = temSaving ? (parseBRL(savingValorStr) || 0) : 0
 
-  // Fontes de lei
-  const temFontesLei = item.fontes_lei && item.fontes_lei.length > 0
+  // Fontes de lei - merge across all items
+  const allFontesLei = items.flatMap(it => it.fontes_lei ?? [])
+  // Deduplicate by projeto_lei_id, keeping the first occurrence for display
+  const uniqueFontesMap = new Map<string, typeof allFontesLei[number]>()
+  for (const f of allFontesLei) {
+    if (!uniqueFontesMap.has(f.projeto_lei_id)) {
+      uniqueFontesMap.set(f.projeto_lei_id, f)
+    }
+  }
+  const mergedFontesLei = Array.from(uniqueFontesMap.values())
+  const temFontesLei = mergedFontesLei.length > 0
   const totalFontesLei = Object.values(fontesValores).reduce((s, v) => s + parseBRL(v), 0)
-  const valorProgramado = Math.max(totalRealizado - savingAmount - totalFontesLei, 0)
+
+  // Tax retentions
+  const totalRetencoes =
+    (issRetido && nfData?.iss_valor ? nfData.iss_valor : 0) +
+    (irrfRetido ? parseBRL(irrfValorStr) : 0) +
+    (pisRetido ? parseBRL(pisValorStr) : 0) +
+    (cofinsRetido ? parseBRL(cofinsValorStr) : 0) +
+    (csllRetido ? parseBRL(csllValorStr) : 0)
+
+  const valorProgramado = Math.max(totalRealizado - savingAmount - totalFontesLei - totalRetencoes, 0)
 
   // Soma das parcelas
   const totalParcelas = parcelas.reduce((sum, p) => sum + (p.valor ? parseBRL(p.valor) : 0), 0)
   const temValorPreenchido = parcelas.some(p => p.valor.trim() !== '')
   // Valor total a pagar: soma das parcelas se alguma preenchida, senao valor programado
   const valorPagarTotal = temValorPreenchido ? totalParcelas : valorProgramado
+
+  function calcRetencao(aliquota: number): string {
+    const val = Math.round(totalRealizado * aliquota / 100)
+    return formatBRL(val)
+  }
+
+  function recalcularImpostos(regime: 'presumido' | 'real') {
+    const aliq = ALIQUOTAS[regime]
+    if (irrfRetido) setIrrfValorStr(calcRetencao(aliq.irrf))
+    if (pisRetido) setPisValorStr(calcRetencao(aliq.pis))
+    if (cofinsRetido) setCofinsValorStr(calcRetencao(aliq.cofins))
+    if (csllRetido) setCsllValorStr(calcRetencao(aliq.csll))
+  }
 
   function addParcela() {
     setParcelas(prev => [...prev, { data: '', valor: '' }])
@@ -140,39 +223,101 @@ export default function ProgramarPagamentoDialog({
     })))
   }
 
-  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
-    if (file) setNfFile(file)
+    if (!file) return
+
+    setNfFile(file)
+
+    // If XML, parse it
+    if (file.name.toLowerCase().endsWith('.xml')) {
+      try {
+        const xmlText = await file.text()
+        const parsed = parseNFeXML(xmlText)
+        if (parsed) {
+          setNfData(parsed)
+          // Auto-fill numero_nf
+          if (parsed.numero_nf) {
+            setForm(f => ({ ...f, numero_nf: parsed.numero_nf || f.numero_nf }))
+          }
+          // Auto-fill ISS
+          if (parsed.iss_retido && parsed.iss_valor) {
+            setIssRetido(true)
+          }
+          // Auto-fill IRRF
+          if (parsed.irrf_valor && parsed.irrf_valor > 0) {
+            setIrrfRetido(true)
+            setIrrfValorStr(formatBRL(parsed.irrf_valor))
+          }
+          // Auto-fill PIS
+          if (parsed.pis_valor && parsed.pis_valor > 0) {
+            setPisRetido(true)
+            setPisValorStr(formatBRL(parsed.pis_valor))
+          }
+          // Auto-fill COFINS
+          if (parsed.cofins_valor && parsed.cofins_valor > 0) {
+            setCofinsRetido(true)
+            setCofinsValorStr(formatBRL(parsed.cofins_valor))
+          }
+          // Auto-fill CSLL
+          if (parsed.csll_valor && parsed.csll_valor > 0) {
+            setCsllRetido(true)
+            setCsllValorStr(formatBRL(parsed.csll_valor))
+          }
+        }
+      } catch {
+        // XML parse failed, just use file as attachment
+      }
+    }
   }
 
   function handleRemoveFile() {
     setNfFile(null)
+    setNfData(null)
     if (fileInputRef.current) fileInputRef.current.value = ''
+    // Reset tax state when removing NF
+    setIssRetido(false)
+    setIrrfRetido(false)
+    setIrrfValorStr('')
+    setPisRetido(false)
+    setPisValorStr('')
+    setCofinsRetido(false)
+    setCofinsValorStr('')
+    setCsllRetido(false)
+    setCsllValorStr('')
   }
 
   async function handleSubmit() {
-    if (!item || !user) return
+    if (items.length === 0 || !user) return
 
-    // Salvar saving no item do orcamento
-    await supabase
-      .from('projeto_itens_orcamento')
-      .update({
-        tem_saving: temSaving,
-        saving_valor: temSaving ? savingAmount : 0,
-      })
-      .eq('id', item.id)
+    // Salvar saving em TODOS os items do orcamento
+    for (const it of items) {
+      await supabase
+        .from('projeto_itens_orcamento')
+        .update({
+          tem_saving: temSaving,
+          saving_valor: temSaving ? savingAmount : 0,
+        })
+        .eq('id', it.id)
+    }
 
-    const totalParcelas = parcelas.length
+    const totalParcelasCount = parcelas.length
+
+    // Build description for combined items
+    const descricao = items.length > 1
+      ? items.map(it => it.descricao || it.projeto_subgrupos?.nome || 'Item').join(' + ')
+      : item.descricao || `Orcamento - ${item.projeto_subgrupos?.nome || 'Item'}`
+
     const basePayload = {
       fornecedor_id: item.fornecedor_id!,
       bu_id: buId,
       projeto_id: projetoId,
       projeto_subgrupo_id: item.subgrupo_id,
-      descricao: item.descricao || `Orcamento - ${item.projeto_subgrupos?.nome || 'Item'}`,
-      quantidade: Number(item.qtd_realizado),
-      valor_unitario: Math.round(
-        item.valor_unitario_realizado * Number(item.dias_realizado)
-      ),
+      descricao,
+      quantidade: items.length === 1 ? Number(item.qtd_realizado) : 1,
+      valor_unitario: items.length === 1
+        ? Math.round(item.valor_unitario_realizado * Number(item.dias_realizado))
+        : totalRealizado,
       numero_nf: form.numero_nf || undefined,
       nf_recebida_id: form.nf_recebida_id || undefined,
       forma_pagamento: form.forma_pagamento,
@@ -184,14 +329,14 @@ export default function ProgramarPagamentoDialog({
 
     for (let i = 0; i < parcelas.length; i++) {
       const p = parcelas[i]
-      const valorParcela = p.valor ? parseBRL(p.valor) : (totalParcelas === 1 ? valorProgramado : 0)
+      const valorParcela = p.valor ? parseBRL(p.valor) : (totalParcelasCount === 1 ? valorProgramado : 0)
 
       const result = await createContaPagar.mutateAsync({
         ...basePayload,
         valor: valorParcela,
         data_pagamento_desejada: p.data,
-        parcela_numero: totalParcelas > 1 ? i + 1 : undefined,
-        parcela_total: totalParcelas > 1 ? totalParcelas : undefined,
+        parcela_numero: totalParcelasCount > 1 ? i + 1 : undefined,
+        parcela_total: totalParcelasCount > 1 ? totalParcelasCount : undefined,
         conta_pagar_principal_id: i > 0 ? principalId : undefined,
       })
 
@@ -213,11 +358,11 @@ export default function ProgramarPagamentoDialog({
       if (result?.id && temFontesLei && totalFontesLei > 0) {
         const fontesPagamento: { projeto_lei_id: string | null; valor: number }[] = []
         // Fontes de lei
-        for (const fonte of item.fontes_lei!) {
+        for (const fonte of mergedFontesLei) {
           const valorFonte = parseBRL(fontesValores[fonte.projeto_lei_id] || '')
           if (valorFonte > 0) {
             // Proporcional à parcela se houver múltiplas
-            const prop = totalParcelas > 1 ? valorFonte / totalParcelas : valorFonte
+            const prop = totalParcelasCount > 1 ? valorFonte / totalParcelasCount : valorFonte
             fontesPagamento.push({ projeto_lei_id: fonte.projeto_lei_id, valor: Math.round(prop) })
           }
         }
@@ -231,16 +376,68 @@ export default function ProgramarPagamentoDialog({
       }
     }
 
+    // Build DARF list for tax retentions
+    const darfs: { tipo: string; label: string; valor: number }[] = []
+    if (issRetido && nfData?.iss_valor && nfData.iss_valor > 0)
+      darfs.push({ tipo: 'iss_municipio', label: 'ISS', valor: nfData.iss_valor })
+    if (irrfRetido) {
+      const v = parseBRL(irrfValorStr)
+      if (v > 0) darfs.push({ tipo: 'irrf', label: 'IRRF', valor: v })
+    }
+    if (pisRetido) {
+      const v = parseBRL(pisValorStr)
+      if (v > 0) darfs.push({ tipo: 'pis', label: 'PIS', valor: v })
+    }
+    if (cofinsRetido) {
+      const v = parseBRL(cofinsValorStr)
+      if (v > 0) darfs.push({ tipo: 'cofins', label: 'COFINS', valor: v })
+    }
+    if (csllRetido) {
+      const v = parseBRL(csllValorStr)
+      if (v > 0) darfs.push({ tipo: 'csll', label: 'CSLL', valor: v })
+    }
+
+    for (const darf of darfs) {
+      await createContaPagar.mutateAsync({
+        fornecedor_id: item.fornecedor_id!,
+        bu_id: buId,
+        projeto_id: projetoId,
+        projeto_subgrupo_id: item.subgrupo_id,
+        descricao: `${darf.label} Retido - ${item.descricao || 'Orcamento'}`,
+        valor: darf.valor,
+        valor_unitario: darf.valor,
+        quantidade: 1,
+        data_pagamento_desejada: parcelas[0].data,
+        forma_pagamento: 'darf',
+        tipo_retencao: darf.tipo,
+        conta_pagar_principal_id: principalId!,
+        created_by: user.id,
+      })
+    }
+
     onOpenChange(false)
     setForm({ forma_pagamento: 'pix', numero_nf: '', nf_recebida_id: '' })
     setParcelas([{ data: '', valor: '' }])
     setNfFile(null)
+    setNfData(null)
     setFontesValores({})
+    // Reset tax state
+    setIssRetido(false)
+    setIrrfRetido(false)
+    setIrrfValorStr('')
+    setPisRetido(false)
+    setPisValorStr('')
+    setCofinsRetido(false)
+    setCofinsValorStr('')
+    setCsllRetido(false)
+    setCsllValorStr('')
   }
 
   const saving = createContaPagar.isPending || uploadNFMutation.isPending
   const todasDatasPreenchidas = parcelas.every(p => !!p.data)
   const canSubmit = todasDatasPreenchidas && !!form.forma_pagamento && valorPagarTotal > 0
+
+  const showTaxSection = nfData !== null || issRetido || irrfRetido || pisRetido || cofinsRetido || csllRetido
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -248,7 +445,9 @@ export default function ProgramarPagamentoDialog({
         <DialogHeader>
           <DialogTitle>Programar Pagamento</DialogTitle>
           <DialogDescription>
-            Criar conta a pagar a partir do realizado deste item.
+            {items.length > 1
+              ? `Criar conta a pagar combinando ${items.length} itens selecionados.`
+              : 'Criar conta a pagar a partir do realizado deste item.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -261,30 +460,55 @@ export default function ProgramarPagamentoDialog({
                 {item.fornecedores?.razao_social || '-'}
               </span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-slate-500">Subgrupo</span>
-              <span className="font-medium text-slate-700">
-                {item.projeto_subgrupos?.nome || '-'}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-500">Descricao</span>
-              <span className="font-medium text-slate-700">
-                {item.descricao || '-'}
-              </span>
-            </div>
+
+            {items.length === 1 ? (
+              <>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Subgrupo</span>
+                  <span className="font-medium text-slate-700">
+                    {item.projeto_subgrupos?.nome || '-'}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Descricao</span>
+                  <span className="font-medium text-slate-700">
+                    {item.descricao || '-'}
+                  </span>
+                </div>
+              </>
+            ) : (
+              <div className="space-y-1 border-t border-slate-200 pt-2 mt-1">
+                <p className="text-xs text-slate-500 font-medium">{items.length} itens selecionados:</p>
+                <ul className="space-y-0.5 max-h-24 overflow-y-auto">
+                  {items.map(it => {
+                    const val = calcTotal(it.qtd_realizado, it.dias_realizado, it.valor_unitario_realizado)
+                    return (
+                      <li key={it.id} className="flex justify-between text-xs">
+                        <span className="text-slate-600 truncate flex-1 mr-2">
+                          {it.descricao || it.projeto_subgrupos?.nome || 'Item'}
+                        </span>
+                        <span className="font-mono text-slate-700 shrink-0">{formatBRL(val)}</span>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            )}
+
             <div className="flex justify-between border-t border-slate-200 pt-2 mt-2">
               <span className="text-slate-500">Valor Total Realizado</span>
               <span className="font-bold text-emerald-700 font-mono">
                 {formatBRL(totalRealizado)}
               </span>
             </div>
-            <div className="flex justify-between text-xs text-slate-400">
-              <span>
-                {item.qtd_realizado} x {item.dias_realizado} dias x{' '}
-                {formatBRL(item.valor_unitario_realizado)}
-              </span>
-            </div>
+            {items.length === 1 && (
+              <div className="flex justify-between text-xs text-slate-400">
+                <span>
+                  {item.qtd_realizado} x {item.dias_realizado} dias x{' '}
+                  {formatBRL(item.valor_unitario_realizado)}
+                </span>
+              </div>
+            )}
           </div>
 
           {/* Fontes de Lei */}
@@ -294,7 +518,7 @@ export default function ProgramarPagamentoDialog({
               <p className="text-xs text-blue-600">
                 Defina quanto deste pagamento sai de cada projeto de lei. O restante sera pago pela naSala.
               </p>
-              {item.fontes_lei!.map((fonte) => (
+              {mergedFontesLei.map((fonte) => (
                 <div key={fonte.projeto_lei_id} className="flex items-center gap-2">
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-medium truncate">{fonte.projetos_lei?.nome || '—'}</p>
@@ -378,25 +602,25 @@ export default function ProgramarPagamentoDialog({
                 </Label>
               </div>
               <div className="max-h-32 overflow-y-auto space-y-1.5">
-                {nfsPendentes.map((nfp: any) => (
+                {nfsPendentes.map((nfp: Record<string, unknown>) => (
                   <button
-                    key={nfp.id}
+                    key={nfp.id as string}
                     type="button"
                     className="w-full flex items-center justify-between rounded-md border border-slate-200 px-2.5 py-2 text-left hover:bg-blue-50 hover:border-blue-300 transition-colors text-sm"
                     onClick={() => {
                       setForm(f => ({
                         ...f,
-                        numero_nf: nfp.numero_nf || '',
-                        nf_recebida_id: nfp.id,
+                        numero_nf: (nfp.numero_nf as string) || '',
+                        nf_recebida_id: nfp.id as string,
                       }))
                     }}
                   >
                     <div>
-                      <span className="font-medium">NF {nfp.numero_nf || '—'}</span>
-                      <span className="text-xs text-muted-foreground ml-2">{nfp.data_emissao || ''}</span>
+                      <span className="font-medium">NF {(nfp.numero_nf as string) || '—'}</span>
+                      <span className="text-xs text-muted-foreground ml-2">{(nfp.data_emissao as string) || ''}</span>
                     </div>
                     <span className="font-mono text-xs font-bold text-slate-700">
-                      {formatBRL(nfp.valor || 0)}
+                      {formatBRL((nfp.valor as number) || 0)}
                     </span>
                   </button>
                 ))}
@@ -580,6 +804,193 @@ export default function ProgramarPagamentoDialog({
               onChange={handleFileChange}
             />
           </div>
+
+          {/* Retencoes Tributarias */}
+          {showTaxSection && (
+            <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 space-y-3">
+              <p className="text-sm font-medium text-amber-800">Retencoes Tributarias</p>
+
+              {/* Regime selector */}
+              <div className="space-y-1">
+                <Label className="text-xs text-amber-700">Regime Tributario</Label>
+                <div className="flex gap-1.5">
+                  <Button
+                    type="button"
+                    variant={regimeTributario === 'presumido' ? 'default' : 'outline'}
+                    size="sm"
+                    className="h-7 text-xs flex-1"
+                    onClick={() => {
+                      setRegimeTributario('presumido')
+                      recalcularImpostos('presumido')
+                    }}
+                  >
+                    Presumido
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={regimeTributario === 'real' ? 'default' : 'outline'}
+                    size="sm"
+                    className="h-7 text-xs flex-1"
+                    onClick={() => {
+                      setRegimeTributario('real')
+                      recalcularImpostos('real')
+                    }}
+                  >
+                    Lucro Real
+                  </Button>
+                </div>
+              </div>
+
+              {/* ISS - only for servico */}
+              {(nfData?.tipo_nf === 'servico' || nfData?.tipo_nf === 'misto') && nfData?.iss_valor && nfData.iss_valor > 0 && (
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Switch
+                      checked={issRetido}
+                      onCheckedChange={setIssRetido}
+                    />
+                    <span className="text-xs font-medium text-amber-800">ISS</span>
+                    {nfData.iss_aliquota && (
+                      <span className="text-[10px] text-amber-600">({nfData.iss_aliquota}%)</span>
+                    )}
+                  </div>
+                  <span className="font-mono text-xs text-amber-800">
+                    {formatBRL(nfData.iss_valor)}
+                  </span>
+                </div>
+              )}
+
+              {/* IRRF */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Switch
+                      checked={irrfRetido}
+                      onCheckedChange={(checked) => {
+                        setIrrfRetido(checked)
+                        if (checked && !irrfValorStr) {
+                          setIrrfValorStr(calcRetencao(ALIQUOTAS[regimeTributario].irrf))
+                        }
+                        if (!checked) setIrrfValorStr('')
+                      }}
+                    />
+                    <span className="text-xs font-medium text-amber-800">IRRF</span>
+                    <span className="text-[10px] text-amber-600">({ALIQUOTAS[regimeTributario].irrf}%)</span>
+                  </div>
+                </div>
+                {irrfRetido && (
+                  <Input
+                    type="text"
+                    value={irrfValorStr}
+                    onChange={(e) => setIrrfValorStr(e.target.value)}
+                    placeholder="R$ 0,00"
+                    className="h-8 text-xs font-mono"
+                  />
+                )}
+              </div>
+
+              {/* PIS */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Switch
+                      checked={pisRetido}
+                      onCheckedChange={(checked) => {
+                        setPisRetido(checked)
+                        if (checked && !pisValorStr) {
+                          setPisValorStr(calcRetencao(ALIQUOTAS[regimeTributario].pis))
+                        }
+                        if (!checked) setPisValorStr('')
+                      }}
+                    />
+                    <span className="text-xs font-medium text-amber-800">PIS</span>
+                    <span className="text-[10px] text-amber-600">({ALIQUOTAS[regimeTributario].pis}%)</span>
+                  </div>
+                </div>
+                {pisRetido && (
+                  <Input
+                    type="text"
+                    value={pisValorStr}
+                    onChange={(e) => setPisValorStr(e.target.value)}
+                    placeholder="R$ 0,00"
+                    className="h-8 text-xs font-mono"
+                  />
+                )}
+              </div>
+
+              {/* COFINS */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Switch
+                      checked={cofinsRetido}
+                      onCheckedChange={(checked) => {
+                        setCofinsRetido(checked)
+                        if (checked && !cofinsValorStr) {
+                          setCofinsValorStr(calcRetencao(ALIQUOTAS[regimeTributario].cofins))
+                        }
+                        if (!checked) setCofinsValorStr('')
+                      }}
+                    />
+                    <span className="text-xs font-medium text-amber-800">COFINS</span>
+                    <span className="text-[10px] text-amber-600">({ALIQUOTAS[regimeTributario].cofins}%)</span>
+                  </div>
+                </div>
+                {cofinsRetido && (
+                  <Input
+                    type="text"
+                    value={cofinsValorStr}
+                    onChange={(e) => setCofinsValorStr(e.target.value)}
+                    placeholder="R$ 0,00"
+                    className="h-8 text-xs font-mono"
+                  />
+                )}
+              </div>
+
+              {/* CSLL */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Switch
+                      checked={csllRetido}
+                      onCheckedChange={(checked) => {
+                        setCsllRetido(checked)
+                        if (checked && !csllValorStr) {
+                          setCsllValorStr(calcRetencao(ALIQUOTAS[regimeTributario].csll))
+                        }
+                        if (!checked) setCsllValorStr('')
+                      }}
+                    />
+                    <span className="text-xs font-medium text-amber-800">CSLL</span>
+                    <span className="text-[10px] text-amber-600">({ALIQUOTAS[regimeTributario].csll}%)</span>
+                  </div>
+                </div>
+                {csllRetido && (
+                  <Input
+                    type="text"
+                    value={csllValorStr}
+                    onChange={(e) => setCsllValorStr(e.target.value)}
+                    placeholder="R$ 0,00"
+                    className="h-8 text-xs font-mono"
+                  />
+                )}
+              </div>
+
+              {/* Summary */}
+              {totalRetencoes > 0 && (
+                <div className="border-t border-amber-200 pt-2 space-y-1 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-amber-700">Total Retencoes</span>
+                    <span className="font-mono font-bold text-amber-800">- {formatBRL(totalRetencoes)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-amber-700">Valor Liquido</span>
+                    <span className="font-mono font-bold text-emerald-700">{formatBRL(valorProgramado)}</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         <DialogFooter>

@@ -1,7 +1,7 @@
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Loader2, FileSpreadsheet, Download, Upload, RotateCcw, X, Trash2, RefreshCw, Share2, Copy, Check, Link2, ClipboardPaste } from 'lucide-react'
+import { ArrowLeft, Loader2, FileSpreadsheet, Download, Upload, RotateCcw, X, Trash2, RefreshCw, Share2, Copy, Check, Link2, ClipboardPaste, Zap } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
@@ -351,7 +351,7 @@ export default function OrcamentoPage() {
   const isConsolidado = temVersoes && versaoAtiva === null
   const isVersaoAprovada = versaoAtual?.status === 'aprovada'
 
-  const [pagamentoItem, setPagamentoItem] = useState<ProjetoItemOrcamento | null>(null)
+  const [pagamentoItems, setPagamentoItems] = useState<ProjetoItemOrcamento[]>([])
   const [pagamentoOpen, setPagamentoOpen] = useState(false)
   const [confirmDialog, setConfirmDialog] = useState<{
     itemId: string
@@ -723,9 +723,42 @@ export default function OrcamentoPage() {
       alert('Este projeto possui fechamento financeiro concluido. Nao e possivel programar novos pagamentos.')
       return
     }
-    setPagamentoItem(item)
+    setPagamentoItems([item])
     setPagamentoOpen(true)
   }, [projeto?.fechamento_financeiro])
+
+  const handleBulkProgramarPagamento = useCallback(() => {
+    if (projeto?.fechamento_financeiro) {
+      alert('Este projeto possui fechamento financeiro concluido. Nao e possivel programar novos pagamentos.')
+      return
+    }
+    if (!itens || selectedIds.size === 0) return
+
+    const selected = itens.filter(i => selectedIds.has(i.id))
+
+    // Validate all have same fornecedor_id
+    const fornecedorIds = new Set(selected.map(i => i.fornecedor_id).filter(Boolean))
+    if (fornecedorIds.size > 1) {
+      alert('Para pagamento em lote, todos os itens devem ter o mesmo fornecedor.')
+      return
+    }
+    if (fornecedorIds.size === 0) {
+      alert('Nenhum dos itens selecionados possui fornecedor vinculado.')
+      return
+    }
+
+    // Validate all have realizado > 0
+    const todosComRealizado = selected.every(i =>
+      calcTotal(i.qtd_realizado, i.dias_realizado, i.valor_unitario_realizado) > 0
+    )
+    if (!todosComRealizado) {
+      alert('Todos os itens selecionados devem ter valor realizado maior que zero.')
+      return
+    }
+
+    setPagamentoItems(selected)
+    setPagamentoOpen(true)
+  }, [projeto?.fechamento_financeiro, itens, selectedIds])
 
   // ---------- Drag and drop para reordenar ----------
 
@@ -1719,7 +1752,7 @@ export default function OrcamentoPage() {
       </Dialog>
 
       <ProgramarPagamentoDialog
-        item={pagamentoItem}
+        items={pagamentoItems}
         projetoId={projeto.id}
         buId={projeto.bu_id}
         open={pagamentoOpen}
@@ -1772,6 +1805,17 @@ export default function OrcamentoPage() {
               </div>
             )}
           </div>
+
+          {/* Botao Programar Pagamento em lote */}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-emerald-400 hover:text-emerald-300 hover:bg-emerald-900/30 text-xs h-8"
+            onClick={handleBulkProgramarPagamento}
+          >
+            <Zap className="h-3.5 w-3.5 mr-1.5" />
+            Programar Pagamento
+          </Button>
 
           {/* Botao Excluir */}
           <Button
