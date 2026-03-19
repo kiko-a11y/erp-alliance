@@ -12,6 +12,7 @@ import {
   Download,
   AlertTriangle,
   DollarSign,
+  Trash2,
 } from 'lucide-react'
 import * as XLSX from 'xlsx'
 import HelpButton from '@/components/HelpButton'
@@ -48,6 +49,7 @@ import {
   useContasReceberTotais,
   useTotaisReceberPorBU,
   useClientesSelect,
+  useDeleteContaReceber,
   STATUS_CR_LABELS,
   STATUS_CR_VARIANT,
   fetchContasReceberForExport,
@@ -69,6 +71,7 @@ export default function ContasAReceberPage() {
   const [page, setPage] = useState(1)
   const [exporting, setExporting] = useState(false)
   const [contaParaRecebimento, setContaParaRecebimento] = useState<ContaReceber | null>(null)
+  const deleteMut = useDeleteContaReceber()
 
   // Debounce
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -451,6 +454,18 @@ export default function ContasAReceberPage() {
                               Registrar Recebimento
                             </DropdownMenuItem>
                           )}
+                          <DropdownMenuItem
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              if (confirm('Excluir esta conta a receber?')) {
+                                deleteMut.mutate(conta.id)
+                              }
+                            }}
+                            className="text-red-600 focus:text-red-600"
+                          >
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Excluir
+                          </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>

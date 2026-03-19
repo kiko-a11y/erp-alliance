@@ -413,6 +413,23 @@ export function useUpdateContaReceber() {
   })
 }
 
+export function useDeleteContaReceber() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      // Deletar recebimentos vinculados primeiro
+      await (supabase as any).from('recebimentos').delete().eq('conta_receber_id', id)
+      // Deletar a conta
+      const { error } = await (supabase as any).from('contas_receber').delete().eq('id', id)
+      if (error) throw new Error(error.message)
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['contas-receber'] })
+    },
+  })
+}
+
 export function useRecebimentos(contaReceberId: string | undefined) {
   return useQuery({
     queryKey: ['recebimentos', contaReceberId],
