@@ -80,7 +80,7 @@ const NAV_SECTIONS: NavSection[] = [
   {
     title: 'Principal',
     items: [
-      { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, roles: ALL_ROLES },
+      { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, roles: GERENTE_UP },
       { label: 'Meu Painel', href: '/meu-painel', icon: User, roles: ALL_ROLES },
       { label: 'Fluxos', href: '/operacoes', icon: Kanban, roles: ALL_ROLES },
       { label: 'Programar Pagamento', href: '/contas-a-pagar/nova', icon: CalendarCheck, roles: ALL_ROLES },
@@ -108,14 +108,14 @@ const NAV_SECTIONS: NavSection[] = [
   {
     title: 'Financeiro',
     items: [
-      { label: 'Contas a Pagar', href: '/contas-a-pagar', icon: CreditCard, roles: ALL_ROLES },
+      { label: 'Contas a Pagar', href: '/contas-a-pagar', icon: CreditCard, roles: FINANCEIRO_UP },
       { label: 'Gestao de Pagamentos', href: '/painel-financeiro', icon: CircleDollarSign, roles: FINANCEIRO_UP },
       { label: 'Contas a Receber', href: '/contas-a-receber', icon: Wallet, roles: FINANCEIRO_UP },
       { label: 'Gestao de Recebiveis', href: '/dashboard-recebiveis', icon: TrendingUp, roles: FINANCEIRO_UP },
       { label: 'Fiscal / NF-e', href: '/fiscal', icon: Receipt, roles: FINANCEIRO_UP },
       { label: 'Boletos DDA', href: '/boletos-dda', icon: ScanBarcode, roles: FINANCEIRO_UP },
       { label: 'Creditos Fornecedores', href: '/creditos-fornecedores', icon: HandCoins, roles: FINANCEIRO_UP },
-      { label: 'Patrocinios Anuais', href: '/patrocinios-anuais', icon: Award, roles: ALL_ROLES },
+      { label: 'Patrocinios Anuais', href: '/patrocinios-anuais', icon: Award, roles: FINANCEIRO_UP },
       { label: 'Fluxo de Caixa', href: '/fluxo-de-caixa', icon: TrendingUp, roles: FINANCEIRO_UP },
     ],
   },
