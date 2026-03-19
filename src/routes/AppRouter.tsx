@@ -73,6 +73,9 @@ import PainelFinanceiroPage from '@/modules/painel-financeiro/PainelFinanceiroPa
 import DashboardRecebiveisPage from '@/modules/dashboard-recebiveis/DashboardRecebiveisPage'
 import CalendarioProjetosPage from '@/modules/calendario-projetos/CalendarioProjetosPage'
 import CreditosFornecedorPage from '@/modules/creditos-fornecedor/CreditosFornecedorPage'
+import CartoesCorporativosPage from '@/modules/cartoes-corporativos/CartoesCorporativosPage'
+import CartaoForm from '@/modules/cartoes-corporativos/CartaoForm'
+import FaturaDetail from '@/modules/cartoes-corporativos/FaturaDetail'
 import { Construction } from 'lucide-react'
 
 // ---------- Placeholder genérico ----------
@@ -317,6 +320,12 @@ export default function AppRouter() {
               <Route path="dre" element={<RoleGuard roles={['gerente', 'diretoria']}><DREPageReal /></RoleGuard>} />
               <Route path="dashboards" element={<RoleGuard roles={['gerente', 'diretoria']}><DashboardsPage /></RoleGuard>} />
               <Route path="bi-pagamentos" element={<RoleGuard roles={['gerente', 'diretoria']}><BiPagamentosPage /></RoleGuard>} />
+
+              {/* Cartoes Corporativos — financeiro+ */}
+              <Route path="cartoes" element={<RoleGuard roles={['financeiro', 'gerente', 'diretoria']}><CartoesCorporativosPage /></RoleGuard>} />
+              <Route path="cartoes/novo" element={<RoleGuard roles={['financeiro', 'gerente', 'diretoria']}><CartaoForm /></RoleGuard>} />
+              <Route path="cartoes/:id/editar" element={<RoleGuard roles={['financeiro', 'gerente', 'diretoria']}><CartaoForm /></RoleGuard>} />
+              <Route path="cartoes/faturas/:id" element={<RoleGuard roles={['financeiro', 'gerente', 'diretoria']}><FaturaDetail /></RoleGuard>} />
 
               {/* Creditos Fornecedores — financeiro+ */}
               <Route path="creditos-fornecedores" element={<RoleGuard roles={['financeiro', 'gerente', 'diretoria']}><CreditosFornecedorPage /></RoleGuard>} />

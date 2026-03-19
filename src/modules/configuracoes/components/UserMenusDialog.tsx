@@ -58,6 +58,7 @@ const MENU_SECTIONS: MenuSection[] = [
       { label: 'Boletos DDA', href: '/boletos-dda' },
       { label: 'Creditos Fornecedores', href: '/creditos-fornecedores' },
       { label: 'Patrocinios Anuais', href: '/patrocinios-anuais' },
+      { label: 'Cartoes Corporativos', href: '/cartoes' },
       { label: 'Fluxo de Caixa', href: '/fluxo-de-caixa' },
     ],
   },

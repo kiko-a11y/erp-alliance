@@ -117,6 +117,7 @@ const NAV_SECTIONS: NavSection[] = [
       { label: 'Boletos DDA', href: '/boletos-dda', icon: ScanBarcode, roles: FINANCEIRO_UP },
       { label: 'Creditos Fornecedores', href: '/creditos-fornecedores', icon: HandCoins, roles: FINANCEIRO_UP },
       { label: 'Patrocinios Anuais', href: '/patrocinios-anuais', icon: Award, roles: FINANCEIRO_UP },
+      { label: 'Cartoes Corporativos', href: '/cartoes', icon: CreditCard, roles: FINANCEIRO_UP },
       { label: 'Fluxo de Caixa', href: '/fluxo-de-caixa', icon: TrendingUp, roles: FINANCEIRO_UP },
     ],
   },
