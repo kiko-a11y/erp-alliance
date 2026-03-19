@@ -111,6 +111,7 @@ const NAV_SECTIONS: NavSection[] = [
       { label: 'Contas a Pagar', href: '/contas-a-pagar', icon: CreditCard, roles: FINANCEIRO_UP },
       { label: 'Gestao de Pagamentos', href: '/painel-financeiro', icon: CircleDollarSign, roles: FINANCEIRO_UP },
       { label: 'Contas a Receber', href: '/contas-a-receber', icon: Wallet, roles: FINANCEIRO_UP },
+      { label: 'Notas Emitidas', href: '/notas-emitidas', icon: FileOutput, roles: FINANCEIRO_UP },
       { label: 'Gestao de Recebiveis', href: '/dashboard-recebiveis', icon: TrendingUp, roles: FINANCEIRO_UP },
       { label: 'Fiscal / NF-e', href: '/fiscal', icon: Receipt, roles: FINANCEIRO_UP },
       { label: 'Boletos DDA', href: '/boletos-dda', icon: ScanBarcode, roles: FINANCEIRO_UP },

@@ -21,6 +21,7 @@ import BiPagamentosPage from '@/modules/bi-pagamentos/BiPagamentosPage'
 import ContasAReceberPageReal from '@/modules/contas-a-receber/ContasAReceberPage'
 import ContaReceberForm from '@/modules/contas-a-receber/ContaReceberForm'
 import ContaReceberDetail from '@/modules/contas-a-receber/ContaReceberDetail'
+import NotasEmitidasPage from '@/modules/contas-a-receber/NotasEmitidasPage'
 import ContasBancariasPage from '@/modules/contas-bancarias/ContasBancariasPage'
 import ContaBancariaForm from '@/modules/contas-bancarias/ContaBancariaForm'
 import OrcamentoPage from '@/modules/projetos/OrcamentoPage'
@@ -295,6 +296,7 @@ export default function AppRouter() {
               <Route path="contas-a-receber/nova" element={<RoleGuard roles={['financeiro', 'gerente', 'diretoria']}><ContaReceberForm /></RoleGuard>} />
               <Route path="contas-a-receber/:id" element={<RoleGuard roles={['financeiro', 'gerente', 'diretoria']}><ContaReceberDetail /></RoleGuard>} />
               <Route path="contas-a-receber/:id/editar" element={<RoleGuard roles={['financeiro', 'gerente', 'diretoria']}><ContaReceberForm /></RoleGuard>} />
+              <Route path="notas-emitidas" element={<RoleGuard roles={['financeiro', 'gerente', 'diretoria']}><NotasEmitidasPage /></RoleGuard>} />
 
               {/* Contas Bancarias — financeiro+ */}
               <Route path="contas-bancarias" element={<RoleGuard roles={['financeiro', 'gerente', 'diretoria']}><ContasBancariasPage /></RoleGuard>} />

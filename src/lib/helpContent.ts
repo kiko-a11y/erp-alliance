@@ -66,6 +66,7 @@ export type HelpPageId =
   | 'formularios'
   | 'calendario'
   | 'configuracoes'
+  | 'notas-emitidas'
   | 'dashboard'
   | 'sympla'
   | 'crm-eventos'
@@ -575,6 +576,17 @@ export const HELP_CONTENT: Record<HelpPageId, HelpPageContent> = {
       { title: 'Criar solicitacao', desc: 'Preencha dados do destinatario, valores e tipo de NF' },
       { title: 'Acompanhar', desc: 'Veja o status: pendente, em processamento ou emitida' },
       { title: 'Vincular', desc: 'A NF emitida e vinculada automaticamente a conta a receber' },
+    ],
+  },
+  'notas-emitidas': {
+    title: 'Notas Emitidas',
+    subtitle: 'Controle de notas fiscais emitidas pela naSala',
+    description: 'Visualize todas as notas fiscais emitidas, com valores brutos, retencoes e liquidos. Filtre por BU, status e busque por numero de NF.',
+    access: 'Financeiro, Gerente, Diretoria',
+    steps: [
+      { title: 'Consultar', desc: 'Veja a lista de todas as NFs emitidas com detalhes' },
+      { title: 'Filtrar', desc: 'Filtre por BU, status (a receber, recebido) ou busque por numero' },
+      { title: 'Detalhar', desc: 'Clique na nota para ver detalhes e registrar recebimento' },
     ],
   },
 }
