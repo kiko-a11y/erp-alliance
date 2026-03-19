@@ -67,8 +67,9 @@ export function useSaveFontesLei() {
     },
     onSuccess: (_d, vars) => {
       qc.invalidateQueries({ queryKey: ['item-fontes-lei', vars.itemId] })
-      qc.invalidateQueries({ queryKey: ['itens-orcamento'] })
+      qc.invalidateQueries({ queryKey: ['projeto-itens-orcamento'] })
       qc.invalidateQueries({ queryKey: ['projeto-fontes-lei'] })
+      qc.invalidateQueries({ queryKey: ['total-alocado-lei'] })
     },
   })
 }
