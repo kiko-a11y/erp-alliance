@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -37,6 +38,8 @@ export default function OperacaoForm({ open, onOpenChange, operacao, quadro }: P
   const [dataEvento, setDataEvento] = useState('')
   const [observacao, setObservacao] = useState('')
   const [equipe, setEquipe] = useState<EquipeOperacao>({})
+  const [vincularExistente, setVincularExistente] = useState(false)
+  const [projetoExistenteId, setProjetoExistenteId] = useState('')
 
   const [bus, setBus] = useState<{ id: string; nome: string; fluxo?: string }[]>([])
   const [clientes, setClientes] = useState<{ id: string; razao_social: string; nome_fantasia?: string }[]>([])
@@ -44,6 +47,24 @@ export default function OperacaoForm({ open, onOpenChange, operacao, quadro }: P
   const [clienteBusca, setClienteBusca] = useState('')
 
   const { data: teamMembers } = useTeamMembers()
+
+  // Projetos existentes sem operação vinculada (para vincular)
+  const { data: projetosDisponiveis } = useQuery({
+    queryKey: ['projetos-sem-operacao', buId],
+    queryFn: async () => {
+      // Buscar projetos que não têm operação vinculada
+      let q = db.from('projetos').select('id, nome').not('status', 'eq', 'cancelado').order('nome')
+      if (buId) q = q.eq('bu_id', buId)
+      const { data: projetos } = await q
+
+      // Buscar operações que já têm projeto vinculado
+      const { data: ops } = await db.from('operacoes').select('projeto_id').not('projeto_id', 'is', null)
+      const projetosComOp = new Set((ops ?? []).map((o: any) => o.projeto_id))
+
+      return ((projetos ?? []) as any[]).filter((p: any) => !projetosComOp.has(p.id))
+    },
+    enabled: vincularExistente,
+  })
   const createMutation = useCreateOperacao()
   const updateMutation = useUpdateOperacao()
 
@@ -93,6 +114,8 @@ export default function OperacaoForm({ open, onOpenChange, operacao, quadro }: P
       setDataEvento('')
       setObservacao('')
       setEquipe({})
+      setVincularExistente(false)
+      setProjetoExistenteId('')
     }
   }, [operacao, open])
 
@@ -143,8 +166,16 @@ export default function OperacaoForm({ open, onOpenChange, operacao, quadro }: P
         await updateMutation.mutateAsync({ id: operacao.id, ...input })
       } else {
         const novaOp = await createMutation.mutateAsync(input)
-        // Auto-criar projeto vinculado
-        if (buId && user?.id) {
+
+        if (vincularExistente && projetoExistenteId && novaOp?.id) {
+          // Vincular a projeto existente
+          try {
+            await db.from('operacoes').update({ projeto_id: projetoExistenteId }).eq('id', novaOp.id)
+          } catch {
+            // não bloqueia
+          }
+        } else if (buId && user?.id) {
+          // Auto-criar projeto vinculado
           try {
             const { data: projeto } = await db
               .from('projetos')
@@ -216,14 +247,44 @@ export default function OperacaoForm({ open, onOpenChange, operacao, quadro }: P
 
           {/* Row 2: Projeto + Extra */}
           <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label>Projeto / Evento *</Label>
-              <Input
-                value={projetoNome}
-                onChange={e => setProjetoNome(e.target.value)}
-                placeholder="Nome do projeto"
-                required
-              />
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label>Projeto / Evento *</Label>
+                {!isEdit && (
+                  <label className="flex items-center gap-1.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={vincularExistente}
+                      onChange={(e) => { setVincularExistente(e.target.checked); setProjetoExistenteId('') }}
+                      className="h-3.5 w-3.5 rounded accent-blue-600"
+                    />
+                    <span className="text-[11px] text-blue-600">Vincular existente</span>
+                  </label>
+                )}
+              </div>
+              {vincularExistente && !isEdit ? (
+                <select
+                  value={projetoExistenteId}
+                  onChange={(e) => {
+                    setProjetoExistenteId(e.target.value)
+                    const proj = projetosDisponiveis?.find((p: any) => p.id === e.target.value)
+                    if (proj) setProjetoNome(proj.nome)
+                  }}
+                  className="w-full rounded-md border px-3 py-2 text-sm"
+                >
+                  <option value="">Selecione um projeto...</option>
+                  {(projetosDisponiveis ?? []).map((p: any) => (
+                    <option key={p.id} value={p.id}>{p.nome}</option>
+                  ))}
+                </select>
+              ) : (
+                <Input
+                  value={projetoNome}
+                  onChange={e => setProjetoNome(e.target.value)}
+                  placeholder="Nome do projeto"
+                  required
+                />
+              )}
             </div>
             <div>
               <Label>Info Extra</Label>
