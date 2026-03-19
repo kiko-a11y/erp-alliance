@@ -4,30 +4,30 @@ import type { Funcionario } from '@/types'
 
 export interface FuncionarioInsert {
   nome: string
-  cpf?: string
-  cargo?: string
-  departamento?: string
-  area?: string
-  nivel?: string
+  cpf?: string | null
+  cargo?: string | null
+  departamento?: string | null
+  area?: string | null
+  nivel?: string | null
   bu_id: string
   salario_bruto: number
   data_admissao: string
-  data_demissao?: string
+  data_demissao?: string | null
   tipo_contrato: 'clt' | 'pj' | 'estagiario'
   regime_tributario?: 'simples' | 'presumido' | 'real'
   tem_decimo_terceiro?: boolean
   vale_transporte?: number
   vale_refeicao?: number
   dados_bancarios?: {
-    banco?: string
-    agencia?: string
-    conta?: string
-    tipo_conta?: 'corrente' | 'poupanca'
-    pix?: string
-    tipo_pix?: 'cpf' | 'cnpj' | 'email' | 'telefone' | 'aleatoria'
+    banco?: string | null
+    agencia?: string | null
+    conta?: string | null
+    tipo_conta?: 'corrente' | 'poupanca' | null
+    pix?: string | null
+    tipo_pix?: 'cpf' | 'cnpj' | 'email' | 'telefone' | 'aleatoria' | null
   }
-  rateio_bus?: Record<string, number>
-  observacoes?: string
+  rateio_bus?: Record<string, number> | null
+  observacoes?: string | null
   created_by: string
 }
 
