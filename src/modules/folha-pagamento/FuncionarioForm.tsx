@@ -369,7 +369,7 @@ export default function FuncionarioForm() {
   const saving = createMutation.isPending || updateMutation.isPending
   const mutationError = createMutation.error || updateMutation.error
 
-  if (isEditing && loadingFuncionario) {
+  if (isEditing && (loadingFuncionario || !funcionario)) {
     return (
       <div className="flex items-center justify-center py-32">
         <Loader2 className="h-8 w-8 animate-spin text-slate-400" />
@@ -379,8 +379,11 @@ export default function FuncionarioForm() {
 
   const historico = funcionario?.historico ?? []
 
+  // Key para forçar re-render de Selects quando dados carregam
+  const formKey = isEditing ? funcionario?.id || 'loading' : 'new'
+
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div key={formKey} className="mx-auto max-w-3xl space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => navigate('/funcionarios')}>
