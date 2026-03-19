@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import React, { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
@@ -18,13 +18,8 @@ import {
   ArrowLeft,
   TrendingUp,
   TrendingDown,
-  DollarSign,
-  Receipt,
-  Wallet,
-  BarChart3,
   AlertTriangle,
   CheckCircle2,
-  Clock,
   Landmark,
   BadgeDollarSign,
   Banknote,
@@ -113,12 +108,34 @@ function KpiCard({
   )
 }
 
+function MiniCard({ label, value, detail, positive }: { label: string; value: string; detail?: string; positive?: boolean }) {
+  return (
+    <div className="rounded-lg border p-3">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className={`text-lg font-bold ${positive === false ? 'text-red-600' : positive === true ? 'text-green-600' : ''}`}>{value}</p>
+      {detail && <p className="text-xs text-muted-foreground">{detail}</p>}
+    </div>
+  )
+}
+
+function MiniCardOutline({ label, value, color }: { label: string; value: string; color: string }) {
+  return (
+    <Card>
+      <CardContent className="pt-4 pb-3 px-4">
+        <p className="text-xs text-muted-foreground">{label}</p>
+        <p className={`text-xl font-bold ${color}`}>{value}</p>
+      </CardContent>
+    </Card>
+  )
+}
+
 // ─── Dashboard Content ──────────────────────────────────────
 
 function DashboardContent({ data }: { data: ProjetoDashboardData }) {
   const navigate = useNavigate()
   const [nfDialogOpen, setNfDialogOpen] = useState(false)
-  const { projeto, dre, receitas, custosGrupos, topFornecedores, contasPagar, contasReceber, nscoBreakdown, nscoMargem } = data
+  const { projeto, dre, receitas, custosGrupos, topFornecedores, contasPagar, contasReceber, nscoBreakdown, nscoMargem, resumo, subgruposCusto, custosPorData, multiplasDatas } = data
+  const [expandedGrupos, setExpandedGrupos] = useState<Set<string>>(new Set())
 
   // Buscar total já solicitado em NFs para este projeto
   const { data: totalNfSolicitado } = useQuery({
@@ -138,32 +155,11 @@ function DashboardContent({ data }: { data: ProjetoDashboardData }) {
     className: 'bg-gray-100 text-gray-800',
   }
 
-  const margemPositiva = dre.margemRealizada >= 0
-  const pctReceitaVsPrevisto = safePct(dre.totalReceitasRealizado, dre.totalReceitasOrcado)
-  const pctCustoVsOrcado = safePct(dre.totalCustosRealizado, dre.totalCustosOrcado)
-  const pctMargem = safePct(
-    dre.margemRealizada,
-    dre.totalReceitasRealizado || dre.totalReceitasOrcado,
-  )
-
-  // ─ Receitas totals
-  const totalReceitasPrevisto = receitas.reduce((s, r) => s + (r.valor_previsto || 0), 0)
-  const totalReceitasRealizado = receitas.reduce((s, r) => s + (r.valor_realizado || 0), 0)
-
-  // ─ Custos totals
-  const totalCustosOrcado = custosGrupos.reduce((s, g) => s + g.orcado, 0)
-  const totalCustosRealizado = custosGrupos.reduce((s, g) => s + g.realizado, 0)
-  const totalCustosPago = custosGrupos.reduce((s, g) => s + g.pago, 0)
-
   // ─ nSco totals
   const nscoTotalBase = nscoBreakdown?.reduce((s, n) => s + n.totalBase, 0) ?? 0
   const nscoTotalFee = nscoBreakdown?.reduce((s, n) => s + n.fee, 0) ?? 0
   const nscoTotalImposto = nscoBreakdown?.reduce((s, n) => s + n.imposto, 0) ?? 0
   const nscoTotalFinal = nscoBreakdown?.reduce((s, n) => s + n.valorFinal, 0) ?? 0
-
-  // ─ Margem bar widths
-  const custoPctOfReceita = safePct(dre.totalCustosRealizado, dre.totalReceitasRealizado)
-  const margemPctOfReceita = 100 - custoPctOfReceita
 
   return (
     <div className="space-y-6">
@@ -212,71 +208,156 @@ function DashboardContent({ data }: { data: ProjetoDashboardData }) {
         </div>
       </div>
 
-      {/* ── Seção 1: KPI Cards ──────────────────────────── */}
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-        <KpiCard
-          icon={DollarSign}
-          iconBg="bg-blue-100"
-          iconColor="text-blue-600"
-          title="Receita Prevista"
-          value={formatBRL(dre.totalReceitasOrcado)}
-        />
-        <KpiCard
-          icon={DollarSign}
-          iconBg="bg-green-100"
-          iconColor="text-green-600"
-          title="Receita Realizada"
-          value={formatBRL(dre.totalReceitasRealizado)}
-          detail={`${pctReceitaVsPrevisto}% vs previsto`}
-        />
-        <KpiCard
-          icon={Receipt}
-          iconBg="bg-orange-100"
-          iconColor="text-orange-600"
-          title="Custo Orçado"
-          value={formatBRL(dre.totalCustosOrcado)}
-        />
-        <KpiCard
-          icon={Receipt}
-          iconBg="bg-red-100"
-          iconColor="text-red-600"
-          title="Custo Realizado"
-          value={formatBRL(dre.totalCustosRealizado)}
-          detail={`${pctCustoVsOrcado}% vs orçado`}
-        />
-        <KpiCard
-          icon={margemPositiva ? TrendingUp : TrendingDown}
-          iconBg={margemPositiva ? 'bg-green-100' : 'bg-red-100'}
-          iconColor={margemPositiva ? 'text-green-600' : 'text-red-600'}
-          title="Margem de Contribuição"
-          value={formatBRL(dre.margemRealizada)}
-          detail={`${pctMargem}%`}
-        />
-        <KpiCard
-          icon={Clock}
-          iconBg="bg-yellow-100"
-          iconColor="text-yellow-600"
-          title="A Pagar"
-          value={formatBRL(contasPagar.pendente)}
-          detail={`${contasPagar.count} contas`}
-        />
-        <KpiCard
-          icon={Wallet}
-          iconBg="bg-blue-100"
-          iconColor="text-blue-600"
-          title="A Receber"
-          value={formatBRL(contasReceber.pendente)}
-          detail={`${contasReceber.count} contas`}
-        />
-        {dre.margemInterna > 0 && (
-          <KpiCard
-            icon={BarChart3}
-            iconBg="bg-purple-100"
-            iconColor="text-purple-600"
-            title="Margem Interna"
-            value={formatBRL(dre.margemInterna)}
-          />
-        )}
+      {/* ── Seção 1: Resumo Orçado ──────────────────────── */}
+      <Card>
+        <CardHeader><CardTitle className="text-blue-700">Resumo Orçado</CardTitle></CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+            <MiniCard label="Receitas Orçadas" value={formatBRL(resumo.receitasOrcado)} />
+            <MiniCard label="Despesas Orçadas" value={formatBRL(resumo.despesasOrcado)} />
+            <MiniCard label="Margem Contribuição" value={formatBRL(resumo.margemOrcado)} detail={`${resumo.pctMargemOrcado}%`} positive={resumo.margemOrcado >= 0} />
+            {resumo.pessoasPrevisto > 0 && <MiniCard label="Pessoas Estimadas" value={resumo.pessoasPrevisto.toLocaleString('pt-BR')} />}
+            {resumo.patrocinioOrcado > 0 && <MiniCard label="Patrocínio Orçado" value={formatBRL(resumo.patrocinioOrcado)} />}
+            {resumo.custosInternosOrcado > 0 && <MiniCard label="Custos Internos" value={formatBRL(resumo.custosInternosOrcado)} />}
+            {resumo.temSocios && (
+              <>
+                <MiniCard label={`Margem naSala (${(resumo.nasalaPercentual / 100).toFixed(0)}%)`} value={formatBRL(resumo.margemNasalaOrcado)} positive={resumo.margemNasalaOrcado >= 0} />
+                {resumo.custosInternosOrcado > 0 && (
+                  <MiniCard label="Margem naSala + Internos" value={formatBRL(resumo.margemNasalaMaisInternosOrcado)} positive={resumo.margemNasalaMaisInternosOrcado >= 0} />
+                )}
+              </>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* ── Seção 2: Resumo Realizado ────────────────────── */}
+      <Card>
+        <CardHeader><CardTitle className="text-green-700">Resumo Realizado</CardTitle></CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+            <MiniCard label="Receitas Realizadas" value={formatBRL(resumo.receitasRealizado)} />
+            <MiniCard label="Despesas Realizadas" value={formatBRL(resumo.despesasRealizado)} />
+            <MiniCard label="Margem Contribuição" value={formatBRL(resumo.margemRealizado)} detail={`${resumo.pctMargemRealizado}%`} positive={resumo.margemRealizado >= 0} />
+            {resumo.pessoasRealizado > 0 && <MiniCard label="Pessoas Realizadas" value={resumo.pessoasRealizado.toLocaleString('pt-BR')} />}
+            {resumo.patrocinioRealizado > 0 && <MiniCard label="Patrocínio Realizado" value={formatBRL(resumo.patrocinioRealizado)} />}
+            {resumo.custosInternosRealizado > 0 && <MiniCard label="Custos Internos" value={formatBRL(resumo.custosInternosRealizado)} />}
+            {resumo.temSocios && (
+              <>
+                <MiniCard label={`Margem naSala (${(resumo.nasalaPercentual / 100).toFixed(0)}%)`} value={formatBRL(resumo.margemNasalaRealizado)} positive={resumo.margemNasalaRealizado >= 0} />
+                {resumo.custosInternosRealizado > 0 && (
+                  <MiniCard label="Margem naSala + Internos" value={formatBRL(resumo.margemNasalaMaisInternosRealizado)} positive={resumo.margemNasalaMaisInternosRealizado >= 0} />
+                )}
+              </>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* ── Seção 3: Comparativo Orçado vs Realizado ──────── */}
+      <Card>
+        <CardHeader><CardTitle>Comparativo Orçado vs Realizado</CardTitle></CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Descrição</TableHead>
+                <TableHead className="text-right">Orçado</TableHead>
+                <TableHead className="text-right">Realizado</TableHead>
+                <TableHead className="text-right">Δ Valor</TableHead>
+                <TableHead className="text-right">Δ %</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {/* Receitas */}
+              <TableRow className="bg-green-50/50 font-semibold">
+                <TableCell>RECEITAS</TableCell>
+                <TableCell className="text-right">{formatBRL(resumo.receitasOrcado)}</TableCell>
+                <TableCell className="text-right">{formatBRL(resumo.receitasRealizado)}</TableCell>
+                <TableCell className={`text-right ${resumo.receitasRealizado >= resumo.receitasOrcado ? 'text-green-600' : 'text-red-600'}`}>
+                  {formatBRL(resumo.receitasRealizado - resumo.receitasOrcado)}
+                </TableCell>
+                <TableCell className="text-right">{safePct(resumo.receitasRealizado, resumo.receitasOrcado)}%</TableCell>
+              </TableRow>
+              {receitas.map((r) => (
+                <TableRow key={r.id} className="text-sm">
+                  <TableCell className="pl-6 text-muted-foreground">{r.tipo_receita}{r.descricao ? ` — ${r.descricao}` : ''}</TableCell>
+                  <TableCell className="text-right">{formatBRL(r.valor_previsto)}</TableCell>
+                  <TableCell className="text-right">{formatBRL(r.valor_realizado)}</TableCell>
+                  <TableCell className={`text-right ${r.valor_realizado >= r.valor_previsto ? 'text-green-600' : 'text-red-600'}`}>
+                    {formatBRL(r.valor_realizado - r.valor_previsto)}
+                  </TableCell>
+                  <TableCell className="text-right">{safePct(r.valor_realizado, r.valor_previsto)}%</TableCell>
+                </TableRow>
+              ))}
+
+              {/* Custos */}
+              <TableRow className="bg-orange-50/50 font-semibold">
+                <TableCell>CUSTOS</TableCell>
+                <TableCell className="text-right">{formatBRL(resumo.despesasOrcado)}</TableCell>
+                <TableCell className="text-right">{formatBRL(resumo.despesasRealizado)}</TableCell>
+                <TableCell className={`text-right ${resumo.despesasRealizado <= resumo.despesasOrcado ? 'text-green-600' : 'text-red-600'}`}>
+                  {formatBRL(resumo.despesasRealizado - resumo.despesasOrcado)}
+                </TableCell>
+                <TableCell className="text-right">{safePct(resumo.despesasRealizado, resumo.despesasOrcado)}%</TableCell>
+              </TableRow>
+              {custosGrupos.map((g) => {
+                const grupoNome = g.nome
+                const isExpanded = expandedGrupos.has(grupoNome)
+                const grupoSubs = subgruposCusto.filter(s => `${s.grupo}` === grupoNome.replace(/^\d+\.\s*/, ''))
+                return (
+                  <React.Fragment key={grupoNome}>
+                    <TableRow
+                      className="text-sm cursor-pointer hover:bg-slate-50"
+                      onClick={() => setExpandedGrupos(prev => { const n = new Set(prev); n.has(grupoNome) ? n.delete(grupoNome) : n.add(grupoNome); return n })}
+                    >
+                      <TableCell className="pl-6 font-medium">
+                        {grupoSubs.length > 0 && <span className="mr-1">{isExpanded ? '▼' : '▶'}</span>}
+                        {grupoNome}
+                      </TableCell>
+                      <TableCell className="text-right">{formatBRL(g.orcado)}</TableCell>
+                      <TableCell className="text-right">{formatBRL(g.realizado)}</TableCell>
+                      <TableCell className={`text-right ${g.realizado <= g.orcado ? 'text-green-600' : 'text-red-600'}`}>
+                        {formatBRL(g.realizado - g.orcado)}
+                      </TableCell>
+                      <TableCell className="text-right">{safePct(g.realizado, g.orcado)}%</TableCell>
+                    </TableRow>
+                    {isExpanded && grupoSubs.map(s => (
+                      <TableRow key={s.nome} className="text-xs bg-slate-50/50">
+                        <TableCell className="pl-12 text-muted-foreground">{s.nome}</TableCell>
+                        <TableCell className="text-right text-muted-foreground">{formatBRL(s.orcado)}</TableCell>
+                        <TableCell className="text-right">{formatBRL(s.realizado)}</TableCell>
+                        <TableCell className={`text-right ${s.realizado <= s.orcado ? 'text-green-600' : 'text-red-600'}`}>
+                          {formatBRL(s.realizado - s.orcado)}
+                        </TableCell>
+                        <TableCell className="text-right">{safePct(s.realizado, s.orcado)}%</TableCell>
+                      </TableRow>
+                    ))}
+                  </React.Fragment>
+                )
+              })}
+
+              {/* Margem */}
+              <TableRow className="border-t-2 font-bold">
+                <TableCell>MARGEM</TableCell>
+                <TableCell className="text-right">{formatBRL(resumo.margemOrcado)}</TableCell>
+                <TableCell className="text-right">{formatBRL(resumo.margemRealizado)}</TableCell>
+                <TableCell className={`text-right ${resumo.margemRealizado >= resumo.margemOrcado ? 'text-green-600' : 'text-red-600'}`}>
+                  {formatBRL(resumo.margemRealizado - resumo.margemOrcado)}
+                </TableCell>
+                <TableCell className="text-right">{resumo.pctMargemRealizado}%</TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      {/* ── Seção 4: Resumo Financeiro ────────────────────── */}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <MiniCardOutline label="Total Pago" value={formatBRL(contasPagar.pago)} color="text-green-600" />
+        <MiniCardOutline label="Falta Pagar" value={formatBRL(Math.max(0, resumo.despesasRealizado - contasPagar.pago))} color="text-orange-600" />
+        <MiniCardOutline label="Total Recebido" value={formatBRL(contasReceber.recebido)} color="text-green-600" />
+        <MiniCardOutline label="Falta Receber" value={formatBRL(Math.max(0, resumo.receitasRealizado - contasReceber.recebido))} color="text-orange-600" />
       </div>
 
       {/* ── nSco KPI Cards ──────────────────────────────── */}
@@ -391,288 +472,93 @@ function DashboardContent({ data }: { data: ProjetoDashboardData }) {
         </Card>
       )}
 
-      {/* ── Seção 2: Margem de Contribuição Visual ──────── */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Margem de Contribuição</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {/* Stacked bar */}
-          <div className="h-6 w-full overflow-hidden rounded-full bg-gray-100">
-            <div className="flex h-full">
-              <div
-                className="h-full bg-blue-500"
-                style={{ width: `${custoPctOfReceita}%` }}
-              />
-              <div
-                className={`h-full ${margemPositiva ? 'bg-green-500' : 'bg-red-500'}`}
-                style={{ width: `${Math.max(margemPctOfReceita, 0)}%` }}
-              />
-            </div>
-          </div>
-
-          {/* 3-column breakdown */}
-          <div className="grid grid-cols-3 gap-4 text-center">
-            <div>
-              <p className="text-sm text-muted-foreground">Receita</p>
-              <p className="text-lg font-semibold">
-                {formatBRL(dre.totalReceitasRealizado)}
-              </p>
-              <p className="text-xs text-muted-foreground">100%</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Custos</p>
-              <p className="text-lg font-semibold">
-                {formatBRL(dre.totalCustosRealizado)}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {custoPctOfReceita}%
-              </p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Margem</p>
-              <p
-                className={`text-lg font-semibold ${
-                  margemPositiva ? 'text-green-600' : 'text-red-600'
-                }`}
-              >
-                {formatBRL(dre.margemRealizada)}
-              </p>
-              <p
-                className={`text-xs ${
-                  margemPositiva ? 'text-green-600' : 'text-red-600'
-                }`}
-              >
-                {margemPctOfReceita > 0 ? margemPctOfReceita : 0}%
-              </p>
-            </div>
-          </div>
-
-          {/* Custos Internos sub-section */}
-          {dre.custoInternoCobrado > 0 && (
-            <>
-              <Separator />
-              <div>
-                <p className="mb-2 text-sm font-semibold">Custos Internos</p>
-                <div className="grid grid-cols-3 gap-4 text-sm">
-                  <div>
-                    <p className="text-muted-foreground">
-                      Cobrado pelo projeto
-                    </p>
-                    <p className="font-medium">
-                      {formatBRL(dre.custoInternoCobrado)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-muted-foreground">Custo Real</p>
-                    <p className="font-medium">
-                      {formatBRL(dre.custoInternoReal)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-muted-foreground">Margem Interna</p>
-                    <p className="font-bold text-green-600">
-                      {formatBRL(dre.margemInterna)}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </>
-          )}
-
-          {/* Rateio Sócios */}
-          {dre.temSocios && dre.margemFinalNaSala != null && (
-            <>
-              <Separator />
-              <div>
-                <p className="mb-1 text-sm font-semibold">Rateio Sócios</p>
-                <p className="text-sm text-muted-foreground">
-                  Margem final naSala após rateio entre sócios
-                </p>
-                <p className="mt-1 text-lg font-bold text-green-600">
-                  {formatBRL(dre.margemFinalNaSala)}
-                </p>
-              </div>
-            </>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* ── Seção 3: Receitas por Tipo ──────────────────── */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Receitas por Tipo</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Tipo</TableHead>
-                <TableHead className="text-right">Previsto</TableHead>
-                <TableHead className="text-right">Realizado</TableHead>
-                <TableHead className="text-right">%</TableHead>
-                <TableHead className="w-32">Barra</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {receitas.map((r) => {
-                const pct = safePct(r.valor_realizado, r.valor_previsto)
+      {/* ── Subgrupos por custo (ranking) ───────────────── */}
+      {subgruposCusto.length > 0 && (
+        <Card>
+          <CardHeader><CardTitle>Subgrupos por Custo Realizado</CardTitle></CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              {subgruposCusto.slice(0, 15).map((s, i) => {
+                const maxVal = subgruposCusto[0]?.realizado || 1
                 return (
-                  <TableRow key={r.id}>
-                    <TableCell>
-                      <div>
-                        <span>{r.tipo_receita}</span>
-                        {r.descricao && (
-                          <span className="text-muted-foreground">
-                            {' '}
-                            — {r.descricao}
-                          </span>
-                        )}
+                  <div key={`${s.grupo}-${s.nome}-${i}`} className="flex items-center gap-3">
+                    <span className="w-6 text-xs text-muted-foreground text-right">{i + 1}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="truncate">{s.grupo} → {s.nome}</span>
+                        <span className="font-mono font-medium shrink-0 ml-2">{formatBRL(s.realizado)}</span>
                       </div>
-                      {r.detalhes?.tipo === 'publico' && (
-                        <>
-                          {(r.detalhes.lotes_previsto && r.detalhes.lotes_previsto.length > 0) ||
-                           (r.detalhes.lotes_realizado && r.detalhes.lotes_realizado.length > 0) ? (
-                            <div className="mt-0.5 space-y-0.5">
-                              {(r.detalhes.lotes_realizado || r.detalhes.lotes_previsto || []).map((lote, i) => (
-                                <p key={i} className="text-xs text-gray-500">
-                                  {lote.nome}: {lote.quantidade.toLocaleString('pt-BR')} ing. &times; {formatBRL(lote.preco)}
-                                </p>
-                              ))}
-                              <p className="text-xs text-gray-400">
-                                Total: {(r.detalhes.realizado.pessoas || r.detalhes.previsto.pessoas).toLocaleString('pt-BR')} pessoas
-                              </p>
-                            </div>
-                          ) : (
-                            <p className="mt-0.5 text-xs text-gray-500">
-                              {(r.detalhes.realizado.pessoas || r.detalhes.previsto.pessoas).toLocaleString('pt-BR')} pessoas
-                              {' '}
-                              &times; TM{' '}
-                              {formatBRL(
-                                r.detalhes.realizado.ticket_medio ||
-                                  r.detalhes.previsto.ticket_medio,
-                              )}
-                            </p>
-                          )}
-                        </>
-                      )}
-                      {r.detalhes?.tipo === 'patrocinio' && (
-                        <p className="mt-0.5 text-xs text-gray-500">
-                          {r.detalhes.empresas.length} patrocinadores
-                        </p>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {formatBRL(r.valor_previsto)}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {formatBRL(r.valor_realizado)}
-                    </TableCell>
-                    <TableCell className="text-right">{pct}%</TableCell>
-                    <TableCell>
-                      <ProgressBar
-                        value={r.valor_realizado}
-                        max={r.valor_previsto}
-                      />
-                    </TableCell>
-                  </TableRow>
+                      <div className="mt-0.5 h-1.5 rounded-full bg-gray-100">
+                        <div className="h-1.5 rounded-full bg-blue-400" style={{ width: `${Math.round(s.realizado / maxVal * 100)}%` }} />
+                      </div>
+                    </div>
+                  </div>
                 )
               })}
-              {/* Footer */}
-              <TableRow className="border-t-2 font-semibold">
-                <TableCell>TOTAL</TableCell>
-                <TableCell className="text-right">
-                  {formatBRL(totalReceitasPrevisto)}
-                </TableCell>
-                <TableCell className="text-right">
-                  {formatBRL(totalReceitasRealizado)}
-                </TableCell>
-                <TableCell className="text-right">
-                  {safePct(totalReceitasRealizado, totalReceitasPrevisto)}%
-                </TableCell>
-                <TableCell />
-              </TableRow>
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
-      {/* ── Seção 4: Custos por Centro de Custo ─────────── */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Custos por Centro de Custo</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Grupo</TableHead>
-                <TableHead className="text-right">Orçado</TableHead>
-                <TableHead className="text-right">Realizado</TableHead>
-                <TableHead className="text-right">Pago</TableHead>
-                <TableHead className="text-right">A Pagar</TableHead>
-                <TableHead className="text-right">% Total</TableHead>
-                <TableHead className="w-24">Progresso</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {custosGrupos.map((g) => {
-                const aPagar = g.realizado - g.pago
-                const pctTotal = safePct(g.realizado, totalCustosRealizado)
-                return (
-                  <TableRow key={g.nome}>
-                    <TableCell className="font-medium">{g.nome}</TableCell>
-                    <TableCell className="text-right">
-                      {formatBRL(g.orcado)}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {formatBRL(g.realizado)}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {formatBRL(g.pago)}
-                    </TableCell>
-                    <TableCell
-                      className={`text-right ${
-                        aPagar > 0 ? 'text-orange-600' : ''
-                      }`}
-                    >
-                      {formatBRL(aPagar)}
-                    </TableCell>
-                    <TableCell className="text-right">{pctTotal}%</TableCell>
-                    <TableCell>
-                      <ProgressBar value={g.pago} max={g.realizado} />
-                    </TableCell>
+      {/* ── CMV de Bar ─────────────────────────────────────── */}
+      {resumo.temAB && resumo.receitaBar > 0 && (
+        <Card>
+          <CardHeader><CardTitle>CMV & Custo A&B / Bar</CardTitle></CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 gap-6 md:grid-cols-3">
+              <div>
+                <p className="text-sm text-muted-foreground">Receita de Bar</p>
+                <p className="text-xl font-bold">{formatBRL(resumo.receitaBar)}</p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">CMV (subgrupo CMV)</p>
+                <p className="text-xl font-bold">{formatBRL(resumo.cmvBar)}</p>
+                <p className="text-xs text-muted-foreground">{resumo.pctCmvBar}% da receita de bar</p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Custo Total A&B</p>
+                <p className="text-xl font-bold">{formatBRL(resumo.custoTotalAB)}</p>
+                <p className="text-xs text-muted-foreground">{resumo.pctCustoABBar}% da receita de bar</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* ── Análise por Data (multiplas datas) ──────────────── */}
+      {multiplasDatas && custosPorData.length > 0 && (
+        <Card>
+          <CardHeader><CardTitle>Custos por Data do Evento</CardTitle></CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Data</TableHead>
+                  <TableHead className="text-right">Custos Alocados</TableHead>
+                  <TableHead className="text-right">Fixo Rateado</TableHead>
+                  <TableHead className="text-right">Total</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {custosPorData.map((d) => (
+                  <TableRow key={d.data}>
+                    <TableCell className="font-medium">{formatDate(d.data)}</TableCell>
+                    <TableCell className="text-right">{formatBRL(d.alocado)}</TableCell>
+                    <TableCell className="text-right text-muted-foreground">{formatBRL(d.fixoRateado)}</TableCell>
+                    <TableCell className="text-right font-semibold">{formatBRL(d.total)}</TableCell>
                   </TableRow>
-                )
-              })}
-              {/* Footer */}
-              <TableRow className="border-t-2 font-semibold">
-                <TableCell>TOTAL</TableCell>
-                <TableCell className="text-right">
-                  {formatBRL(totalCustosOrcado)}
-                </TableCell>
-                <TableCell className="text-right">
-                  {formatBRL(totalCustosRealizado)}
-                </TableCell>
-                <TableCell className="text-right">
-                  {formatBRL(totalCustosPago)}
-                </TableCell>
-                <TableCell
-                  className={`text-right ${
-                    totalCustosRealizado - totalCustosPago > 0
-                      ? 'text-orange-600'
-                      : ''
-                  }`}
-                >
-                  {formatBRL(totalCustosRealizado - totalCustosPago)}
-                </TableCell>
-                <TableCell className="text-right">100%</TableCell>
-                <TableCell />
-              </TableRow>
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+                ))}
+                <TableRow className="border-t-2 font-semibold">
+                  <TableCell>TOTAL</TableCell>
+                  <TableCell className="text-right">{formatBRL(custosPorData.reduce((s, d) => s + d.alocado, 0))}</TableCell>
+                  <TableCell className="text-right">{formatBRL(custosPorData.reduce((s, d) => s + d.fixoRateado, 0))}</TableCell>
+                  <TableCell className="text-right">{formatBRL(custosPorData.reduce((s, d) => s + d.total, 0))}</TableCell>
+                </TableRow>
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      )}
 
       {/* ── Seção 5: Top 10 Fornecedores ────────────────── */}
       <Card>

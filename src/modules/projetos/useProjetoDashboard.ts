@@ -76,6 +76,56 @@ export interface ProjetoInfo {
   cliente_id?: string
 }
 
+export interface SocioInfo {
+  nome: string
+  tipo: string
+  percentual: number // basis points
+}
+
+export interface SubgrupoCusto {
+  nome: string
+  grupo: string
+  orcado: number
+  realizado: number
+}
+
+export interface CustoPorData {
+  data: string
+  alocado: number
+  fixoRateado: number
+  total: number
+}
+
+export interface ResumoGeral {
+  receitasOrcado: number
+  receitasRealizado: number
+  despesasOrcado: number
+  despesasRealizado: number
+  margemOrcado: number
+  margemRealizado: number
+  pctMargemOrcado: number
+  pctMargemRealizado: number
+  pessoasPrevisto: number
+  pessoasRealizado: number
+  patrocinioOrcado: number
+  patrocinioRealizado: number
+  custosInternosOrcado: number
+  custosInternosRealizado: number
+  nasalaPercentual: number // basis points (10000 = 100%)
+  temSocios: boolean
+  margemNasalaOrcado: number
+  margemNasalaRealizado: number
+  margemNasalaMaisInternosOrcado: number
+  margemNasalaMaisInternosRealizado: number
+  // CMV Bar
+  receitaBar: number
+  cmvBar: number
+  pctCmvBar: number
+  custoTotalAB: number
+  pctCustoABBar: number
+  temAB: boolean
+}
+
 export interface ProjetoDashboardData {
   projeto: ProjetoInfo
   dre: DREProjetoData
@@ -86,6 +136,12 @@ export interface ProjetoDashboardData {
   contasReceber: ContasReceberResumo
   nscoBreakdown: NscoFaturamentoItem[] | null
   nscoMargem: NscoMargemData | null
+  // Novos dados para dashboard expandido
+  resumo: ResumoGeral
+  socios: SocioInfo[]
+  subgruposCusto: SubgrupoCusto[]
+  custosPorData: CustoPorData[]
+  multiplasDatas: boolean
 }
 
 // ─── Status constants ───────────────────────────────────
@@ -485,6 +541,148 @@ async function fetchProjetoDashboard(projetoId: string): Promise<ProjetoDashboar
     }
   }
 
+  // ─ Dados extras: sócios, subgrupos, datas, CMV, pessoas
+  const [resSocios, resItensExtra, resDatas, resProjMulti] = await Promise.all([
+    db.from('projeto_socios').select('nome, tipo, percentual').eq('projeto_id', projetoId).order('ordem'),
+    db.from('projeto_itens_orcamento')
+      .select('grupo_id, subgrupo_id, projeto_data_id, qtd_orcado, dias_orcado, valor_unitario_orcado, qtd_realizado, dias_realizado, valor_unitario_realizado, fornecedores(is_interno), projeto_subgrupos(nome, projeto_grupos(nome))')
+      .eq('projeto_id', projetoId).eq('is_template_row', false),
+    db.from('projeto_datas').select('id, data, ordem').eq('projeto_id', projetoId).order('data'),
+    db.from('projetos').select('multiplas_datas, tem_socios_externos').eq('id', projetoId).single(),
+  ])
+
+  const socios: SocioInfo[] = ((resSocios.data ?? []) as any[]).map(s => ({ nome: s.nome, tipo: s.tipo, percentual: s.percentual }))
+  const multiplasDatas = resProjMulti.data?.multiplas_datas ?? false
+  const temSocios = resProjMulti.data?.tem_socios_externos ?? false
+
+  // naSala% = 10000 - soma dos sócios externos
+  const somaSociosExternos = socios.filter(s => s.tipo === 'externo').reduce((s, sc) => s + sc.percentual, 0)
+  const nasalaPercentual = temSocios ? 10000 - somaSociosExternos : 10000
+
+  // Pessoas (das receitas tipo público)
+  let pessoasPrevisto = 0, pessoasRealizado = 0
+  for (const r of receitas) {
+    const det = r.detalhes as any
+    if (det?.tipo === 'publico') {
+      pessoasPrevisto += det.previsto?.pessoas || 0
+      pessoasRealizado += det.realizado?.pessoas || 0
+    }
+  }
+
+  // Patrocínio
+  let patrocinioOrcado = 0, patrocinioRealizado = 0
+  for (const r of receitas) {
+    const det = r.detalhes as any
+    if (det?.tipo === 'patrocinio' || (r.tipo_receita || '').toLowerCase().includes('patrocin')) {
+      patrocinioOrcado += r.valor_previsto || 0
+      patrocinioRealizado += r.valor_realizado || 0
+    }
+  }
+
+  // Custos internos e subgrupos
+  let custosInternosOrcado = 0, custosInternosRealizado = 0
+  const subgrupoMap = new Map<string, { nome: string; grupo: string; orcado: number; realizado: number }>()
+
+  for (const item of (resItensExtra.data ?? []) as any[]) {
+    const orc = calcTotal(item.qtd_orcado || 0, item.dias_orcado || 0, item.valor_unitario_orcado || 0)
+    const real = calcTotal(item.qtd_realizado || 0, item.dias_realizado || 0, item.valor_unitario_realizado || 0)
+
+    if (item.fornecedores?.is_interno) {
+      custosInternosOrcado += orc
+      custosInternosRealizado += real
+    }
+
+    const subNome = item.projeto_subgrupos?.nome || 'Outros'
+    const grupoNome = item.projeto_subgrupos?.projeto_grupos?.nome || 'Outros'
+    const key = `${grupoNome}::${subNome}`
+    const existing = subgrupoMap.get(key) ?? { nome: subNome, grupo: grupoNome, orcado: 0, realizado: 0 }
+    existing.orcado += orc
+    existing.realizado += real
+    subgrupoMap.set(key, existing)
+  }
+
+  const subgruposCusto = Array.from(subgrupoMap.values())
+    .filter(s => s.orcado > 0 || s.realizado > 0)
+    .sort((a, b) => b.realizado - a.realizado)
+
+  // CMV de Bar
+  let receitaBar = 0
+  for (const r of receitas) {
+    if ((r.tipo_receita || '').toLowerCase().includes('bar')) {
+      receitaBar += r.valor_realizado || 0
+    }
+  }
+
+  let cmvBar = 0, custoTotalAB = 0
+  const temAB = subgruposCusto.some(s => s.grupo.toLowerCase().includes('a&b') || s.grupo.toLowerCase().includes('a & b'))
+  for (const s of subgruposCusto) {
+    const grupoLower = s.grupo.toLowerCase()
+    if (grupoLower.includes('a&b') || grupoLower.includes('a & b')) {
+      custoTotalAB += s.realizado
+      if (s.nome.toLowerCase().includes('cmv')) {
+        cmvBar += s.realizado
+      }
+    }
+  }
+
+  // Custos por data (se múltiplas datas)
+  const datas = (resDatas.data ?? []) as { id: string; data: string; ordem: number }[]
+  const custosPorData: CustoPorData[] = []
+  if (multiplasDatas && datas.length > 0) {
+    let custoFixoTotal = 0
+    const porData = new Map<string, number>()
+    for (const d of datas) porData.set(d.id, 0)
+
+    for (const item of (resItensExtra.data ?? []) as any[]) {
+      const real = calcTotal(item.qtd_realizado || 0, item.dias_realizado || 0, item.valor_unitario_realizado || 0)
+      const val = real > 0 ? real : calcTotal(item.qtd_orcado || 0, item.dias_orcado || 0, item.valor_unitario_orcado || 0)
+      if (item.projeto_data_id && porData.has(item.projeto_data_id)) {
+        porData.set(item.projeto_data_id, (porData.get(item.projeto_data_id) || 0) + val)
+      } else {
+        custoFixoTotal += val
+      }
+    }
+
+    const fixoRateado = datas.length > 0 ? Math.round(custoFixoTotal / datas.length) : 0
+    for (const d of datas) {
+      const alocado = porData.get(d.id) || 0
+      custosPorData.push({ data: d.data, alocado, fixoRateado, total: alocado + fixoRateado })
+    }
+  }
+
+  // Margem naSala
+  const margemNasalaOrcado = temSocios ? Math.round(dre.margemOrcada * nasalaPercentual / 10000) : dre.margemOrcada
+  const margemNasalaRealizado = temSocios ? Math.round(dre.margemRealizada * nasalaPercentual / 10000) : dre.margemRealizada
+
+  const resumo: ResumoGeral = {
+    receitasOrcado: dre.totalReceitasOrcado,
+    receitasRealizado: dre.totalReceitasRealizado,
+    despesasOrcado: dre.totalCustosOrcado,
+    despesasRealizado: dre.totalCustosRealizado,
+    margemOrcado: dre.margemOrcada,
+    margemRealizado: dre.margemRealizada,
+    pctMargemOrcado: dre.totalReceitasOrcado > 0 ? Math.round(dre.margemOrcada / dre.totalReceitasOrcado * 10000) / 100 : 0,
+    pctMargemRealizado: dre.totalReceitasRealizado > 0 ? Math.round(dre.margemRealizada / dre.totalReceitasRealizado * 10000) / 100 : 0,
+    pessoasPrevisto,
+    pessoasRealizado,
+    patrocinioOrcado,
+    patrocinioRealizado,
+    custosInternosOrcado,
+    custosInternosRealizado,
+    nasalaPercentual,
+    temSocios,
+    margemNasalaOrcado,
+    margemNasalaRealizado,
+    margemNasalaMaisInternosOrcado: margemNasalaOrcado + custosInternosOrcado,
+    margemNasalaMaisInternosRealizado: margemNasalaRealizado + custosInternosRealizado,
+    receitaBar,
+    cmvBar,
+    pctCmvBar: receitaBar > 0 ? Math.round(cmvBar / receitaBar * 10000) / 100 : 0,
+    custoTotalAB,
+    pctCustoABBar: receitaBar > 0 ? Math.round(custoTotalAB / receitaBar * 10000) / 100 : 0,
+    temAB,
+  }
+
   return {
     projeto: projetoInfo,
     dre,
@@ -495,6 +693,11 @@ async function fetchProjetoDashboard(projetoId: string): Promise<ProjetoDashboar
     contasReceber,
     nscoBreakdown,
     nscoMargem,
+    resumo,
+    socios,
+    subgruposCusto,
+    custosPorData,
+    multiplasDatas,
   }
 }
 
