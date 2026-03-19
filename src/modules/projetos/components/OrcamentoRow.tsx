@@ -727,22 +727,28 @@ function OrcamentoRowInner({
     }
   }
 
-  const [isDragging, setIsDragging] = useState(false)
+  const [canDrag, setCanDrag] = useState(false)
 
   return (
     <tr
-      className={`border-b border-slate-100 hover:bg-slate-50/50 transition-colors border-l-2 ${colorBorder} ${isSelected ? 'bg-blue-50/60' : ''} ${isDragging ? 'opacity-40 bg-blue-100' : ''}`}
-      draggable={isDragging}
-      onDragOver={onDragOver ? (e) => { e.preventDefault(); onDragOver(e, item.id) } : undefined}
-      onDragEnd={() => { setIsDragging(false); onDragEnd?.() }}
+      className={`border-b border-slate-100 hover:bg-slate-50/50 transition-colors border-l-2 ${colorBorder} ${isSelected ? 'bg-blue-50/60' : ''}`}
+      draggable={canDrag}
+      onDragStart={(e) => {
+        if (!canDrag) { e.preventDefault(); return }
+        e.dataTransfer.effectAllowed = 'move'
+        onDragStart?.(item.id)
+      }}
+      onDragOver={onDragOver ? (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; onDragOver(e, item.id) } : undefined}
+      onDrop={(e) => { e.preventDefault(); setCanDrag(false); onDragEnd?.() }}
+      onDragEnd={() => { setCanDrag(false) }}
     >
       <td className="sticky left-0 z-10 bg-inherit min-w-[60px] px-0.5 py-0.5 border-r border-slate-100">
         <div className="flex items-center gap-0.5">
           {onDragStart && !isConvidado && (
             <div
               className="cursor-grab active:cursor-grabbing p-0.5 text-slate-300 hover:text-slate-500"
-              onMouseDown={() => setIsDragging(true)}
-              onDragStart={() => onDragStart(item.id)}
+              onMouseDown={() => setCanDrag(true)}
+              onMouseUp={() => setCanDrag(false)}
               title="Arrastar para reordenar"
             >
               <GripVertical className="h-3.5 w-3.5" />
