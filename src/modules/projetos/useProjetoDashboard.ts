@@ -96,6 +96,11 @@ export interface CustoPorData {
   alocado: number
   fixoRateado: number
   total: number
+  receitaBilheteria: number
+  receitaBar: number
+  receitaRateada: number
+  receitaTotal: number
+  margem: number
 }
 
 export interface ResumoGeral {
@@ -549,7 +554,7 @@ async function fetchProjetoDashboard(projetoId: string): Promise<ProjetoDashboar
     db.from('projeto_itens_orcamento')
       .select('grupo_id, subgrupo_id, projeto_data_id, qtd_orcado, dias_orcado, valor_unitario_orcado, qtd_realizado, dias_realizado, valor_unitario_realizado, fornecedores(is_interno), projeto_subgrupos(nome, projeto_grupos(nome))')
       .eq('projeto_id', projetoId).eq('is_template_row', false),
-    db.from('projeto_datas').select('id, data, ordem, peso').eq('projeto_id', projetoId).order('data'),
+    db.from('projeto_datas').select('id, data, ordem, peso, receita_bilheteria, receita_bar').eq('projeto_id', projetoId).order('data'),
     db.from('projetos').select('multiplas_datas, tem_socios_externos').eq('id', projetoId).single(),
   ])
 
@@ -628,7 +633,7 @@ async function fetchProjetoDashboard(projetoId: string): Promise<ProjetoDashboar
   }
 
   // Custos por data (se múltiplas datas)
-  const datas = (resDatas.data ?? []) as { id: string; data: string; ordem: number; peso: number | null }[]
+  const datas = (resDatas.data ?? []) as { id: string; data: string; ordem: number; peso: number | null; receita_bilheteria: number | null; receita_bar: number | null }[]
   const custosPorData: CustoPorData[] = []
   if (multiplasDatas && datas.length > 0) {
     let custoFixoTotal = 0
@@ -649,17 +654,46 @@ async function fetchProjetoDashboard(projetoId: string): Promise<ProjetoDashboar
     const temPesos = datas.some((d) => d.peso != null && d.peso > 0)
     const totalPesos = temPesos ? datas.reduce((s, d) => s + (d.peso || 0), 0) : 0
 
+    // Calcular receita total que deve ser rateada (tudo exceto bilheteria e bar)
+    // Bilheteria e bar têm valor por data (campos próprios)
+    const receitasBilheteriaBar = new Set(['Bilheteria', 'Venda Bar', 'Venda de Bar', 'Bar'])
+    const receitaTotalRateavel = (receitas as any[])
+      .filter((r: any) => !receitasBilheteriaBar.has(r.tipo_receita))
+      .reduce((s: number, r: any) => s + (r.valor_realizado || 0), 0)
+
     for (const d of datas) {
       const alocado = porData.get(d.id) || 0
+      const receitaBilheteria = d.receita_bilheteria || 0
+      const receitaBar = d.receita_bar || 0
       let fixoRateado: number
+      let receitaRateada: number
+
       if (temPesos && totalPesos > 0) {
-        // Ratear proporcionalmente pelo peso
-        fixoRateado = Math.round(custoFixoTotal * (d.peso || 0) / totalPesos)
+        const fator = (d.peso || 0) / totalPesos
+        fixoRateado = Math.round(custoFixoTotal * fator)
+        receitaRateada = Math.round(receitaTotalRateavel * fator)
       } else {
-        // Dividir igualmente
         fixoRateado = Math.round(custoFixoTotal / datas.length)
+        receitaRateada = Math.round(receitaTotalRateavel / datas.length)
       }
-      custosPorData.push({ dataId: d.id, data: d.data, peso: d.peso, alocado, fixoRateado, total: alocado + fixoRateado })
+
+      const custoTotal = alocado + fixoRateado
+      const receitaTotal = receitaBilheteria + receitaBar + receitaRateada
+      const margem = receitaTotal - custoTotal
+
+      custosPorData.push({
+        dataId: d.id,
+        data: d.data,
+        peso: d.peso,
+        alocado,
+        fixoRateado,
+        total: custoTotal,
+        receitaBilheteria,
+        receitaBar,
+        receitaRateada,
+        receitaTotal,
+        margem,
+      })
     }
   }
 

@@ -25,7 +25,7 @@ import {
   Banknote,
   FileText,
 } from 'lucide-react'
-import { formatBRL } from '@/lib/formatters'
+import { formatBRL, parseBRL } from '@/lib/formatters'
 import {
   useProjetoDashboard,
   type ProjetoDashboardData,
@@ -528,61 +528,125 @@ function DashboardContent({ data }: { data: ProjetoDashboardData }) {
       {/* ── Análise por Data (multiplas datas) ──────────────── */}
       {multiplasDatas && custosPorData.length > 0 && (
         <Card>
-          <CardHeader><CardTitle>Custos por Data do Evento</CardTitle></CardHeader>
+          <CardHeader><CardTitle>Analise por Data do Evento</CardTitle></CardHeader>
           <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Data</TableHead>
-                  <TableHead className="text-center w-24">Peso %</TableHead>
-                  <TableHead className="text-right">Custos Alocados</TableHead>
-                  <TableHead className="text-right">Fixo Rateado</TableHead>
-                  <TableHead className="text-right">Total</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {custosPorData.map((d) => (
-                  <TableRow key={d.data}>
-                    <TableCell className="font-medium">{formatDate(d.data)}</TableCell>
-                    <TableCell className="text-center">
-                      <input
-                        type="number"
-                        min={0}
-                        max={100}
-                        step={0.1}
-                        defaultValue={d.peso ?? ''}
-                        placeholder="—"
-                        className="w-16 rounded border px-2 py-1 text-center text-sm"
-                        onBlur={async (e) => {
-                          const val = e.target.value ? parseFloat(e.target.value) : null
-                          await (supabase as any)
-                            .from('projeto_datas')
-                            .update({ peso: val })
-                            .eq('id', d.dataId)
-                          // Recarregar dashboard
-                          window.location.reload()
-                        }}
-                      />
-                    </TableCell>
-                    <TableCell className="text-right">{formatBRL(d.alocado)}</TableCell>
-                    <TableCell className="text-right text-muted-foreground">{formatBRL(d.fixoRateado)}</TableCell>
-                    <TableCell className="text-right font-semibold">{formatBRL(d.total)}</TableCell>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Data</TableHead>
+                    <TableHead className="text-center w-20">Peso %</TableHead>
+                    <TableHead className="text-right">Bilheteria</TableHead>
+                    <TableHead className="text-right">Bar</TableHead>
+                    <TableHead className="text-right">Receita Rateada</TableHead>
+                    <TableHead className="text-right font-semibold">Receita Total</TableHead>
+                    <TableHead className="text-right">Custo Alocado</TableHead>
+                    <TableHead className="text-right">Fixo Rateado</TableHead>
+                    <TableHead className="text-right font-semibold">Custo Total</TableHead>
+                    <TableHead className="text-right font-semibold">Margem</TableHead>
+                    <TableHead className="text-right">%</TableHead>
                   </TableRow>
-                ))}
-                <TableRow className="border-t-2 font-semibold">
-                  <TableCell>TOTAL</TableCell>
-                  <TableCell className="text-center text-sm">
-                    {custosPorData.some((d) => d.peso != null)
-                      ? `${custosPorData.reduce((s, d) => s + (d.peso || 0), 0).toFixed(1)}%`
-                      : 'Igual'
-                    }
-                  </TableCell>
-                  <TableCell className="text-right">{formatBRL(custosPorData.reduce((s, d) => s + d.alocado, 0))}</TableCell>
-                  <TableCell className="text-right">{formatBRL(custosPorData.reduce((s, d) => s + d.fixoRateado, 0))}</TableCell>
-                  <TableCell className="text-right">{formatBRL(custosPorData.reduce((s, d) => s + d.total, 0))}</TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {custosPorData.map((d) => {
+                    const margemPct = d.receitaTotal > 0 ? ((d.margem / d.receitaTotal) * 100).toFixed(1) : '—'
+                    return (
+                      <TableRow key={d.data}>
+                        <TableCell className="font-medium whitespace-nowrap">{formatDate(d.data)}</TableCell>
+                        <TableCell className="text-center">
+                          <input
+                            type="number"
+                            min={0}
+                            max={100}
+                            step={0.1}
+                            defaultValue={d.peso ?? ''}
+                            placeholder="—"
+                            className="w-14 rounded border px-1.5 py-1 text-center text-sm"
+                            onBlur={async (e) => {
+                              const val = e.target.value ? parseFloat(e.target.value) : null
+                              await (supabase as any)
+                                .from('projeto_datas')
+                                .update({ peso: val })
+                                .eq('id', d.dataId)
+                              window.location.reload()
+                            }}
+                          />
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <input
+                            type="text"
+                            defaultValue={d.receitaBilheteria ? formatBRL(d.receitaBilheteria) : ''}
+                            placeholder="—"
+                            className="w-24 rounded border px-1.5 py-1 text-right text-sm"
+                            onBlur={async (e) => {
+                              const val = parseBRL(e.target.value)
+                              await (supabase as any)
+                                .from('projeto_datas')
+                                .update({ receita_bilheteria: val })
+                                .eq('id', d.dataId)
+                              window.location.reload()
+                            }}
+                          />
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <input
+                            type="text"
+                            defaultValue={d.receitaBar ? formatBRL(d.receitaBar) : ''}
+                            placeholder="—"
+                            className="w-24 rounded border px-1.5 py-1 text-right text-sm"
+                            onBlur={async (e) => {
+                              const val = parseBRL(e.target.value)
+                              await (supabase as any)
+                                .from('projeto_datas')
+                                .update({ receita_bar: val })
+                                .eq('id', d.dataId)
+                              window.location.reload()
+                            }}
+                          />
+                        </TableCell>
+                        <TableCell className="text-right text-muted-foreground">{formatBRL(d.receitaRateada)}</TableCell>
+                        <TableCell className="text-right font-medium text-green-700">{formatBRL(d.receitaTotal)}</TableCell>
+                        <TableCell className="text-right">{formatBRL(d.alocado)}</TableCell>
+                        <TableCell className="text-right text-muted-foreground">{formatBRL(d.fixoRateado)}</TableCell>
+                        <TableCell className="text-right font-medium text-red-600">{formatBRL(d.total)}</TableCell>
+                        <TableCell className={`text-right font-bold ${d.margem >= 0 ? 'text-green-700' : 'text-red-600'}`}>
+                          {formatBRL(d.margem)}
+                        </TableCell>
+                        <TableCell className={`text-right text-sm ${d.margem >= 0 ? 'text-green-600' : 'text-red-500'}`}>
+                          {margemPct}%
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
+                  <TableRow className="border-t-2 font-semibold">
+                    <TableCell>TOTAL</TableCell>
+                    <TableCell className="text-center text-sm">
+                      {custosPorData.some((d) => d.peso != null)
+                        ? `${custosPorData.reduce((s, d) => s + (d.peso || 0), 0).toFixed(1)}%`
+                        : 'Igual'
+                      }
+                    </TableCell>
+                    <TableCell className="text-right">{formatBRL(custosPorData.reduce((s, d) => s + d.receitaBilheteria, 0))}</TableCell>
+                    <TableCell className="text-right">{formatBRL(custosPorData.reduce((s, d) => s + d.receitaBar, 0))}</TableCell>
+                    <TableCell className="text-right">{formatBRL(custosPorData.reduce((s, d) => s + d.receitaRateada, 0))}</TableCell>
+                    <TableCell className="text-right text-green-700">{formatBRL(custosPorData.reduce((s, d) => s + d.receitaTotal, 0))}</TableCell>
+                    <TableCell className="text-right">{formatBRL(custosPorData.reduce((s, d) => s + d.alocado, 0))}</TableCell>
+                    <TableCell className="text-right">{formatBRL(custosPorData.reduce((s, d) => s + d.fixoRateado, 0))}</TableCell>
+                    <TableCell className="text-right text-red-600">{formatBRL(custosPorData.reduce((s, d) => s + d.total, 0))}</TableCell>
+                    <TableCell className={`text-right font-bold ${custosPorData.reduce((s, d) => s + d.margem, 0) >= 0 ? 'text-green-700' : 'text-red-600'}`}>
+                      {formatBRL(custosPorData.reduce((s, d) => s + d.margem, 0))}
+                    </TableCell>
+                    <TableCell className="text-right text-sm">
+                      {(() => {
+                        const totRec = custosPorData.reduce((s, d) => s + d.receitaTotal, 0)
+                        const totMarg = custosPorData.reduce((s, d) => s + d.margem, 0)
+                        return totRec > 0 ? `${((totMarg / totRec) * 100).toFixed(1)}%` : '—'
+                      })()}
+                    </TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </div>
           </CardContent>
         </Card>
       )}
