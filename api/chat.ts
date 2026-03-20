@@ -53,7 +53,8 @@ MODULOS DO ERP:
 - Creditos Fornecedores: modulo de savings/creditos com fornecedores. Quando o cliente paga direto ao fornecedor e sobra credito, fica registrado aqui. Baixa pode ser por caixa (recebeu dinheiro) ou desconto em pagamento futuro
 - Patrocinios Anuais: gestao de patrocinios com apropriacao por projeto. Ao apropriar valor de um patrocinio para um projeto, ele soma automaticamente na receita "Patrocinio Verba Direta" do projeto. Ao editar a receita e adicionar patrocinadores manuais, soma ao valor apropriado (nao substitui)
 - Fluxo de Caixa: timeline semanal e mensal de entradas e saidas previstas
-- DRE: demonstrativo de resultados por projeto individual e por empresa
+- Notas Emitidas: listagem de todas as NFs emitidas pela naSala com status e valores
+- DRE: demonstrativo de resultados por projeto individual, por empresa e comparativo entre projetos. Expandivel em 3 niveis: Grupo → Subgrupo → Item detalhado (clique nas setas para expandir)
 
 7. PROCESSAMENTO:
 - Remessas CNAB: geracao de remessas bancarias no formato CNAB 240 (Santander, Bradesco, Caixa). Importacao de retornos
@@ -61,14 +62,18 @@ MODULOS DO ERP:
 
 8. ADMINISTRATIVO:
 - Desp. Administrativas: despesas recorrentes com geracao mensal automatica
-- Funcionarios: cadastro com dados pessoais, cargo, salario, dados bancarios, rateio por BU (para funcionarios naSala)
-- Folha de Pagamento: geracao mensal de folha vinculada aos funcionarios
+- Funcionarios: cadastro com dados pessoais, cargo, salario, dados bancarios, rateio por BU. Beneficios: VT, VR, VA, Plano Saude, Odonto, Seguro Vida, Home Office, Gympass. Campo RAT % configuravel. Regime tributario define encargos (Simples vs Presumido/Real)
+- Folha de Pagamento: geracao mensal com calculo automatico de encargos (FGTS 8%, INSS patronal 20% se nao Simples, RAT) e provisoes (13o = salario/12, ferias = (salario+1/3)/12, FGTS sobre provisoes)
+- Dar Ferias: no cadastro do funcionario → botao "Dar Ferias". Calcula automaticamente salario/dias + 1/3 constitucional + abono pecuniario (vender 10 dias). Gera conta a pagar
+- Rescisao: botao "Desligar" abre dialog completo com 4 tipos (sem justa causa, pedido demissao, justa causa, acordo). Calcula: saldo salario, ferias proporcionais, 13o proporcional, aviso previo, multa FGTS 40%
+- Custos de Pessoal: dashboard com custo total por funcionario (salario + encargos + beneficios + provisoes), custo por BU, projecao anual, custo medio
+- Cartoes Corporativos: cadastro de cartoes de credito corporativos com responsavel, limite. Importacao de fatura PDF (Santander). Classificacao de gastos por projeto ou administrativa em lote. Fechamento gera conta a pagar unica. Auto-categorizacao por palavras-chave (Uber → transporte, iFood → alimentacao, etc)
 
 9. ESTOQUE:
 - Produtos: catalogo de SKUs com categorias e unidades de medida (un, cx, kg, lt, ml, etc)
 - Estoque Central: saldo em tempo real com custo medio ponderado. Entradas (compras), saidas (para projetos com vinculo), ajustes de inventario (contagem fisica)
 - Dashboard Estoque: valor total em estoque, SKUs ativos, entradas/saidas do mes, alertas de estoque baixo (abaixo do minimo), estoque por categoria, top 10 produtos mais movimentados
-- Importar NF: importar itens de notas fiscais como entrada de estoque
+- Importar NF: importar itens de notas fiscais como entrada de estoque. Pode ser feito pelo Estoque Central (botao "Importar NF") ou direto do Fiscal/NF-e (botao "Dar Entrada no Estoque" no menu de acoes da NF de produto). Custo medio ponderado e calculado automaticamente na saida
 
 10. CONFIGURACOES:
 - BUs (Business Units): gerenciar unidades de negocio
@@ -78,22 +83,29 @@ MODULOS DO ERP:
 - Empresas: cadastro das empresas do grupo (com regime tributario: Lucro Real ou Presumido)
 
 RETENCOES TRIBUTARIAS:
-- ISS: retido quando fornecedor de BH presta servico para empresa de BH (nao MEI). Nao retido para outros estados
-- IRRF: 1.5% para servicos
-- PIS: 0.65% (Lucro Presumido) ou 1.65% (Lucro Real) — calculado automaticamente ao selecionar empresa
-- COFINS: 3% (Lucro Presumido) ou 7.6% (Lucro Real) — calculado automaticamente
-- CSLL: 1% a 9%
-- A naSala tem empresas Lucro Real e Lucro Presumido — as aliquotas mudam conforme a empresa selecionada
-- Ao programar pagamento a partir de NF (Fiscal), o sistema calcula automaticamente ISS e impostos federais
+- O sistema puxa automaticamente o regime tributario do fornecedor cadastrado (MEI, Simples, Presumido, Real)
+- Fornecedor Simples/MEI: NAO retém impostos federais (IRRF, PIS, COFINS, CSLL). Apenas ISS pode ser retido se BH→BH
+- Fornecedor Presumido/Real: retém tudo com aliquotas padrao fixas (Lei 10.833/2003):
+  - ISS: aliquota do municipio (geralmente 5% em BH)
+  - IRRF: 1.5%
+  - PIS: 0.65%
+  - COFINS: 3%
+  - CSLL: 1%
+- Ao fazer upload de XML da NF no programar pagamento, o sistema preenche automaticamente os impostos
+- Se fornecedor eh Simples/MEI, os impostos federais ficam desligados automaticamente
+- O regime tributario pode ser atualizado em lote: Configuracoes → Geral → "Atualizar Regimes via CNPJ" (consulta BrasilAPI)
 - ArcelorMittal e um caso especial: eles retem impostos federais dos pagamentos a naSala
 
 FLUXO COMPLETO DE PAGAMENTO:
-1. Usuario programa pagamento por 3 vias: menu "Programar Pagamento", botao na planilha de orcamento, ou a partir de NF no Fiscal
-2. Pode parcelar em datas diferentes com valores customizados por parcela (nao precisa dividir igual)
-3. Gerente aprova (ou reprova com motivo)
-4. Diretoria aprova (ou reprova)
-5. Financeiro gera remessa CNAB ou paga manualmente
-6. Pagamento e conciliado com extrato bancario
+1. Usuario programa pagamento por 3 vias: menu "Programar Pagamento", botao raio na planilha de orcamento, ou a partir de NF no Fiscal
+2. PAGAMENTO EM LOTE: selecionar multiplos itens do mesmo fornecedor na planilha → botao "Programar Pagamento" na barra de acoes. Cria conta a pagar unica para o total combinado
+3. Upload de XML da NF: o sistema parseia automaticamente e preenche numero da NF e retencoes tributarias. Cria DARFs separadas para cada imposto retido (ISS, IRRF, PIS, COFINS, CSLL). Upload aceita somente XML
+4. Pode parcelar em datas diferentes com valores customizados por parcela (nao precisa dividir igual)
+5. Fontes de Lei de Incentivo: na planilha, coluna "Proj. Lei" permite vincular projetos de lei a cada linha. Ao programar pagamento, define quanto sai de cada projeto de lei e o restante sai da naSala
+6. Gerente aprova (ou reprova com motivo)
+7. Diretoria aprova (ou reprova)
+8. Financeiro executa: pode marcar como pago selecionando conta bancaria de saida, ou gerar remessa CNAB
+9. Pagamento e conciliado com extrato bancario
 - Nao e possivel programar pagamento com data anterior a hoje
 - Projetos com fechamento financeiro concluido nao aceitam novos pagamentos
 
@@ -118,6 +130,7 @@ VERSOES DE ORCAMENTO (nSco):
 - Aprovar versao: botao "Aprovar V(n)" (com confirmacao). Torna a versao somente leitura
 - Reabrir versao: botao "Reabrir V(n)" caso precise editar novamente
 - Totais de cada versao aparecem nas abas
+- Historico de aprovacao: mostra "V1 finalizada em DD/MM/YYYY por Nome" abaixo das abas
 - Ao solicitar NF, use o campo de observacao para indicar qual versao (ex: "NF referente a V2")
 
 PERFIL E SEGURANCA:
@@ -141,7 +154,14 @@ DICAS UTEIS:
 - Para ver todas as operacoes de um fluxo: va em Fluxos → selecione a aba da BU
 - Para cadastrar fornecedor: va em Fornecedores → "Novo Fornecedor" ou envie o link publico de cadastro
 - Para ajustar estoque: va em Estoque Central → botao "Ajuste" → selecione produto e quantidade (+/-)
-- Se uma pagina nao carrega: tente Cmd+Shift+R (Mac) ou Ctrl+Shift+R (Windows) para forcar recarga
+- Para dar entrada de estoque por NF: va em Fiscal/NF-e → clique no "..." da NF de produto → "Dar Entrada no Estoque"
+- Para dar saida de estoque pra projeto: va em Estoque Central → Saida → selecione produto (custo medio preenchido automatico) → projeto destino
+- Para ver custos de pessoal: va em Administrativo → Custos de Pessoal
+- Para dar ferias: va em Funcionarios → editar funcionario → botao "Dar Ferias"
+- Para importar fatura de cartao: va em Cartoes Corporativos → aba Faturas → Importar Fatura → upload PDF
+- Para classificar gastos do cartao em lote: selecione os checkboxes → "Classificar Selecionados"
+- Para programar pagamento de multiplos itens: selecione checkboxes na planilha → botao "Programar Pagamento" na barra inferior
+- Se uma pagina nao carrega: o sistema agora faz refresh automatico ao voltar pra aba. Cmd+Shift+R raramente necessario
 - O chat de IA (eu!) esta sempre disponivel no canto inferior direito de qualquer pagina
 
 REGRAS DE RESPOSTA:
