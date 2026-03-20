@@ -33,15 +33,15 @@ const queryClient = new QueryClient({
   }),
   defaultOptions: {
     queries: {
-      staleTime: 1000 * 60 * 2, // 2 minutos
-      gcTime: 1000 * 60 * 10, // 10 minutos de cache
+      staleTime: 1000 * 30, // 30 segundos — dados ficam frescos por 30s
+      gcTime: 1000 * 60 * 3, // 3 minutos de cache após unmount
       retry: (failureCount, error) => {
         // Não retentar erros de auth
         if (error instanceof Error && /401|403|JWT|expired/i.test(error.message)) return false
         return failureCount < 2
       },
-      refetchOnWindowFocus: true, // Refetch ao voltar pra aba (fix sessão travada)
-      refetchOnMount: true,
+      refetchOnWindowFocus: true, // Refetch ao voltar pra aba
+      refetchOnMount: 'always', // Sempre refetch ao montar componente
     },
   },
 })
