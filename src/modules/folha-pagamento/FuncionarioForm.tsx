@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Loader2, UserX, ArrowUpDown, DollarSign, History } from 'lucide-react'
+import { ArrowLeft, Loader2, ArrowUpDown, DollarSign, History, Palmtree, FileX } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -22,11 +22,12 @@ import {
   useFuncionario,
   useCreateFuncionario,
   useUpdateFuncionario,
-  useDesligarFuncionario,
   useReajusteSalario,
   useMudarCargo,
   type FuncionarioInsert,
 } from './useFuncionarios'
+import FeriasDialog from './components/FeriasDialog'
+import RescisaoDialog from './components/RescisaoDialog'
 
 // ---------- Constantes padronizadas ----------
 
@@ -88,6 +89,18 @@ type TipoConta = 'corrente' | 'poupanca'
 type TipoPix = 'cpf' | 'cnpj' | 'email' | 'telefone' | 'aleatoria'
 type RegimeTributario = 'simples' | 'presumido' | 'real'
 
+type BenefitField =
+  | 'salario_bruto'
+  | 'vale_transporte'
+  | 'vale_refeicao'
+  | 'vale_alimentacao'
+  | 'plano_saude'
+  | 'plano_odontologico'
+  | 'seguro_vida'
+  | 'auxilio_home_office'
+  | 'gympass'
+  | 'outros_beneficios'
+
 interface FormData {
   nome: string
   cpf: string
@@ -106,6 +119,21 @@ interface FormData {
   vale_transporte_centavos: number
   vale_refeicao_display: string
   vale_refeicao_centavos: number
+  vale_alimentacao_display: string
+  vale_alimentacao_centavos: number
+  plano_saude_display: string
+  plano_saude_centavos: number
+  plano_odontologico_display: string
+  plano_odontologico_centavos: number
+  seguro_vida_display: string
+  seguro_vida_centavos: number
+  auxilio_home_office_display: string
+  auxilio_home_office_centavos: number
+  gympass_display: string
+  gympass_centavos: number
+  outros_beneficios_display: string
+  outros_beneficios_centavos: number
+  rat_percentual: string
   rateio_bus: Record<string, number>
   banco: string
   agencia: string
@@ -134,6 +162,21 @@ const INITIAL_FORM: FormData = {
   vale_transporte_centavos: 0,
   vale_refeicao_display: '',
   vale_refeicao_centavos: 0,
+  vale_alimentacao_display: '',
+  vale_alimentacao_centavos: 0,
+  plano_saude_display: '',
+  plano_saude_centavos: 0,
+  plano_odontologico_display: '',
+  plano_odontologico_centavos: 0,
+  seguro_vida_display: '',
+  seguro_vida_centavos: 0,
+  auxilio_home_office_display: '',
+  auxilio_home_office_centavos: 0,
+  gympass_display: '',
+  gympass_centavos: 0,
+  outros_beneficios_display: '',
+  outros_beneficios_centavos: 0,
+  rat_percentual: '2,00',
   rateio_bus: {},
   banco: '',
   agencia: '',
@@ -168,12 +211,14 @@ export default function FuncionarioForm() {
   const { data: funcionario, isLoading: loadingFuncionario } = useFuncionario(id)
   const createMutation = useCreateFuncionario()
   const updateMutation = useUpdateFuncionario()
-  const desligarMutation = useDesligarFuncionario()
   const reajusteMutation = useReajusteSalario()
   const mudarCargoMutation = useMudarCargo()
 
+  // Estados dos dialogs de férias e rescisão
+  const [showFerias, setShowFerias] = useState(false)
+  const [showRescisao, setShowRescisao] = useState(false)
+
   // Estados dos dialogs de ação rápida
-  const [showDesligar, setShowDesligar] = useState(false)
   const [showReajuste, setShowReajuste] = useState(false)
   const [showMudarCargo, setShowMudarCargo] = useState(false)
   const [novoSalarioDisplay, setNovoSalarioDisplay] = useState('')
@@ -207,6 +252,21 @@ export default function FuncionarioForm() {
         vale_transporte_centavos: funcionario.vale_transporte || 0,
         vale_refeicao_display: formatCentavosInput(funcionario.vale_refeicao || 0),
         vale_refeicao_centavos: funcionario.vale_refeicao || 0,
+        vale_alimentacao_display: formatCentavosInput(funcionario.vale_alimentacao || 0),
+        vale_alimentacao_centavos: funcionario.vale_alimentacao || 0,
+        plano_saude_display: formatCentavosInput(funcionario.plano_saude || 0),
+        plano_saude_centavos: funcionario.plano_saude || 0,
+        plano_odontologico_display: formatCentavosInput(funcionario.plano_odontologico || 0),
+        plano_odontologico_centavos: funcionario.plano_odontologico || 0,
+        seguro_vida_display: formatCentavosInput(funcionario.seguro_vida || 0),
+        seguro_vida_centavos: funcionario.seguro_vida || 0,
+        auxilio_home_office_display: formatCentavosInput(funcionario.auxilio_home_office || 0),
+        auxilio_home_office_centavos: funcionario.auxilio_home_office || 0,
+        gympass_display: formatCentavosInput(funcionario.gympass || 0),
+        gympass_centavos: funcionario.gympass || 0,
+        outros_beneficios_display: formatCentavosInput(funcionario.outros_beneficios || 0),
+        outros_beneficios_centavos: funcionario.outros_beneficios || 0,
+        rat_percentual: (funcionario.rat_percentual ?? 2.0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
         rateio_bus: funcionario.rateio_bus || {},
         banco: funcionario.dados_bancarios?.banco || '',
         agencia: funcionario.dados_bancarios?.agencia || '',
@@ -227,7 +287,7 @@ export default function FuncionarioForm() {
   }
 
   function handleCurrencyChange(
-    field: 'salario_bruto' | 'vale_transporte' | 'vale_refeicao',
+    field: BenefitField,
     value: string
   ) {
     const centavos = parseBRLInput(value)
@@ -238,7 +298,7 @@ export default function FuncionarioForm() {
     }))
   }
 
-  function handleCurrencyBlur(field: 'salario_bruto' | 'vale_transporte' | 'vale_refeicao') {
+  function handleCurrencyBlur(field: BenefitField) {
     setForm((prev) => ({
       ...prev,
       [`${field}_display`]: formatCentavosInput(
@@ -258,16 +318,6 @@ export default function FuncionarioForm() {
   const totalRateio = Object.values(form.rateio_bus).reduce((sum, v) => sum + (v || 0), 0)
 
   // ---------- Ações rápidas ----------
-
-  function handleDesligar() {
-    if (!id) return
-    desligarMutation.mutate(id, {
-      onSuccess: () => {
-        setShowDesligar(false)
-        navigate('/funcionarios')
-      },
-    })
-  }
 
   function handleReajuste() {
     if (!id) return
@@ -321,6 +371,8 @@ export default function FuncionarioForm() {
     e.preventDefault()
     if (!validate()) return
 
+    const ratParsed = parseFloat(form.rat_percentual.replace(',', '.') || '2')
+
     const payload: FuncionarioInsert = {
       nome: form.nome.trim(),
       cpf: form.cpf.replace(/\D/g, '') || null,
@@ -337,6 +389,14 @@ export default function FuncionarioForm() {
       salario_bruto: form.salario_bruto_centavos,
       vale_transporte: form.vale_transporte_centavos,
       vale_refeicao: form.vale_refeicao_centavos,
+      vale_alimentacao: form.vale_alimentacao_centavos,
+      plano_saude: form.plano_saude_centavos,
+      plano_odontologico: form.plano_odontologico_centavos,
+      seguro_vida: form.seguro_vida_centavos,
+      auxilio_home_office: form.auxilio_home_office_centavos,
+      gympass: form.gympass_centavos,
+      outros_beneficios: form.outros_beneficios_centavos,
+      rat_percentual: isNaN(ratParsed) ? 2.0 : ratParsed,
       rateio_bus: isNaSala ? form.rateio_bus : null,
       dados_bancarios: {
         banco: form.banco || null,
@@ -430,46 +490,44 @@ export default function FuncionarioForm() {
               type="button"
               variant="outline"
               size="sm"
-              className="text-red-600 border-red-200 hover:bg-red-50"
-              onClick={() => setShowDesligar(true)}
+              onClick={() => setShowFerias(true)}
             >
-              <UserX className="h-4 w-4 mr-1" />
+              <Palmtree className="h-4 w-4 mr-1" />
+              Dar Ferias
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="text-red-600 border-red-200 hover:bg-red-50"
+              onClick={() => setShowRescisao(true)}
+            >
+              <FileX className="h-4 w-4 mr-1" />
               Desligar
             </Button>
           </div>
         )}
       </div>
 
-      {/* Dialog: Desligar */}
-      {showDesligar && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 space-y-3">
-          <p className="text-sm font-medium text-red-800">
-            Confirma o desligamento de <strong>{form.nome}</strong>?
-          </p>
-          <p className="text-xs text-red-600">
-            A data de demissão será preenchida com hoje ({new Date().toLocaleDateString('pt-BR')}) e o funcionário será marcado como inativo.
-          </p>
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setShowDesligar(false)}
-            >
-              Cancelar
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              className="bg-red-600 hover:bg-red-700 text-white"
-              onClick={handleDesligar}
-              disabled={desligarMutation.isPending}
-            >
-              {desligarMutation.isPending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
-              Confirmar Desligamento
-            </Button>
-          </div>
-        </div>
+      {/* Dialog: Ferias */}
+      {showFerias && funcionario && (
+        <FeriasDialog
+          funcionario={funcionario}
+          open={showFerias}
+          onClose={() => setShowFerias(false)}
+        />
+      )}
+
+      {/* Dialog: Rescisao */}
+      {showRescisao && funcionario && (
+        <RescisaoDialog
+          funcionario={funcionario}
+          open={showRescisao}
+          onClose={(desligou) => {
+            setShowRescisao(false)
+            if (desligou) navigate('/funcionarios')
+          }}
+        />
       )}
 
       {/* Dialog: Reajuste Salarial */}
@@ -778,6 +836,126 @@ export default function FuncionarioForm() {
                     className="pl-10"
                     placeholder="0,00"
                   />
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Beneficios */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Beneficios</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label>Vale Alimentacao (mensal)</Label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-500">R$</span>
+                  <Input
+                    value={form.vale_alimentacao_display}
+                    onChange={(e) => handleCurrencyChange('vale_alimentacao', e.target.value)}
+                    onBlur={() => handleCurrencyBlur('vale_alimentacao')}
+                    className="pl-10"
+                    placeholder="0,00"
+                  />
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Plano de Saude (mensal)</Label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-500">R$</span>
+                  <Input
+                    value={form.plano_saude_display}
+                    onChange={(e) => handleCurrencyChange('plano_saude', e.target.value)}
+                    onBlur={() => handleCurrencyBlur('plano_saude')}
+                    className="pl-10"
+                    placeholder="0,00"
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label>Plano Odontologico (mensal)</Label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-500">R$</span>
+                  <Input
+                    value={form.plano_odontologico_display}
+                    onChange={(e) => handleCurrencyChange('plano_odontologico', e.target.value)}
+                    onBlur={() => handleCurrencyBlur('plano_odontologico')}
+                    className="pl-10"
+                    placeholder="0,00"
+                  />
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Seguro de Vida (mensal)</Label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-500">R$</span>
+                  <Input
+                    value={form.seguro_vida_display}
+                    onChange={(e) => handleCurrencyChange('seguro_vida', e.target.value)}
+                    onBlur={() => handleCurrencyBlur('seguro_vida')}
+                    className="pl-10"
+                    placeholder="0,00"
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label>Auxilio Home Office (mensal)</Label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-500">R$</span>
+                  <Input
+                    value={form.auxilio_home_office_display}
+                    onChange={(e) => handleCurrencyChange('auxilio_home_office', e.target.value)}
+                    onBlur={() => handleCurrencyBlur('auxilio_home_office')}
+                    className="pl-10"
+                    placeholder="0,00"
+                  />
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Gympass / Wellhub (mensal)</Label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-500">R$</span>
+                  <Input
+                    value={form.gympass_display}
+                    onChange={(e) => handleCurrencyChange('gympass', e.target.value)}
+                    onBlur={() => handleCurrencyBlur('gympass')}
+                    className="pl-10"
+                    placeholder="0,00"
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label>Outros Beneficios (mensal)</Label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-500">R$</span>
+                  <Input
+                    value={form.outros_beneficios_display}
+                    onChange={(e) => handleCurrencyChange('outros_beneficios', e.target.value)}
+                    onBlur={() => handleCurrencyBlur('outros_beneficios')}
+                    className="pl-10"
+                    placeholder="0,00"
+                  />
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label>RAT % (Risco Ambiental do Trabalho)</Label>
+                <div className="relative">
+                  <Input
+                    value={form.rat_percentual}
+                    onChange={(e) => updateField('rat_percentual', e.target.value)}
+                    className="pr-8"
+                    placeholder="2,00"
+                  />
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-500">%</span>
                 </div>
               </div>
             </div>

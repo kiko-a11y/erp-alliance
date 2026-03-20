@@ -104,6 +104,54 @@ async function deleteFolha(id: string): Promise<void> {
   if (error) throw new Error(error.message)
 }
 
+// ---------- Cálculos de encargos, benefícios e provisões ----------
+
+function calcEncargosProvisoes(func: any, salarioBruto: number) {
+  const isSimples = func.regime_tributario === 'simples' || func.regime_tributario === 'mei'
+  const isPJ = func.tipo_contrato === 'pj'
+
+  // Benefícios
+  const vt = func.vale_transporte || 0
+  const vr = func.vale_refeicao || 0
+  const va = func.vale_alimentacao || 0
+  const planoSaude = func.plano_saude || 0
+  const odonto = func.plano_odontologico || 0
+  const seguroVida = func.seguro_vida || 0
+  const homeOffice = func.auxilio_home_office || 0
+  const gympass = func.gympass || 0
+  const outros = func.outros_beneficios || 0
+  const totalBeneficios = vt + vr + va + planoSaude + odonto + seguroVida + homeOffice + gympass + outros
+
+  // Encargos
+  const fgts = isPJ ? 0 : Math.round(salarioBruto * 0.08)
+  const inssPatronal = (isPJ || isSimples) ? 0 : Math.round(salarioBruto * 0.20)
+  const ratPerc = func.rat_percentual ?? 2.0
+  const rat = (isPJ || isSimples) ? 0 : Math.round(salarioBruto * ratPerc / 100)
+  const totalEncargos = fgts + inssPatronal + rat
+
+  // Provisões
+  const provisao13 = func.tem_decimo_terceiro ? Math.round(salarioBruto / 12) : 0
+  const provisaoFerias = Math.round((salarioBruto + Math.round(salarioBruto / 3)) / 12)
+  const fgts13 = isPJ ? 0 : Math.round(provisao13 * 0.08)
+  const fgtsFerias = isPJ ? 0 : Math.round(provisaoFerias * 0.08)
+
+  // Custo Total
+  const custoTotal = salarioBruto + totalBeneficios + totalEncargos + provisao13 + provisaoFerias + fgts13 + fgtsFerias
+
+  return {
+    totalBeneficios,
+    fgts,
+    inssPatronal,
+    rat,
+    totalEncargos,
+    provisao13,
+    provisaoFerias,
+    fgts13,
+    fgtsFerias,
+    custoTotal,
+  }
+}
+
 async function createFolha(input: {
   competencia: string
   bu_id: string
@@ -135,7 +183,7 @@ async function createFolha(input: {
   // 1. Buscar funcionários dedicados das BUs selecionadas
   const { data: funcionariosDedicados, error: funcError } = await db
     .from('funcionarios')
-    .select('id, salario_bruto, tipo_contrato, vale_transporte, vale_refeicao, rateio_bus')
+    .select('id, salario_bruto, tipo_contrato, regime_tributario, tem_decimo_terceiro, vale_transporte, vale_refeicao, vale_alimentacao, plano_saude, plano_odontologico, seguro_vida, auxilio_home_office, gympass, outros_beneficios, rat_percentual, rateio_bus')
     .in('bu_id', targetBuIds)
     .eq('ativo', true)
 
@@ -153,7 +201,7 @@ async function createFolha(input: {
   if (buNaSala) {
     const { data: nasalaFuncs } = await db
       .from('funcionarios')
-      .select('id, salario_bruto, tipo_contrato, vale_transporte, vale_refeicao, rateio_bus')
+      .select('id, salario_bruto, tipo_contrato, regime_tributario, tem_decimo_terceiro, vale_transporte, vale_refeicao, vale_alimentacao, plano_saude, plano_odontologico, seguro_vida, auxilio_home_office, gympass, outros_beneficios, rat_percentual, rateio_bus')
       .eq('bu_id', buNaSala.id)
       .eq('ativo', true)
 
@@ -170,7 +218,7 @@ async function createFolha(input: {
 
   // Itens dos funcionários dedicados (100% do custo)
   for (const func of funcionariosDedicados ?? []) {
-    const isPJ = func.tipo_contrato === 'pj'
+    const calc = calcEncargosProvisoes(func, func.salario_bruto)
     itens.push({
       folha_id: folha.id,
       funcionario_id: func.id,
@@ -179,12 +227,12 @@ async function createFolha(input: {
       irrf_desconto: 0,
       vt_desconto: 0,
       outros_descontos: 0,
-      fgts_empresa: isPJ ? 0 : Math.round(func.salario_bruto * 0.08),
-      inss_patronal: 0,
+      fgts_empresa: calc.fgts,
+      inss_patronal: calc.inssPatronal,
       vale_refeicao: func.vale_refeicao || 0,
       vale_transporte: func.vale_transporte || 0,
-      plano_saude: 0,
-      outros_beneficios: 0,
+      plano_saude: func.plano_saude || 0,
+      outros_beneficios: (func.vale_alimentacao || 0) + (func.plano_odontologico || 0) + (func.seguro_vida || 0) + (func.auxilio_home_office || 0) + (func.gympass || 0) + (func.outros_beneficios || 0),
     })
   }
 
@@ -198,8 +246,8 @@ async function createFolha(input: {
     if (totalPercent <= 0) continue
 
     const fator = totalPercent / 100
-    const isPJ = func.tipo_contrato === 'pj'
     const salarioRateado = Math.round(func.salario_bruto * fator)
+    const calc = calcEncargosProvisoes(func, salarioRateado)
 
     itens.push({
       folha_id: folha.id,
@@ -209,12 +257,12 @@ async function createFolha(input: {
       irrf_desconto: 0,
       vt_desconto: 0,
       outros_descontos: 0,
-      fgts_empresa: isPJ ? 0 : Math.round(salarioRateado * 0.08),
-      inss_patronal: 0,
+      fgts_empresa: calc.fgts,
+      inss_patronal: calc.inssPatronal,
       vale_refeicao: Math.round((func.vale_refeicao || 0) * fator),
       vale_transporte: Math.round((func.vale_transporte || 0) * fator),
-      plano_saude: 0,
-      outros_beneficios: 0,
+      plano_saude: Math.round((func.plano_saude || 0) * fator),
+      outros_beneficios: Math.round(((func.vale_alimentacao || 0) + (func.plano_odontologico || 0) + (func.seguro_vida || 0) + (func.auxilio_home_office || 0) + (func.gympass || 0) + (func.outros_beneficios || 0)) * fator),
     })
   }
 
@@ -227,7 +275,40 @@ async function createFolha(input: {
 
     const totalBruto = itens.reduce((sum: number, i: any) => sum + i.salario_bruto, 0)
     const totalEncargos = itens.reduce((sum: number, i: any) => sum + i.fgts_empresa + i.inss_patronal, 0)
-    const totalBeneficios = itens.reduce((sum: number, i: any) => sum + i.vale_refeicao + i.vale_transporte + i.plano_saude, 0)
+    const totalBeneficios = itens.reduce((sum: number, i: any) => sum + i.vale_refeicao + i.vale_transporte + i.plano_saude + (i.outros_beneficios || 0), 0)
+
+    // Recalculate provisoes from source funcionarios
+    let totalProvisao13 = 0
+    let totalProvisaoFerias = 0
+    let totalFgts13 = 0
+    let totalFgtsFerias = 0
+    let totalFgts = 0
+    let totalInssPatronal = 0
+    let totalRat = 0
+
+    // All employees (dedicated + rateados)
+    const allFuncs = [...(funcionariosDedicados ?? []), ...funcionariosRateados]
+    for (const func of allFuncs) {
+      const isRateado = funcionariosRateados.includes(func)
+      let salario = func.salario_bruto
+      if (isRateado) {
+        let ratePercent = 0
+        for (const bid of targetBuIds) {
+          ratePercent += func.rateio_bus?.[bid] || 0
+        }
+        salario = Math.round(func.salario_bruto * ratePercent / 100)
+      }
+      const calc = calcEncargosProvisoes(func, salario)
+      totalProvisao13 += calc.provisao13
+      totalProvisaoFerias += calc.provisaoFerias
+      totalFgts13 += calc.fgts13
+      totalFgtsFerias += calc.fgtsFerias
+      totalFgts += calc.fgts
+      totalInssPatronal += calc.inssPatronal
+      totalRat += calc.rat
+    }
+
+    const custoTotal = totalBruto + totalBeneficios + totalEncargos + totalProvisao13 + totalProvisaoFerias + totalFgts13 + totalFgtsFerias
 
     const { error: updateError } = await db
       .from('folhas_pagamento')
@@ -236,6 +317,14 @@ async function createFolha(input: {
         total_liquido: totalBruto,
         total_encargos: totalEncargos,
         total_beneficios: totalBeneficios,
+        provisao_13: totalProvisao13,
+        provisao_ferias: totalProvisaoFerias,
+        provisao_fgts_13: totalFgts13,
+        provisao_fgts_ferias: totalFgtsFerias,
+        fgts: totalFgts,
+        inss_patronal: totalInssPatronal,
+        rat: totalRat,
+        custo_total: custoTotal,
       })
       .eq('id', folha.id)
 

@@ -72,6 +72,7 @@ export type HelpPageId =
   | 'crm-eventos'
   | 'atividades'
   | 'solicitacoes-nf'
+  | 'custos-pessoal'
 
 // ---------- Status colors ----------
 
@@ -587,6 +588,17 @@ export const HELP_CONTENT: Record<HelpPageId, HelpPageContent> = {
       { title: 'Consultar', desc: 'Veja a lista de todas as NFs emitidas com detalhes' },
       { title: 'Filtrar', desc: 'Filtre por BU, status (a receber, recebido) ou busque por numero' },
       { title: 'Detalhar', desc: 'Clique na nota para ver detalhes e registrar recebimento' },
+    ],
+  },
+  'custos-pessoal': {
+    title: 'Custos de Pessoal',
+    subtitle: 'Dashboard de custos com funcionarios',
+    description: 'Visao consolidada de custos com funcionarios ativos: salarios, beneficios, encargos, provisoes e projecao anual.',
+    access: 'Gerente, Diretoria',
+    steps: [
+      { title: 'Resumo', desc: 'Cards com total de funcionarios, custo mensal, medio e provisoes' },
+      { title: 'Por BU', desc: 'Custo total agrupado por business unit' },
+      { title: 'Detalhamento', desc: 'Tabela com custo individual de cada funcionario' },
     ],
   },
 }

@@ -134,6 +134,7 @@ const NAV_SECTIONS: NavSection[] = [
       { label: 'Desp. Administrativas', href: '/despesas-recorrentes', icon: RefreshCw, roles: FINANCEIRO_UP },
       { label: 'Funcionarios', href: '/funcionarios', icon: UserCheck, roles: GERENTE_UP },
       { label: 'Folha de Pagamento', href: '/folha-pagamento', icon: FileText, roles: GERENTE_UP },
+      { label: 'Custos de Pessoal', href: '/custos-pessoal', icon: PieChart, roles: GERENTE_UP },
     ],
   },
   {

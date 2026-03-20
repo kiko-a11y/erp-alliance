@@ -1014,6 +1014,14 @@ export interface Funcionario extends BaseEntity {
   tem_decimo_terceiro: boolean
   vale_transporte: number // centavos
   vale_refeicao: number // centavos
+  vale_alimentacao: number // centavos
+  plano_saude: number // centavos
+  plano_odontologico: number // centavos
+  seguro_vida: number // centavos
+  auxilio_home_office: number // centavos
+  gympass: number // centavos
+  outros_beneficios: number // centavos
+  rat_percentual: number // ex: 2.0
   dados_bancarios: {
     banco?: string
     agencia?: string
@@ -1037,6 +1045,49 @@ export interface FuncionarioHistorico {
   de?: string | number
   para?: string | number
   observacao?: string
+}
+
+// Férias de funcionário
+export interface FuncionarioFerias {
+  id: string
+  funcionario_id: string
+  data_inicio: string
+  data_fim: string
+  dias: number
+  abono_pecuniario: boolean
+  valor_ferias: number // centavos
+  valor_terco: number // centavos
+  valor_abono: number // centavos
+  valor_total: number // centavos
+  conta_pagar_id?: string
+  status: 'agendada' | 'em_gozo' | 'concluida'
+  created_by?: string
+  created_at: string
+  // joins
+  funcionarios?: { nome: string; cargo?: string } | null
+}
+
+// Rescisão de funcionário
+export type TipoRescisao = 'sem_justa_causa' | 'pedido_demissao' | 'justa_causa' | 'acordo'
+
+export interface FuncionarioRescisao {
+  id: string
+  funcionario_id: string
+  data_rescisao: string
+  tipo: TipoRescisao
+  saldo_salario: number
+  ferias_proporcionais: number
+  ferias_vencidas: number
+  terco_ferias: number
+  decimo_terceiro_proporcional: number
+  aviso_previo: number
+  multa_fgts: number
+  valor_total: number
+  observacao?: string
+  created_by?: string
+  created_at: string
+  // joins
+  funcionarios?: { nome: string } | null
 }
 
 // Folha de pagamento (header mensal)

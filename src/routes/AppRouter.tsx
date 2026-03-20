@@ -54,6 +54,7 @@ import FuncionarioForm from '@/modules/folha-pagamento/FuncionarioForm'
 import FolhasPagamentoPage from '@/modules/folha-pagamento/FolhasPagamentoPage'
 import FolhaForm from '@/modules/folha-pagamento/FolhaForm'
 import FolhaDetail from '@/modules/folha-pagamento/FolhaDetail'
+import CustosPessoalDashboard from '@/modules/folha-pagamento/CustosPessoalDashboard'
 import OrcamentoPublicoPage from '@/modules/projetos/OrcamentoPublicoPage'
 import SymplaConfigPage from '@/modules/sympla/SymplaConfigPage'
 import CrmEventosPage from '@/modules/crm-eventos/CrmEventosPage'
@@ -254,6 +255,7 @@ export default function AppRouter() {
               <Route path="folha-pagamento" element={<FolhasPagamentoPage />} />
               <Route path="folha-pagamento/nova" element={<FolhaForm />} />
               <Route path="folha-pagamento/:id" element={<FolhaDetail />} />
+              <Route path="custos-pessoal" element={<RoleGuard roles={['gerente', 'diretoria']}><CustosPessoalDashboard /></RoleGuard>} />
 
               {/* Operacoes / Atendimento */}
               <Route path="operacoes" element={<OperacoesPage />} />

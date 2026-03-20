@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
-import type { Funcionario } from '@/types'
+import type { Funcionario, FuncionarioFerias, FuncionarioRescisao, TipoRescisao } from '@/types'
 
 export interface FuncionarioInsert {
   nome: string
@@ -18,6 +18,14 @@ export interface FuncionarioInsert {
   tem_decimo_terceiro?: boolean
   vale_transporte?: number
   vale_refeicao?: number
+  vale_alimentacao?: number
+  plano_saude?: number
+  plano_odontologico?: number
+  seguro_vida?: number
+  auxilio_home_office?: number
+  gympass?: number
+  outros_beneficios?: number
+  rat_percentual?: number
   dados_bancarios?: {
     banco?: string | null
     agencia?: string | null
@@ -332,5 +340,124 @@ export function useFuncionariosAtivos(buId?: string) {
   return useQuery({
     queryKey: ['funcionarios-ativos', buId],
     queryFn: () => fetchFuncionariosAtivos(buId),
+  })
+}
+
+// ============================================================
+// Férias
+// ============================================================
+
+export interface FeriasInsert {
+  funcionario_id: string
+  data_inicio: string
+  data_fim: string
+  dias: number
+  abono_pecuniario: boolean
+  valor_ferias: number
+  valor_terco: number
+  valor_abono: number
+  valor_total: number
+  created_by: string
+}
+
+async function fetchFerias(funcionarioId: string): Promise<FuncionarioFerias[]> {
+  const { data, error } = await db
+    .from('funcionario_ferias')
+    .select('*, funcionarios(nome, cargo)')
+    .eq('funcionario_id', funcionarioId)
+    .order('data_inicio', { ascending: false })
+
+  if (error) throw new Error(error.message)
+  return (data ?? []) as FuncionarioFerias[]
+}
+
+async function createFerias(input: FeriasInsert): Promise<FuncionarioFerias> {
+  const { data, error } = await db
+    .from('funcionario_ferias')
+    .insert(input)
+    .select('*')
+    .single()
+
+  if (error) throw new Error(error.message)
+  return data as FuncionarioFerias
+}
+
+export function useFuncionarioFerias(funcionarioId: string | undefined) {
+  return useQuery({
+    queryKey: ['funcionario-ferias', funcionarioId],
+    queryFn: () => fetchFerias(funcionarioId!),
+    enabled: !!funcionarioId,
+  })
+}
+
+export function useCreateFerias() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: createFerias,
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['funcionario-ferias', variables.funcionario_id] })
+    },
+  })
+}
+
+// ============================================================
+// Rescisões
+// ============================================================
+
+export interface RescisaoInsert {
+  funcionario_id: string
+  data_rescisao: string
+  tipo: TipoRescisao
+  saldo_salario: number
+  ferias_proporcionais: number
+  ferias_vencidas: number
+  terco_ferias: number
+  decimo_terceiro_proporcional: number
+  aviso_previo: number
+  multa_fgts: number
+  valor_total: number
+  observacao?: string
+  created_by: string
+}
+
+async function createRescisao(input: RescisaoInsert): Promise<FuncionarioRescisao> {
+  const { data, error } = await db
+    .from('funcionario_rescisoes')
+    .insert(input)
+    .select('*')
+    .single()
+
+  if (error) throw new Error(error.message)
+
+  // Also mark the employee as inactive
+  const { data: func, error: fetchError } = await db
+    .from('funcionarios')
+    .select('historico')
+    .eq('id', input.funcionario_id)
+    .single()
+
+  if (!fetchError && func) {
+    const historico = [...(func.historico || [])]
+    historico.push({ tipo: 'desligamento', data: input.data_rescisao })
+
+    await db
+      .from('funcionarios')
+      .update({ ativo: false, data_demissao: input.data_rescisao, historico })
+      .eq('id', input.funcionario_id)
+  }
+
+  return data as FuncionarioRescisao
+}
+
+export function useCreateRescisao() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: createRescisao,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['funcionarios'] })
+      queryClient.invalidateQueries({ queryKey: ['funcionario'] })
+    },
   })
 }
