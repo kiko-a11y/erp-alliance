@@ -256,8 +256,28 @@ export default function ProgramarPagamentoDialog({
           if (parsed.iss_retido && parsed.iss_valor) {
             setIssRetido(true)
           }
+
+          // Buscar regime do fornecedor AGORA (não depender do state assíncrono)
+          let isSimples = fornecedorSimples
+          const fornId = item.fornecedor_id
+          if (fornId) {
+            try {
+              const { data: fornData } = await (supabase as any)
+                .from('fornecedores')
+                .select('regime_tributario')
+                .eq('id', fornId)
+                .single()
+              if (fornData?.regime_tributario) {
+                isSimples = ['simples', 'mei'].includes(fornData.regime_tributario)
+                setFornecedorSimples(isSimples)
+              }
+            } catch {
+              // silencioso
+            }
+          }
+
           // Impostos federais: só retém se fornecedor NÃO é Simples/MEI
-          if (!fornecedorSimples) {
+          if (!isSimples) {
             if (parsed.irrf_valor && parsed.irrf_valor > 0) {
               setIrrfRetido(true)
               setIrrfValorStr(formatBRL(parsed.irrf_valor))
@@ -273,8 +293,8 @@ export default function ProgramarPagamentoDialog({
             if (parsed.csll_valor && parsed.csll_valor > 0) {
               setCsllRetido(true)
               setCsllValorStr(formatBRL(parsed.csll_valor))
+            }
           }
-          } // end if (!fornecedorSimples)
         }
       } catch {
         // XML parse failed, just use file as attachment
