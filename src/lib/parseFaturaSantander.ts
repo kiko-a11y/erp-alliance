@@ -19,13 +19,14 @@ export interface FaturaParseada {
 
 // Auto-categorization keywords
 const CATEGORIAS: Record<string, string[]> = {
-  transporte: ['UBER', '99POP', '99APP', 'TAXI'],
-  alimentacao: ['IFOOD', 'RAPPI', 'RESTAURANTE', 'LANCHONETE', 'PADARIA', 'STARBUCKS', 'MCDONALDS', 'BURGER'],
+  transporte: ['UBER', '99POP', '99APP', 'TAXI', 'CABIFY'],
+  alimentacao: ['IFOOD', 'RAPPI', 'RESTAURANTE', 'LANCHONETE', 'PADARIA', 'STARBUCKS', 'MCDONALDS', 'BURGER', 'PIZZA'],
   combustivel: ['SHELL', 'BR DISTRIBUIDORA', 'IPIRANGA', 'POSTO', 'AUTO POSTO'],
   hospedagem: ['HOTEL', 'AIRBNB', 'BOOKING', 'POUSADA'],
-  tecnologia: ['GOOGLE', 'APPLE', 'MICROSOFT', 'AMAZON AWS', 'ANTHROPIC', 'OPENAI', 'CLAUDE', 'GITHUB'],
+  tecnologia: ['GOOGLE', 'APPLE', 'MICROSOFT', 'AMAZON AWS', 'ANTHROPIC', 'OPENAI', 'CLAUDE', 'GITHUB', 'FACEBK', 'META ADS'],
   material: ['PAPELARIA', 'KALUNGA', 'LEROY', 'CASA & VIDEO'],
-  assinatura: ['NETFLIX', 'SPOTIFY', 'DEEZER', 'DISNEY'],
+  assinatura: ['NETFLIX', 'SPOTIFY', 'DEEZER', 'DISNEY', 'ANUIDADE'],
+  marketing: ['FACEBK', 'FACEBOOK', 'INSTAGRAM', 'GOOGLE ADS', 'TIKTOK', 'LINKEDIN'],
 }
 
 /**
@@ -44,15 +45,6 @@ function categorizarDescricao(descricao: string): string | null {
 }
 
 /**
- * Parseia uma data no formato DD/MM para YYYY-MM-DD.
- * O ano vem do mesReferencia ou do ano atual como fallback.
- */
-function parseDateDDMM(ddmm: string, anoRef: number): string {
-  const [dia, mes] = ddmm.split('/')
-  return `${anoRef}-${mes.padStart(2, '0')}-${dia.padStart(2, '0')}`
-}
-
-/**
  * Parseia um valor monetario brasileiro (ex: "1.234,56") para centavos.
  */
 function parseValorBRL(valorStr: string): number {
@@ -64,13 +56,20 @@ function parseValorBRL(valorStr: string): number {
 
 /**
  * Parseia uma fatura Santander em PDF.
- * Formato tipico: DD/MM DESCRICAO VALOR (com virgula decimal)
+ *
+ * Formato real do Santander (extraido do PDF):
+ * O texto vem como uma string continua onde as transacoes seguem o padrao:
+ * DD/MM/AAAA DESCRICAO VALOR 0,00 COTACAO
+ *
+ * Exemplo:
+ * 01/02/2026 GOOGLE ADS9374644352 5,92 0,00 5,543
+ * 13/02/2026 FACEBK *RPKZBC9J62 450,19 0,00 5,477
  */
 export async function parseFaturaSantanderPDF(file: File): Promise<FaturaParseada> {
   // Import pdfjs-dist dynamically
   const pdfjsLib = await import('pdfjs-dist')
 
-  // Configure worker - use bundled worker
+  // Configure worker
   pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
     'pdfjs-dist/build/pdf.worker.mjs',
     import.meta.url,
@@ -79,70 +78,124 @@ export async function parseFaturaSantanderPDF(file: File): Promise<FaturaParsead
   const arrayBuffer = await file.arrayBuffer()
   const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise
 
-  // Extract text from all pages
-  const allLines: string[] = []
+  // Extract text from all pages - preserve positioning
+  let fullText = ''
   for (let i = 1; i <= pdf.numPages; i++) {
     const page = await pdf.getPage(i)
     const textContent = await page.getTextContent()
-    const pageText = textContent.items
-      .map((item: unknown) => (item as { str?: string }).str ?? '')
-      .join(' ')
 
-    // Split by newlines that might be in the text
-    const lines = pageText.split(/\n/)
-    allLines.push(...lines)
+    // Group items by Y position to reconstruct lines
+    const items = textContent.items as Array<{ str: string; transform: number[] }>
+    const lineMap = new Map<number, Array<{ x: number; text: string }>>()
+
+    for (const item of items) {
+      if (!item.str?.trim()) continue
+      const y = Math.round(item.transform[5]) // Y position
+      const x = Math.round(item.transform[4]) // X position
+      if (!lineMap.has(y)) lineMap.set(y, [])
+      lineMap.get(y)!.push({ x, text: item.str })
+    }
+
+    // Sort lines by Y (top to bottom = descending Y) and items by X
+    const sortedLines = [...lineMap.entries()]
+      .sort((a, b) => b[0] - a[0])
+      .map(([, items]) =>
+        items.sort((a, b) => a.x - b.x).map(i => i.text).join(' ')
+      )
+
+    fullText += sortedLines.join('\n') + '\n'
   }
 
-  const fullText = allLines.join('\n')
+  // Parse using the reconstructed text
+  return parseFaturaTexto(fullText)
+}
 
-  // Try to extract mes referencia from text
-  // Look for patterns like "MES/ANO", "FATURA DE MARCO/2026", "03/2026" etc
-  let mesReferencia = ''
-  const mesRefMatch = fullText.match(/(?:FATURA|REFERENCIA|VENCIMENTO)[^\d]*(\d{2})\/(\d{4})/)
-    || fullText.match(/(\d{2})\/(\d{4})/)
-  if (mesRefMatch) {
-    mesReferencia = `${mesRefMatch[2]}-${mesRefMatch[1]}`
-  }
+/**
+ * Parseia fatura a partir de texto (funciona tanto de PDF quanto texto puro).
+ */
+export function parseFaturaTexto(text: string, mesRef?: string): FaturaParseada {
+  const lines = text.split(/\n/)
 
-  // Try to extract vencimento
+  // Extrair data de vencimento
   let dataVencimento: string | null = null
-  const vencMatch = fullText.match(/VENCIMENTO[^\d]*(\d{2})\/(\d{2})\/(\d{4})/)
-  if (vencMatch) {
-    dataVencimento = `${vencMatch[3]}-${vencMatch[2]}-${vencMatch[1]}`
+  for (const line of lines) {
+    // "Data do Vencimento: 10/03/2026" ou "Vencimento 10/03/2026"
+    const vencMatch = line.match(/[Vv]encimento[^\d]*(\d{2})\/(\d{2})\/(\d{4})/)
+    if (vencMatch) {
+      dataVencimento = `${vencMatch[3]}-${vencMatch[2]}-${vencMatch[1]}`
+      break
+    }
   }
 
-  // Determine the reference year for DD/MM dates
-  const anoRef = mesReferencia
-    ? parseInt(mesReferencia.split('-')[0])
-    : new Date().getFullYear()
+  // Determinar ano de referencia
+  let anoRef = new Date().getFullYear()
+  if (mesRef) {
+    anoRef = parseInt(mesRef.split('-')[0])
+  } else if (dataVencimento) {
+    anoRef = parseInt(dataVencimento.split('-')[0])
+  }
+
+  // Extrair mes referencia
+  let mesReferencia = mesRef || ''
+  if (!mesReferencia && dataVencimento) {
+    mesReferencia = dataVencimento.slice(0, 7)
+  }
 
   // Parse lancamentos
-  // Santander format: DD/MM DESCRICAO VALOR
-  // Value pattern: digits with optional dots (milhar) and comma (decimal)
   const lancamentos: LancamentoCartaoParseado[] = []
 
-  // Pattern: DD/MM followed by description and a BRL value
-  const linePattern = /(\d{2}\/\d{2})\s+(.+?)\s+(-?\d[\d.]*,\d{2})\s*$/
-  // Also try splitting fullText by multiple whitespace/newlines
-  const textLines = fullText.split(/[\n\r]+/)
+  // Padroes para encontrar transacoes:
+  // Formato 1: DD/MM/AAAA DESCRICAO VALOR
+  // Formato 2: DD/MM DESCRICAO VALOR
+  const patterns = [
+    // DD/MM/YYYY ... valor com virgula
+    /(\d{2})\/(\d{2})\/(\d{4})\s+(.+?)\s+(-?\d[\d.]*,\d{2})/,
+    // DD/MM ... valor com virgula (sem ano)
+    /^(\d{2})\/(\d{2})\s+(.+?)\s+(-?\d[\d.]*,\d{2})/,
+  ]
 
-  for (const line of textLines) {
+  for (const line of lines) {
     const trimmed = line.trim()
-    const match = trimmed.match(linePattern)
+    if (!trimmed) continue
+
+    // Tentar padrao com ano completo primeiro
+    let match = trimmed.match(patterns[0])
     if (match) {
-      const [, dataPart, descricao, valorStr] = match
+      const [, dia, mes, ano, descricao, valorStr] = match
       const desc = descricao.trim()
 
-      // Skip header-like or total lines
-      if (desc.toUpperCase().includes('TOTAL') && desc.length < 15) continue
-      if (desc.toUpperCase().includes('PAGAMENTO') && desc.length < 15) continue
-      if (desc.toUpperCase().includes('SALDO ANTERIOR')) continue
+      // Skip linhas de pagamento, total, saldo
+      if (skipLine(desc)) continue
 
       const valor = parseValorBRL(valorStr)
       if (valor === 0) continue
 
+      // Valores negativos sao pagamentos (ex: PAGAMENTO DE FATURA)
+      if (valorStr.startsWith('-')) continue
+
       lancamentos.push({
-        data: parseDateDDMM(dataPart, anoRef),
+        data: `${ano}-${mes}-${dia}`,
+        descricao: desc,
+        valor,
+        categoria_auto: categorizarDescricao(desc),
+      })
+      continue
+    }
+
+    // Tentar padrao sem ano
+    match = trimmed.match(patterns[1])
+    if (match) {
+      const [, dia, mes, descricao, valorStr] = match
+      const desc = descricao.trim()
+
+      if (skipLine(desc)) continue
+
+      const valor = parseValorBRL(valorStr)
+      if (valor === 0) continue
+      if (valorStr.startsWith('-')) continue
+
+      lancamentos.push({
+        data: `${anoRef}-${mes}-${dia}`,
         descricao: desc,
         valor,
         categoria_auto: categorizarDescricao(desc),
@@ -160,42 +213,17 @@ export async function parseFaturaSantanderPDF(file: File): Promise<FaturaParsead
   }
 }
 
-/**
- * Parseia fatura a partir de texto puro (fallback quando PDF nao funciona).
- * Aceita linhas no formato: DD/MM DESCRICAO VALOR
- */
-export function parseFaturaTexto(text: string, mesRef?: string): FaturaParseada {
-  const anoRef = mesRef
-    ? parseInt(mesRef.split('-')[0])
-    : new Date().getFullYear()
-
-  const lancamentos: LancamentoCartaoParseado[] = []
-  const linePattern = /(\d{2}\/\d{2})\s+(.+?)\s+(-?\d[\d.]*,\d{2})\s*$/
-
-  for (const line of text.split(/[\n\r]+/)) {
-    const trimmed = line.trim()
-    const match = trimmed.match(linePattern)
-    if (match) {
-      const [, dataPart, descricao, valorStr] = match
-      const desc = descricao.trim()
-      const valor = parseValorBRL(valorStr)
-      if (valor === 0) continue
-
-      lancamentos.push({
-        data: parseDateDDMM(dataPart, anoRef),
-        descricao: desc,
-        valor,
-        categoria_auto: categorizarDescricao(desc),
-      })
-    }
-  }
-
-  const valorTotal = lancamentos.reduce((acc, l) => acc + l.valor, 0)
-
-  return {
-    mesReferencia: mesRef || new Date().toISOString().slice(0, 7),
-    dataVencimento: null,
-    lancamentos,
-    valorTotal,
-  }
+function skipLine(desc: string): boolean {
+  const upper = desc.toUpperCase()
+  return (
+    upper.includes('PAGAMENTO DE FATURA') ||
+    upper.includes('SALDO ANTERIOR') ||
+    upper.includes('TOTAL DE DESPESAS') ||
+    upper.includes('TOTAL DESTA FATURA') ||
+    upper.includes('PAGAMENTO MINIMO') ||
+    upper.includes('LIMITE DISPONIVEL') ||
+    upper.includes('DEMONSTRATIVO') ||
+    upper.includes('PARCELAS A VENCER') ||
+    (upper.includes('TOTAL') && desc.length < 20)
+  )
 }
