@@ -581,11 +581,24 @@ export function useProjetoVersoes(projetoId?: string) {
     queryFn: async () => {
       const { data, error } = await db
         .from('projeto_versoes')
-        .select('*')
+        .select('*, criador:users!projeto_versoes_created_by_fkey(nome), aprovador:users!projeto_versoes_aprovada_por_fkey(nome)')
         .eq('projeto_id', projetoId)
         .order('numero')
-      if (error) throw error
-      return data ?? []
+      if (error) {
+        // Fallback sem joins se FKs não existem
+        const { data: d2, error: e2 } = await db
+          .from('projeto_versoes')
+          .select('*')
+          .eq('projeto_id', projetoId)
+          .order('numero')
+        if (e2) throw e2
+        return d2 ?? []
+      }
+      return (data ?? []).map((v: any) => ({
+        ...v,
+        created_by_nome: v.criador?.nome || null,
+        aprovada_por_nome: v.aprovador?.nome || null,
+      }))
     },
   })
 }
@@ -614,7 +627,7 @@ export function useUpdateVersao() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async ({ id, projetoId, ...input }: {
-      id: string; projetoId: string; status?: string; nome?: string; data_aprovacao?: string | null
+      id: string; projetoId: string; status?: string; nome?: string; data_aprovacao?: string | null; aprovada_por?: string | null
     }) => {
       const { error } = await db
         .from('projeto_versoes')

@@ -310,7 +310,10 @@ export interface ProjetoVersao {
   nome: string | null
   status: 'em_edicao' | 'aprovada'
   data_aprovacao: string | null
+  aprovada_por: string | null
+  aprovada_por_nome?: string | null
   created_by: string | null
+  created_by_nome?: string | null
   created_at: string
 }
 

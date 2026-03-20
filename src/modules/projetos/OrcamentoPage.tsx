@@ -1469,6 +1469,7 @@ export default function OrcamentoPage() {
                         projetoId: id!,
                         status: 'aprovada',
                         data_aprovacao: new Date().toISOString(),
+                        aprovada_por: user?.id || null,
                       })
                     }}
                   >
@@ -1485,12 +1486,23 @@ export default function OrcamentoPage() {
                         projetoId: id!,
                         status: 'em_edicao',
                         data_aprovacao: null,
+                        aprovada_por: null,
                       })
                     }}
                   >
                     Reabrir {versaoAtual.nome || `V${versaoAtual.numero}`}
                   </Button>
                 )}
+              </div>
+            )}
+            {/* Histórico de versões aprovadas */}
+            {versoes && versoes.some(v => v.status === 'aprovada') && (
+              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-0.5">
+                {versoes.filter(v => v.status === 'aprovada').map(v => (
+                  <span key={v.id} className="text-[11px] text-slate-400">
+                    ✓ {v.nome || `V${v.numero}`} finalizada{v.data_aprovacao ? ` em ${new Date(v.data_aprovacao).toLocaleDateString('pt-BR')}` : ''}{v.aprovada_por_nome ? ` por ${v.aprovada_por_nome}` : ''}
+                  </span>
+                ))}
               </div>
             )}
           </div>
