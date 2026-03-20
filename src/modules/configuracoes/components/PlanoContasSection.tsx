@@ -172,14 +172,26 @@ export default function PlanoContasSection() {
         const isCollapsed = collapsed.has(grupo)
         return (
           <div key={grupo} className="rounded-lg border">
-            <button
-              className="flex w-full items-center gap-2 px-4 py-3 text-left hover:bg-slate-50 transition-colors"
-              onClick={() => toggleGrupo(grupo)}
-            >
-              {isCollapsed ? <ChevronRight className="h-4 w-4 text-slate-400" /> : <ChevronDown className="h-4 w-4 text-slate-400" />}
-              <span className="text-sm font-semibold text-slate-700">{grupo}</span>
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500">{items.length}</span>
-            </button>
+            <div className="flex items-center justify-between px-4 py-3">
+              <button
+                className="flex items-center gap-2 text-left hover:opacity-80 transition-opacity"
+                onClick={() => toggleGrupo(grupo)}
+              >
+                {isCollapsed ? <ChevronRight className="h-4 w-4 text-slate-400" /> : <ChevronDown className="h-4 w-4 text-slate-400" />}
+                <span className="text-sm font-semibold text-slate-700">{grupo}</span>
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500">{items.length}</span>
+              </button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 text-xs text-blue-600 hover:text-blue-700"
+                onClick={(e) => { e.stopPropagation(); startNew(grupo) }}
+                disabled={!!editing}
+              >
+                <Plus className="h-3 w-3 mr-1" />
+                Adicionar Conta
+              </Button>
+            </div>
 
             {!isCollapsed && (
               <table className="w-full text-sm">
