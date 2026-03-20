@@ -76,6 +76,17 @@ export default function MovimentacaoForm() {
     },
   })
 
+  // Saldos do estoque (para puxar custo médio na saída)
+  const { data: saldos } = useQuery({
+    queryKey: ['estoque-saldos'],
+    enabled: tipo === 'saida',
+    queryFn: async () => {
+      const { data, error } = await db.from('estoque_saldos').select('*')
+      if (error) throw error
+      return (data ?? []) as Array<{ produto_id: string; saldo_quantidade: number; custo_medio: number }>
+    },
+  })
+
   const [nota_fiscal, setNotaFiscal] = useState('')
   const [fornecedor_id, setFornecedorId] = useState('')
   const [projeto_id, setProjetoId] = useState('')
@@ -91,6 +102,13 @@ export default function MovimentacaoForm() {
   }
 
   const atualizarLinha = (index: number, updates: Partial<ItemLinha>) => {
+    // Se mudou o produto numa saída, preencher custo médio automaticamente
+    if (tipo === 'saida' && updates.produto_id && saldos) {
+      const saldo = saldos.find(s => s.produto_id === updates.produto_id)
+      if (saldo && saldo.custo_medio > 0) {
+        updates.custo_unitario = (saldo.custo_medio / 100).toFixed(2)
+      }
+    }
     setLinhas((prev) => prev.map((l, i) => (i === index ? { ...l, ...updates } : l)))
   }
 

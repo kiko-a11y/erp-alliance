@@ -4,7 +4,7 @@ import { useProdutos, useCriarProduto, useAtualizarProduto, useCategorias, useCr
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
-import { Plus, Package, Search, Edit2, X, Check } from 'lucide-react'
+import { Plus, Package, Search, Edit2, X, Check, Trash2, Power } from 'lucide-react'
 import type { UnidadeMedida } from '@/types'
 import HelpButton from '@/components/HelpButton'
 
@@ -251,9 +251,42 @@ export default function ProdutosPage() {
                     </Badge>
                   </td>
                   <td className="px-4 py-3">
-                    <Button variant="ghost" size="sm" onClick={() => handleEditar(p)}>
-                      <Edit2 className="h-3.5 w-3.5" />
-                    </Button>
+                    <div className="flex items-center gap-1">
+                      <Button variant="ghost" size="sm" onClick={() => handleEditar(p)}>
+                        <Edit2 className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className={p.ativo ? 'text-amber-500 hover:text-amber-700' : 'text-green-500 hover:text-green-700'}
+                        onClick={async () => {
+                          await atualizarMut.mutateAsync({ id: p.id, ativo: !p.ativo })
+                        }}
+                        title={p.ativo ? 'Desativar' : 'Ativar'}
+                      >
+                        <Power className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-red-400 hover:text-red-600"
+                        onClick={async () => {
+                          if (!confirm(`Excluir "${p.nome}"? Essa acao nao pode ser desfeita.`)) return
+                          try {
+                            const db = (await import('@/lib/supabase')).supabase as any
+                            const { error } = await db.from('produtos').delete().eq('id', p.id)
+                            if (error) throw error
+                            // Invalidar cache
+                            window.location.reload()
+                          } catch (err: any) {
+                            alert(`Erro ao excluir: ${err?.message || 'Produto pode ter movimentacoes vinculadas'}`)
+                          }
+                        }}
+                        title="Excluir"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
                   </td>
                 </tr>
               ))}

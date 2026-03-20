@@ -54,6 +54,7 @@ export interface ProdutoInsert {
   categoria_id?: string | null
   unidade: UnidadeMedida
   estoque_minimo?: number
+  ativo?: boolean
   created_by?: string
 }
 
