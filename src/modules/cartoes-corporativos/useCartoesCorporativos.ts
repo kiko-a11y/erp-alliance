@@ -453,6 +453,21 @@ export function useFecharFatura() {
   })
 }
 
+export function useDeleteFatura() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (faturaId: string) => {
+      // Lancamentos são deletados automaticamente via ON DELETE CASCADE
+      const { error } = await db.from('cartao_faturas').delete().eq('id', faturaId)
+      if (error) throw new Error(error.message)
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['cartao-faturas'] })
+      queryClient.invalidateQueries({ queryKey: ['cartao-fatura'] })
+    },
+  })
+}
+
 // ---------- Select hooks ----------
 
 export function useUsersSelect() {

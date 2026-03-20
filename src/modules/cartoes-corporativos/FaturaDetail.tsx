@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Loader2, CheckCircle2, AlertCircle, FileText } from 'lucide-react'
+import { ArrowLeft, Loader2, CheckCircle2, AlertCircle, FileText, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -36,6 +36,7 @@ import {
   useClassificarLancamento,
   useClassificarBulk,
   useFecharFatura,
+  useDeleteFatura,
   useBusinessUnitsCartoes,
   useProjetosSelect,
   useSubgruposSelect,
@@ -336,6 +337,7 @@ export default function FaturaDetail() {
   const classificarMut = useClassificarLancamento()
   const classificarBulkMut = useClassificarBulk()
   const fecharMut = useFecharFatura()
+  const deleteMut = useDeleteFatura()
 
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [bulkOpen, setBulkOpen] = useState(false)
@@ -613,18 +615,39 @@ export default function FaturaDetail() {
           )}
         </div>
 
-        <Button
-          onClick={handleFechar}
-          disabled={!allClassified || fatura.status === 'paga' || fecharMut.isPending}
-        >
-          {fecharMut.isPending ? (
-            <><Loader2 className="h-4 w-4 mr-1 animate-spin" />Fechando...</>
-          ) : fatura.status === 'paga' ? (
-            'Fatura Fechada'
-          ) : (
-            'Fechar Fatura'
+        <div className="flex items-center gap-2">
+          {fatura.status !== 'paga' && (
+            <Button
+              variant="destructive"
+              size="sm"
+              disabled={deleteMut.isPending}
+              onClick={async () => {
+                if (!confirm('Tem certeza que deseja excluir esta fatura? Todos os lançamentos serão apagados.')) return
+                await deleteMut.mutateAsync(fatura.id)
+                navigate('/cartoes')
+              }}
+            >
+              {deleteMut.isPending ? (
+                <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+              ) : (
+                <Trash2 className="h-4 w-4 mr-1" />
+              )}
+              Excluir Fatura
+            </Button>
           )}
-        </Button>
+          <Button
+            onClick={handleFechar}
+            disabled={!allClassified || fatura.status === 'paga' || fecharMut.isPending}
+          >
+            {fecharMut.isPending ? (
+              <><Loader2 className="h-4 w-4 mr-1 animate-spin" />Fechando...</>
+            ) : fatura.status === 'paga' ? (
+              'Fatura Fechada'
+            ) : (
+              'Fechar Fatura'
+            )}
+          </Button>
+        </div>
       </div>
 
       {/* Bulk dialog */}
