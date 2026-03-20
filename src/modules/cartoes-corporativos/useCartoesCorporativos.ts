@@ -479,7 +479,7 @@ export function useProjetosSelect(buId?: string) {
       let query = db
         .from('projetos')
         .select('id, nome, bu_id')
-        .in('status', ['em_planejamento', 'em_execucao'])
+        .in('status', ['em_orcamento', 'aprovado', 'em_execucao'])
         .order('nome', { ascending: true })
 
       if (buId) {

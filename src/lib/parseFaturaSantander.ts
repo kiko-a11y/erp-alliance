@@ -224,6 +224,12 @@ function skipLine(desc: string): boolean {
     upper.includes('LIMITE DISPONIVEL') ||
     upper.includes('DEMONSTRATIVO') ||
     upper.includes('PARCELAS A VENCER') ||
-    (upper.includes('TOTAL') && desc.length < 20)
+    upper.includes('PAGAMENTO RECEBIDO') ||
+    upper.includes('CREDITO DISPONIVEL') ||
+    (upper.includes('TOTAL') && desc.length < 20) ||
+    // Descrição é apenas "R$" ou vazia (linha de total capturada errado)
+    desc.trim() === 'R$' ||
+    desc.trim() === '' ||
+    desc.trim().length <= 2
   )
 }
