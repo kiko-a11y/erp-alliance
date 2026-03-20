@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { Button } from '@/components/ui/button'
@@ -51,9 +51,11 @@ interface Props {
   open: boolean
   onClose: () => void
   onImportar: (resultado: ResultadoImportacao) => void
+  /** Quando informado, pula a etapa de seleção e já abre direto na NF */
+  preSelectedNfId?: string
 }
 
-export default function ImportarNFDialog({ open, onClose, onImportar }: Props) {
+export default function ImportarNFDialog({ open, onClose, onImportar, preSelectedNfId }: Props) {
   const [busca, setBusca] = useState('')
   const [nfSelecionada, setNfSelecionada] = useState<NFResumida | null>(null)
   const [incluirImpostos, setIncluirImpostos] = useState(true)
@@ -85,6 +87,24 @@ export default function ImportarNFDialog({ open, onClose, onImportar }: Props) {
       })
     },
   })
+
+  // Auto-selecionar NF quando preSelectedNfId é fornecido
+  useEffect(() => {
+    if (open && preSelectedNfId && nfs && nfs.length > 0) {
+      const found = nfs.find((nf) => nf.id === preSelectedNfId)
+      if (found) {
+        setNfSelecionada(found)
+      }
+    }
+  }, [open, preSelectedNfId, nfs])
+
+  // Reset quando o dialog fecha
+  useEffect(() => {
+    if (!open) {
+      setNfSelecionada(null)
+      setBusca('')
+    }
+  }, [open])
 
   if (!open) return null
 
@@ -218,13 +238,15 @@ export default function ImportarNFDialog({ open, onClose, onImportar }: Props) {
           ) : (
             /* Preview dos itens */
             <>
-              <button
-                type="button"
-                onClick={() => setNfSelecionada(null)}
-                className="mb-4 text-sm text-blue-600 hover:underline"
-              >
-                ← Voltar para lista
-              </button>
+              {!preSelectedNfId && (
+                <button
+                  type="button"
+                  onClick={() => setNfSelecionada(null)}
+                  className="mb-4 text-sm text-blue-600 hover:underline"
+                >
+                  ← Voltar para lista
+                </button>
+              )}
 
               <div className="mb-4 rounded-lg bg-slate-50 p-4">
                 <p className="font-semibold text-slate-800">

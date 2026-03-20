@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef, useCallback } from 'react'
+import { useNavigate } from 'react-router-dom'
 import HelpButton from '@/components/HelpButton'
 import {
   Search,
@@ -20,6 +21,7 @@ import {
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
+  PackagePlus,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -526,6 +528,7 @@ const ETIQUETAS: Record<string, { label: string; color: string; bg: string }> = 
 }
 
 function NFsRecebidasTab({ competencia, buId, empresaId }: { competencia: string; buId: string; empresaId: string }) {
+  const navigate = useNavigate()
   const [busca, setBusca] = useState('')
   const [buscaDebounced, setBuscaDebounced] = useState('')
   const [statusFiltro, setStatusFiltro] = useState<string>('todos')
@@ -931,6 +934,15 @@ function NFsRecebidasTab({ competencia, buId, empresaId }: { competencia: string
                           <FileText className="h-4 w-4 mr-2" />
                           Baixar XML
                         </DropdownMenuItem>
+                      )}
+                      {(nf.tipo_nf === 'produto' || nf.tipo_nf === 'misto') && Array.isArray(nf.itens_json) && nf.itens_json.length > 0 && (
+                        <>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem onClick={() => navigate('/estoque/entrada', { state: { preSelectedNfId: nf.id } })}>
+                            <PackagePlus className="h-4 w-4 mr-2 text-green-600" />
+                            Dar Entrada no Estoque
+                          </DropdownMenuItem>
+                        </>
                       )}
                       {nf.status === 'pendente' && (
                         <>

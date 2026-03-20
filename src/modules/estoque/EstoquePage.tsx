@@ -24,6 +24,7 @@ import {
   History,
   ClipboardCheck,
   Loader2,
+  FileDown,
 } from 'lucide-react'
 
 export default function EstoquePage() {
@@ -64,6 +65,10 @@ export default function EstoquePage() {
           <Button variant="outline" onClick={() => navigate('/estoque/entrada')}>
             <ArrowDownCircle className="mr-2 h-4 w-4 text-green-600" />
             Entrada
+          </Button>
+          <Button variant="outline" onClick={() => navigate('/estoque/entrada', { state: { autoOpenImportNF: true } })}>
+            <FileDown className="mr-2 h-4 w-4 text-blue-600" />
+            Importar NF
           </Button>
           <Button variant="outline" onClick={() => navigate('/estoque/saida')}>
             <ArrowUpCircle className="mr-2 h-4 w-4 text-red-500" />

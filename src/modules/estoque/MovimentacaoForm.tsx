@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { useProdutos, useCriarMovimentacao } from './useEstoque'
@@ -37,6 +37,15 @@ export default function MovimentacaoForm() {
   const criarProdutoMut = useCriarProduto()
 
   const [showImportNF, setShowImportNF] = useState(false)
+  const routeState = location.state as { preSelectedNfId?: string; autoOpenImportNF?: boolean } | null
+  const preSelectedNfId = routeState?.preSelectedNfId
+
+  // Auto-abrir importação de NF quando vindo da página fiscal ou estoque
+  useEffect(() => {
+    if (preSelectedNfId || routeState?.autoOpenImportNF) {
+      setShowImportNF(true)
+    }
+  }, [preSelectedNfId, routeState?.autoOpenImportNF])
 
   // Fornecedores (entrada)
   const { data: fornecedores } = useQuery({
@@ -315,6 +324,7 @@ export default function MovimentacaoForm() {
         open={showImportNF}
         onClose={() => setShowImportNF(false)}
         onImportar={handleImportarNF}
+        preSelectedNfId={preSelectedNfId}
       />
     </div>
   )
