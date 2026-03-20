@@ -96,6 +96,7 @@ interface FormData {
   pix: string
   tipo_pix: string
   subgrupo_padrao: string
+  regime_tributario: string
 }
 
 const INITIAL_FORM: FormData = {
@@ -127,6 +128,7 @@ const INITIAL_FORM: FormData = {
   pix: '',
   tipo_pix: '',
   subgrupo_padrao: '',
+  regime_tributario: '',
 }
 
 const UF_LIST = [
@@ -196,6 +198,7 @@ export default function FornecedorForm() {
         pix: fornecedor.dados_bancarios?.pix || '',
         tipo_pix: fornecedor.dados_bancarios?.tipo_pix || '',
         subgrupo_padrao: fornecedor.subgrupo_padrao || '',
+        regime_tributario: (fornecedor as any).regime_tributario || '',
       })
     }
   }, [fornecedor])
@@ -218,6 +221,18 @@ export default function FornecedorForm() {
 
     cnpjLookup.mutate(cnpjDigits, {
       onSuccess: (data) => {
+        // Detectar regime tributário automaticamente
+        let regime = ''
+        if (data.opcao_pelo_mei) {
+          regime = 'mei'
+        } else if (data.opcao_pelo_simples) {
+          regime = 'simples'
+        } else if (data.porte === '03' || data.descricao_porte?.toLowerCase().includes('grande')) {
+          regime = 'real'
+        } else {
+          regime = 'presumido'
+        }
+
         setForm((prev) => ({
           ...prev,
           razao_social: data.razao_social || '',
@@ -233,6 +248,7 @@ export default function FornecedorForm() {
           cep: data.cep ? maskCEP(data.cep) : '',
           telefone: data.ddd_telefone_1 ? maskPhone(data.ddd_telefone_1) : '',
           email: data.email || '',
+          regime_tributario: regime,
         }))
         setCnpjLoaded(true)
         setErrors((prev) => ({ ...prev, cnpj: undefined }))
@@ -290,6 +306,7 @@ export default function FornecedorForm() {
       inscricao_estadual: form.inscricao_estadual.trim() || undefined,
       is_interno: form.is_interno,
       subgrupo_padrao: form.subgrupo_padrao.trim() || undefined,
+      regime_tributario: form.regime_tributario || undefined,
       endereco: {
         logradouro: form.logradouro || undefined,
         numero: form.numero || undefined,
@@ -512,6 +529,29 @@ export default function FornecedorForm() {
               </div>
               <p className="text-xs text-slate-400">
                 Ao selecionar este fornecedor na planilha de orcamento, o subgrupo sera preenchido automaticamente
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>Regime Tributario</Label>
+              <Select value={form.regime_tributario || '_none'} onValueChange={(v) => updateField('regime_tributario', v === '_none' ? '' : v)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecione o regime..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="_none">Nao informado</SelectItem>
+                  <SelectItem value="mei">MEI</SelectItem>
+                  <SelectItem value="simples">Simples Nacional</SelectItem>
+                  <SelectItem value="presumido">Lucro Presumido</SelectItem>
+                  <SelectItem value="real">Lucro Real</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-slate-400">
+                {form.regime_tributario === 'mei' || form.regime_tributario === 'simples'
+                  ? '⚠️ Simples/MEI: impostos federais (IRRF, PIS, COFINS, CSLL) nao sao retidos'
+                  : form.regime_tributario === 'presumido' || form.regime_tributario === 'real'
+                  ? 'Retencao de impostos federais aplicavel'
+                  : 'Preenchido automaticamente ao consultar CNPJ'}
               </p>
             </div>
 

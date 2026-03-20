@@ -21,6 +21,7 @@ export interface FornecedorInsert {
   ativo?: boolean
   is_interno?: boolean
   subgrupo_padrao?: string
+  regime_tributario?: string
 }
 
 export interface FornecedorFilters {
@@ -141,6 +142,12 @@ export interface CnpjLookupResult {
   cep: string
   ddd_telefone_1: string
   email: string
+  // Simples Nacional
+  opcao_pelo_simples?: boolean
+  opcao_pelo_mei?: boolean
+  // Porte
+  porte?: string
+  descricao_porte?: string
 }
 
 export async function lookupCNPJ(cnpj: string): Promise<CnpjLookupResult> {
