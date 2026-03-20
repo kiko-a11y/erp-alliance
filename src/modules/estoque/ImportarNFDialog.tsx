@@ -75,7 +75,7 @@ export default function ImportarNFDialog({ open, onClose, onImportar, preSelecte
           fornecedores(razao_social)
         `)
         .in('tipo_nf', ['produto', 'misto'])
-        .in('status', ['validada', 'programada'])
+        .in('status', ['pendente', 'validada', 'programada'])
         .not('itens_json', 'is', null)
         .order('data_emissao', { ascending: false })
         .limit(100)
