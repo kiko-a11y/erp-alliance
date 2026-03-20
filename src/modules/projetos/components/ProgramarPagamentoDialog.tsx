@@ -830,7 +830,7 @@ export default function ProgramarPagamentoDialog({
             <input
               ref={fileInputRef}
               type="file"
-              accept=".pdf,.jpg,.jpeg,.png,.xml"
+              accept=".xml"
               className="hidden"
               onChange={handleFileChange}
             />

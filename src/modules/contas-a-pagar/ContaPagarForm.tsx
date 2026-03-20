@@ -914,7 +914,7 @@ export default function ContaPagarForm({ standalone = false }: { standalone?: bo
                       </div>
                       <input
                         type="file"
-                        accept=".pdf,.png,.jpg,.jpeg"
+                        accept=".xml"
                         className="hidden"
                         onChange={(e) => {
                           const file = e.target.files?.[0]
