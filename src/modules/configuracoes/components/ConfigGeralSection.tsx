@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react'
-import { Loader2, Save } from 'lucide-react'
+import { Loader2, Save, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { formatBRL } from '@/lib/formatters'
 import { useConfigGeral, useUpdateConfigGeral } from '../useConfiguracoes'
+import { supabase } from '@/lib/supabase'
 
 export default function ConfigGeralSection() {
   const { data: configs, isLoading } = useConfigGeral()
@@ -11,6 +12,8 @@ export default function ConfigGeralSection() {
   const [companyName, setCompanyName] = useState('')
   const [threshold, setThreshold] = useState('')
   const [savedMsg, setSavedMsg] = useState('')
+  const [regimeUpdating, setRegimeUpdating] = useState(false)
+  const [regimeProgress, setRegimeProgress] = useState('')
 
   // Sync state from server data
   useEffect(() => {
@@ -100,6 +103,87 @@ export default function ConfigGeralSection() {
         <p className="mt-1 text-xs text-slate-400">
           Pagamentos acima de {threshold ? formatBRL(Math.round(Number(threshold) * 100)) : 'R$ 0,00'} exigem aprovacao da diretoria.
         </p>
+      </div>
+
+      {/* Atualizar Regimes Tributários */}
+      <div className="rounded-lg border bg-white p-4">
+        <h4 className="mb-3 text-sm font-semibold text-slate-700">Regime Tributario dos Fornecedores</h4>
+        <p className="mb-3 text-xs text-slate-400">
+          Consulta a BrasilAPI para identificar automaticamente se cada fornecedor e MEI, Simples Nacional, Lucro Presumido ou Real.
+          Isso afeta as retencoes tributarias na programacao de pagamentos.
+        </p>
+        {regimeProgress && (
+          <div className="mb-3 rounded-md bg-blue-50 border border-blue-200 p-2.5 text-xs text-blue-700">
+            {regimeProgress}
+          </div>
+        )}
+        <Button
+          size="sm"
+          disabled={regimeUpdating}
+          onClick={async () => {
+            setRegimeUpdating(true)
+            setRegimeProgress('Buscando fornecedores pendentes...')
+            try {
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              const db = supabase as any
+              const { data: fornecedores } = await db
+                .from('fornecedores')
+                .select('id, cnpj, razao_social')
+                .not('cnpj', 'is', null)
+                .is('regime_tributario', null)
+
+              if (!fornecedores || fornecedores.length === 0) {
+                setRegimeProgress('Todos os fornecedores ja estao atualizados!')
+                setRegimeUpdating(false)
+                return
+              }
+
+              let atualizados = 0
+              let erros = 0
+              const total = fornecedores.length
+
+              for (const forn of fornecedores) {
+                const cnpjDigits = (forn.cnpj || '').replace(/\D/g, '')
+                if (cnpjDigits.length !== 14) { erros++; continue }
+
+                setRegimeProgress(`Consultando ${atualizados + erros + 1}/${total}: ${forn.razao_social || cnpjDigits}`)
+
+                try {
+                  const resp = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${cnpjDigits}`)
+                  if (resp.ok) {
+                    const data = await resp.json()
+                    let regime = 'presumido'
+                    if (data.opcao_pelo_mei) regime = 'mei'
+                    else if (data.opcao_pelo_simples) regime = 'simples'
+
+                    await db.from('fornecedores').update({ regime_tributario: regime }).eq('id', forn.id)
+                    atualizados++
+                  } else {
+                    erros++
+                  }
+                } catch {
+                  erros++
+                }
+
+                // Rate limit: esperar 500ms entre consultas
+                await new Promise(r => setTimeout(r, 500))
+              }
+
+              setRegimeProgress(`Concluido! ${atualizados} atualizados, ${erros} erros de ${total} total.`)
+            } catch (err: any) {
+              setRegimeProgress(`Erro: ${err?.message || 'Erro desconhecido'}`)
+            } finally {
+              setRegimeUpdating(false)
+            }
+          }}
+        >
+          {regimeUpdating ? (
+            <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+          ) : (
+            <RefreshCw className="mr-1 h-4 w-4" />
+          )}
+          Atualizar Regimes via CNPJ
+        </Button>
       </div>
 
       {/* Sequência CNAB */}
