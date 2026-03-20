@@ -36,6 +36,8 @@ export default function PlanoContasSection() {
   const [editing, setEditing] = useState<EditRow | null>(null)
   const [isNew, setIsNew] = useState(false)
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
+  const [editingGrupo, setEditingGrupo] = useState<string | null>(null)
+  const [novoNomeGrupo, setNovoNomeGrupo] = useState('')
 
   function toggleGrupo(g: string) {
     setCollapsed((prev) => {
@@ -89,6 +91,18 @@ export default function PlanoContasSection() {
 
   async function toggleAtivo(id: string, current: boolean) {
     await updateMut.mutateAsync({ id, ativo: !current })
+  }
+
+  async function renameGrupo(oldName: string, newName: string) {
+    if (!newName.trim() || newName.trim() === oldName) {
+      setEditingGrupo(null)
+      return
+    }
+    const items = contas?.filter(c => (c.grupo || 'Sem grupo') === oldName) || []
+    for (const item of items) {
+      await updateMut.mutateAsync({ id: item.id, grupo: newName.trim() })
+    }
+    setEditingGrupo(null)
   }
 
   const isSaving = createMut.isPending || updateMut.isPending
@@ -173,14 +187,45 @@ export default function PlanoContasSection() {
         return (
           <div key={grupo} className="rounded-lg border">
             <div className="flex items-center justify-between px-4 py-3">
-              <button
-                className="flex items-center gap-2 text-left hover:opacity-80 transition-opacity"
-                onClick={() => toggleGrupo(grupo)}
-              >
-                {isCollapsed ? <ChevronRight className="h-4 w-4 text-slate-400" /> : <ChevronDown className="h-4 w-4 text-slate-400" />}
-                <span className="text-sm font-semibold text-slate-700">{grupo}</span>
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500">{items.length}</span>
-              </button>
+              {editingGrupo === grupo ? (
+                <div className="flex items-center gap-2 flex-1">
+                  <input
+                    className="rounded border px-2 py-1 text-sm font-semibold text-slate-700 flex-1"
+                    value={novoNomeGrupo}
+                    onChange={(e) => setNovoNomeGrupo(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') renameGrupo(grupo, novoNomeGrupo)
+                      if (e.key === 'Escape') setEditingGrupo(null)
+                    }}
+                    autoFocus
+                  />
+                  <Button variant="ghost" size="icon" className="h-7 w-7 text-emerald-600" onClick={() => renameGrupo(grupo, novoNomeGrupo)} disabled={isSaving}>
+                    {isSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400" onClick={() => setEditingGrupo(null)}>
+                    <X className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <button
+                    className="flex items-center gap-2 text-left hover:opacity-80 transition-opacity"
+                    onClick={() => toggleGrupo(grupo)}
+                  >
+                    {isCollapsed ? <ChevronRight className="h-4 w-4 text-slate-400" /> : <ChevronDown className="h-4 w-4 text-slate-400" />}
+                    <span className="text-sm font-semibold text-slate-700">{grupo}</span>
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500">{items.length}</span>
+                  </button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-6 w-6 text-slate-400 hover:text-slate-600"
+                    onClick={(e) => { e.stopPropagation(); setEditingGrupo(grupo); setNovoNomeGrupo(grupo) }}
+                  >
+                    <Pencil className="h-3 w-3" />
+                  </Button>
+                </div>
+              )}
               <Button
                 variant="ghost"
                 size="sm"
