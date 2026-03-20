@@ -172,7 +172,7 @@ async function fetchDREForDashboard(projetoId: string): Promise<DREProjetoData> 
       .eq('projeto_id', projetoId)
       .order('created_at'),
     db.from('projeto_itens_orcamento')
-      .select('id, grupo_id, subgrupo_id, qtd_orcado, dias_orcado, valor_unitario_orcado, qtd_realizado, dias_realizado, valor_unitario_realizado, descricao, projeto_subgrupos(nome), fornecedores(is_interno)')
+      .select('id, grupo_id, subgrupo_id, qtd_orcado, dias_orcado, valor_unitario_orcado, qtd_realizado, dias_realizado, valor_unitario_realizado, descricao, projeto_subgrupos(nome), fornecedores(is_interno, razao_social)')
       .eq('projeto_id', projetoId)
       .eq('is_template_row', false),
     db.from('projeto_grupos')
@@ -238,10 +238,13 @@ async function fetchDREForDashboard(projetoId: string): Promise<DREProjetoData> 
   let totalCustosPago = 0
 
   const pagosPorGrupo = new Map<string, number>()
+  const pagosPorSubgrupo = new Map<string, number>()
   for (const p of pagos as { projeto_subgrupo_id: string; valor_pago: number; projeto_subgrupos: { grupo_id: string } | null }[]) {
     const grupoId = p.projeto_subgrupos?.grupo_id
     if (!grupoId) continue
     pagosPorGrupo.set(grupoId, (pagosPorGrupo.get(grupoId) || 0) + (p.valor_pago || 0))
+    const subId = p.projeto_subgrupo_id || 'sem-subgrupo'
+    pagosPorSubgrupo.set(subId, (pagosPorSubgrupo.get(subId) || 0) + (p.valor_pago || 0))
   }
 
   linhas.push({ label: 'CUSTOS', nivel: 0, tipo: 'custo', valores: [0, 0, 0] })
@@ -258,7 +261,66 @@ async function fetchDREForDashboard(projetoId: string): Promise<DREProjetoData> 
     totalCustosOrcado += grupoOrcado
     totalCustosRealizado += grupoRealizado
     totalCustosPago += grupoPago
-    linhas.push({ label: `${grupo.numero}. ${grupo.nome}`, nivel: 1, tipo: 'custo', valores: [grupoOrcado, grupoRealizado, grupoPago] })
+
+    // Grupo line (expandable)
+    const grupoLineId = `grupo-${grupo.id}`
+    linhas.push({
+      label: `${grupo.numero}. ${grupo.nome}`,
+      nivel: 1,
+      tipo: 'custo',
+      valores: [grupoOrcado, grupoRealizado, grupoPago],
+      expandable: true,
+      id: grupoLineId,
+    })
+
+    // Get unique subgrupos within this grupo
+    const subgrupoMap = new Map<string, { nome: string; itens: any[]; orcado: number; realizado: number }>()
+    for (const item of grupoItens) {
+      const subId = item.subgrupo_id || 'sem-subgrupo'
+      const subNome = item.projeto_subgrupos?.nome || 'Sem subgrupo'
+      if (!subgrupoMap.has(subId)) {
+        subgrupoMap.set(subId, { nome: subNome, itens: [], orcado: 0, realizado: 0 })
+      }
+      const sub = subgrupoMap.get(subId)!
+      const itemOrcado = calcTotal(Number(item.qtd_orcado) || 0, Number(item.dias_orcado) || 0, Number(item.valor_unitario_orcado) || 0)
+      const itemRealizado = calcTotal(Number(item.qtd_realizado) || 0, Number(item.dias_realizado) || 0, Number(item.valor_unitario_realizado) || 0)
+      sub.orcado += itemOrcado
+      sub.realizado += itemRealizado
+      sub.itens.push(item)
+    }
+
+    for (const [subId, sub] of subgrupoMap) {
+      const subgrupoLineId = `sub-${subId}`
+      const subPago = pagosPorSubgrupo.get(subId) || 0
+
+      // Subgrupo line (expandable, hidden by default)
+      linhas.push({
+        label: sub.nome,
+        nivel: 2,
+        tipo: 'custo',
+        valores: [sub.orcado, sub.realizado, subPago],
+        expandable: true,
+        id: subgrupoLineId,
+        parentId: grupoLineId,
+      })
+
+      // Item detail lines (hidden by default)
+      for (const item of sub.itens) {
+        const itemOrcado = calcTotal(Number(item.qtd_orcado) || 0, Number(item.dias_orcado) || 0, Number(item.valor_unitario_orcado) || 0)
+        const itemRealizado = calcTotal(Number(item.qtd_realizado) || 0, Number(item.dias_realizado) || 0, Number(item.valor_unitario_realizado) || 0)
+        const fornecedor = item.fornecedores?.razao_social || ''
+        const desc = item.descricao || ''
+        const itemLabel = [fornecedor, desc].filter(Boolean).join(' — ') || 'Item sem descricao'
+
+        linhas.push({
+          label: itemLabel,
+          nivel: 3,
+          tipo: 'custo',
+          valores: [itemOrcado, itemRealizado, 0],
+          parentId: subgrupoLineId,
+        })
+      }
+    }
   }
 
   linhas.push({ label: 'TOTAL CUSTOS', nivel: 0, tipo: 'total', valores: [totalCustosOrcado, totalCustosRealizado, totalCustosPago], destaque: true })

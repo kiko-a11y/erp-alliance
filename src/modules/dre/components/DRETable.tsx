@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { cn } from '@/lib/utils'
 import { formatBRL } from '@/lib/formatters'
+import { ChevronRight, ChevronDown } from 'lucide-react'
 import type { DRELinha } from '../useDRE'
 
 interface Props {
@@ -10,6 +12,26 @@ interface Props {
 
 export default function DRETable({ linhas, colunas, isPercentRow }: Props) {
   const isPct = isPercentRow || ((label: string) => label.includes('MARGEM %'))
+  const [expanded, setExpanded] = useState<Set<string>>(new Set())
+
+  function isVisible(linha: DRELinha): boolean {
+    if (!linha.parentId) return true
+    // Check if parent is expanded
+    if (!expanded.has(linha.parentId)) return false
+    // Check grandparent (for nivel 3)
+    const parent = linhas.find(l => l.id === linha.parentId)
+    if (parent?.parentId && !expanded.has(parent.parentId)) return false
+    return true
+  }
+
+  function toggleExpand(id: string) {
+    setExpanded(prev => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
 
   return (
     <div className="overflow-x-auto rounded-lg border bg-white">
@@ -31,9 +53,13 @@ export default function DRETable({ linhas, colunas, isPercentRow }: Props) {
         </thead>
         <tbody>
           {linhas.map((linha, idx) => {
+            if (!isVisible(linha)) return null
+
             const isSection = linha.nivel === 0 && !linha.destaque
             const isTotal = linha.destaque
             const isPercent = isPct(linha.label)
+            const isExpandable = linha.expandable && linha.id
+            const isExpanded = linha.id ? expanded.has(linha.id) : false
 
             return (
               <tr
@@ -45,7 +71,9 @@ export default function DRETable({ linhas, colunas, isPercentRow }: Props) {
                   isTotal && linha.tipo === 'margem_interna' && 'bg-teal-50 border-t-2 border-teal-300',
                   !isTotal && linha.tipo === 'margem_interna' && 'bg-teal-50/50',
                   isTotal && linha.tipo === 'total' && 'bg-slate-50 font-semibold',
+                  isExpandable && 'cursor-pointer hover:bg-slate-50/80',
                 )}
+                onClick={isExpandable ? () => toggleExpand(linha.id!) : undefined}
               >
                 <td
                   className={cn(
@@ -53,13 +81,21 @@ export default function DRETable({ linhas, colunas, isPercentRow }: Props) {
                     linha.nivel === 0 && 'font-semibold text-slate-900',
                     linha.nivel === 1 && 'pl-8 text-slate-700',
                     linha.nivel === 2 && 'pl-12 text-slate-500 text-xs',
+                    linha.nivel === 3 && 'pl-16 text-slate-400 text-xs',
                     isTotal && 'font-bold',
                   )}
                 >
-                  {linha.label}
+                  <span className="inline-flex items-center gap-1">
+                    {isExpandable && (
+                      isExpanded
+                        ? <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                        : <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                    )}
+                    {linha.label}
+                  </span>
                 </td>
                 {linha.valores.map((val, vi) => {
-                  // Seções sem valor (headers)
+                  // Secoes sem valor (headers)
                   if (isSection && val === 0 && !isTotal) {
                     return <td key={vi} className="px-4 py-2.5" />
                   }

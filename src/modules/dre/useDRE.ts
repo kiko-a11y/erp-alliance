@@ -6,10 +6,13 @@ import { calcTotal } from '@/modules/projetos/useOrcamento'
 
 export interface DRELinha {
   label: string
-  nivel: 0 | 1 | 2       // 0=seção, 1=grupo, 2=subitem
+  nivel: 0 | 1 | 2 | 3   // 0=seção, 1=grupo, 2=subgrupo, 3=item detalhe
   tipo: 'receita' | 'custo' | 'total' | 'margem' | 'margem_interna'
   valores: number[]       // centavos, uma coluna por "coluna" da tabela
   destaque?: boolean
+  expandable?: boolean    // true if this line can be expanded
+  parentId?: string       // for grouping children
+  id?: string             // unique identifier
 }
 
 export interface DREProjetoData {
@@ -61,7 +64,7 @@ async function fetchDREProjeto(projetoId: string): Promise<DREProjetoData> {
       .order('created_at'),
     supabase
       .from('projeto_itens_orcamento')
-      .select('id, grupo_id, subgrupo_id, qtd_orcado, dias_orcado, valor_unitario_orcado, qtd_realizado, dias_realizado, valor_unitario_realizado, descricao, projeto_subgrupos(nome), fornecedores(is_interno)')
+      .select('id, grupo_id, subgrupo_id, qtd_orcado, dias_orcado, valor_unitario_orcado, qtd_realizado, dias_realizado, valor_unitario_realizado, descricao, projeto_subgrupos(nome), fornecedores(is_interno, razao_social)')
       .eq('projeto_id', projetoId)
       .eq('is_template_row', false),
     supabase
@@ -165,12 +168,15 @@ async function fetchDREProjeto(projetoId: string): Promise<DREProjetoData> {
   let totalCustosRealizado = 0
   let totalCustosPago = 0
 
-  // Agrupar pagos por grupo_id
+  // Agrupar pagos por grupo_id e subgrupo_id
   const pagosPorGrupo = new Map<string, number>()
+  const pagosPorSubgrupo = new Map<string, number>()
   for (const p of pagos as any[]) {
     const grupoId = p.projeto_subgrupos?.grupo_id
     if (!grupoId) continue
     pagosPorGrupo.set(grupoId, (pagosPorGrupo.get(grupoId) || 0) + (p.valor_pago || 0))
+    const subId = p.projeto_subgrupo_id || 'sem-subgrupo'
+    pagosPorSubgrupo.set(subId, (pagosPorSubgrupo.get(subId) || 0) + (p.valor_pago || 0))
   }
 
   linhas.push({ label: 'CUSTOS', nivel: 0, tipo: 'custo', valores: [0, 0, 0] })
@@ -191,12 +197,65 @@ async function fetchDREProjeto(projetoId: string): Promise<DREProjetoData> {
     totalCustosRealizado += grupoRealizado
     totalCustosPago += grupoPago
 
+    // Grupo line (expandable)
+    const grupoId = `grupo-${grupo.id}`
     linhas.push({
       label: `${grupo.numero}. ${grupo.nome}`,
       nivel: 1,
       tipo: 'custo',
       valores: [grupoOrcado, grupoRealizado, grupoPago],
+      expandable: true,
+      id: grupoId,
     })
+
+    // Get unique subgrupos within this grupo
+    const subgrupoMap = new Map<string, { nome: string; itens: any[]; orcado: number; realizado: number }>()
+    for (const item of grupoItens as any[]) {
+      const subId = item.subgrupo_id || 'sem-subgrupo'
+      const subNome = item.projeto_subgrupos?.nome || 'Sem subgrupo'
+      if (!subgrupoMap.has(subId)) {
+        subgrupoMap.set(subId, { nome: subNome, itens: [], orcado: 0, realizado: 0 })
+      }
+      const sub = subgrupoMap.get(subId)!
+      const itemOrcado = calcTotal(item.qtd_orcado, item.dias_orcado, item.valor_unitario_orcado)
+      const itemRealizado = calcTotal(item.qtd_realizado, item.dias_realizado, item.valor_unitario_realizado)
+      sub.orcado += itemOrcado
+      sub.realizado += itemRealizado
+      sub.itens.push(item)
+    }
+
+    for (const [subId, sub] of subgrupoMap) {
+      const subgrupoId = `sub-${subId}`
+      const subPago = pagosPorSubgrupo.get(subId) || 0
+
+      // Subgrupo line (expandable, hidden by default)
+      linhas.push({
+        label: sub.nome,
+        nivel: 2,
+        tipo: 'custo',
+        valores: [sub.orcado, sub.realizado, subPago],
+        expandable: true,
+        id: subgrupoId,
+        parentId: grupoId,
+      })
+
+      // Item detail lines (hidden by default)
+      for (const item of sub.itens) {
+        const itemOrcado = calcTotal(item.qtd_orcado, item.dias_orcado, item.valor_unitario_orcado)
+        const itemRealizado = calcTotal(item.qtd_realizado, item.dias_realizado, item.valor_unitario_realizado)
+        const fornecedor = item.fornecedores?.razao_social || ''
+        const desc = item.descricao || ''
+        const itemLabel = [fornecedor, desc].filter(Boolean).join(' — ') || 'Item sem descricao'
+
+        linhas.push({
+          label: itemLabel,
+          nivel: 3,
+          tipo: 'custo',
+          valores: [itemOrcado, itemRealizado, 0],
+          parentId: subgrupoId,
+        })
+      }
+    }
   }
 
   linhas.push({
