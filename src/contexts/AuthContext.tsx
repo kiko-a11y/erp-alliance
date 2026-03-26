@@ -67,6 +67,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
     async (session: Session): Promise<AuthUser | null> => {
       const userId = session.user.id
 
+      // Timeout de 10s para evitar travamento infinito
+      const controller = new AbortController()
+      const timeoutId = setTimeout(() => controller.abort(), 10000)
+
+      try {
       // Buscar perfil — maybeSingle retorna null sem erro quando não encontra
       const { data: profile, error: profileError } = await supabase
         .from('users' as string)
@@ -130,6 +135,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
         business_units: businessUnits,
         projeto_ids: projetoIds,
         menus_ocultos: profile.menus_ocultos ?? [],
+      }
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          console.error('Auth: fetchUserProfile timeout (10s)')
+        } else {
+          console.error('Auth: fetchUserProfile error:', err)
+        }
+        return null
+      } finally {
+        clearTimeout(timeoutId)
       }
     },
     []

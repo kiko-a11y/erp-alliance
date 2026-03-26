@@ -32,16 +32,27 @@ export default function LoginPage() {
     setError(null)
     setIsLoading(true)
 
-    const { error: signInError } = await signIn(email, password)
+    try {
+      const timeout = new Promise<{ error: Error }>((resolve) =>
+        setTimeout(() => resolve({ error: new Error('Timeout: o login demorou mais de 15 segundos. Tente recarregar a pagina (Cmd+Shift+R).') }), 15000)
+      )
 
-    setIsLoading(false)
+      const { error: signInError } = await Promise.race([
+        signIn(email, password),
+        timeout,
+      ])
 
-    if (signInError) {
-      if (signInError.message.includes('Invalid login credentials')) {
-        setError('E-mail ou senha incorretos.')
-      } else {
-        setError(signInError.message || 'Erro ao fazer login. Tente novamente.')
+      if (signInError) {
+        if (signInError.message.includes('Invalid login credentials')) {
+          setError('E-mail ou senha incorretos.')
+        } else {
+          setError(signInError.message || 'Erro ao fazer login. Tente novamente.')
+        }
       }
+    } catch {
+      setError('Erro de conexao. Recarregue a pagina e tente novamente.')
+    } finally {
+      setIsLoading(false)
     }
   }
 
