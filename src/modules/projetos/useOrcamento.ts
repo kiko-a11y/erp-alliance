@@ -647,7 +647,8 @@ export function useDeleteVersao() {
     mutationFn: async ({ id, projetoId: _pid }: { id: string; projetoId: string }) => {
       void _pid
       // Deletar itens da versão primeiro
-      await db.from('projeto_itens_orcamento').delete().eq('versao_id', id)
+      const { error: itemsError } = await db.from('projeto_itens_orcamento').delete().eq('versao_id', id)
+      if (itemsError) throw new Error(itemsError.message)
       // Deletar versão
       const { error } = await db.from('projeto_versoes').delete().eq('id', id)
       if (error) throw error

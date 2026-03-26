@@ -285,7 +285,8 @@ export function useDeleteUser() {
   return useMutation({
     mutationFn: async (userId: string) => {
       // Remover associações de BU primeiro
-      await db.from('user_business_units').delete().eq('user_id', userId)
+      const { error: buError } = await db.from('user_business_units').delete().eq('user_id', userId)
+      if (buError) throw new Error(buError.message)
       // Remover da tabela users
       const { error } = await db.from('users').delete().eq('id', userId)
       if (error) throw new Error(error.message)

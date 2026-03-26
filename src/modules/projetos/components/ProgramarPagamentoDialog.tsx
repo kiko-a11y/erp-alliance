@@ -471,7 +471,29 @@ export default function ProgramarPagamentoDialog({
   const showTaxSection = nfData !== null || issRetido || irrfRetido || pisRetido || cofinsRetido || csllRetido
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(isOpen) => {
+      if (!isOpen) {
+        // Reset all state when dialog is dismissed via overlay/ESC
+        setForm({ forma_pagamento: 'pix', numero_nf: '', nf_recebida_id: '' })
+        setParcelas([{ data: '', valor: '' }])
+        setNfFile(null)
+        setNfData(null)
+        setTemSaving(false)
+        setSavingValorStr('')
+        setFontesValores({})
+        setIssRetido(false)
+        setFornecedorSimples(false)
+        setIrrfRetido(false)
+        setIrrfValorStr('')
+        setPisRetido(false)
+        setPisValorStr('')
+        setCofinsRetido(false)
+        setCofinsValorStr('')
+        setCsllRetido(false)
+        setCsllValorStr('')
+      }
+      onOpenChange(isOpen)
+    }}>
       <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Programar Pagamento</DialogTitle>

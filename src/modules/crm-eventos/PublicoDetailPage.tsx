@@ -81,7 +81,8 @@ export default function PublicoDetailPage() {
   async function updateTags(newTags: string[]) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const db = supabase as any
-    await db.from('publico').update({ tags: newTags }).eq('cpf', cpf)
+    const { error } = await db.from('publico').update({ tags: newTags }).eq('cpf', cpf)
+    if (error) throw new Error(error.message)
     queryClient.invalidateQueries({ queryKey: ['crm-publico-detail', cpf] })
   }
 

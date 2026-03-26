@@ -750,8 +750,8 @@ async function fetchProjetoDashboard(projetoId: string): Promise<ProjetoDashboar
         fixoRateado = Math.round(custoFixoTotal * fator)
         receitaRateada = Math.round(receitaTotalRateavel * fator)
       } else {
-        fixoRateado = Math.round(custoFixoTotal / datas.length)
-        receitaRateada = Math.round(receitaTotalRateavel / datas.length)
+        fixoRateado = datas.length > 0 ? Math.round(custoFixoTotal / datas.length) : 0
+        receitaRateada = datas.length > 0 ? Math.round(receitaTotalRateavel / datas.length) : 0
       }
 
       const custoTotal = alocado + fixoRateado

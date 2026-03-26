@@ -227,7 +227,10 @@ export default function SolicitacaoNFDialog({ open, onOpenChange, prefill }: Pro
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(isOpen) => {
+      if (!isOpen) resetForm()
+      onOpenChange(isOpen)
+    }}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>Nova Solicitacao de NF</DialogTitle>
