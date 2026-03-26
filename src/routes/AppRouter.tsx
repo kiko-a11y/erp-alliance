@@ -213,7 +213,7 @@ export default function AppRouter() {
             {/* Rotas internas — bloqueadas para convidado + verificação de menus ocultos */}
             <Route element={<InternalOnlyGuard />}>
             <Route element={<MenuGuard />}>
-              <Route path="dashboard" element={<DashboardPageReal />} />
+              <Route path="dashboard" element={<RoleGuard roles={['diretoria']}><DashboardPageReal /></RoleGuard>} />
               <Route path="meu-painel" element={<MeuPainelPage />} />
               <Route path="monday" element={<MondayPage />} />
               <Route path="monday/:boardId" element={<MondayBoardPage />} />
@@ -247,15 +247,15 @@ export default function AppRouter() {
               <Route path="despesas-recorrentes/:id/editar" element={<DespesaRecorrenteForm />} />
 
               {/* Funcionarios */}
-              <Route path="funcionarios" element={<FuncionariosPage />} />
-              <Route path="funcionarios/novo" element={<FuncionarioForm />} />
-              <Route path="funcionarios/:id/editar" element={<FuncionarioForm />} />
+              <Route path="funcionarios" element={<RoleGuard roles={['diretoria']}><FuncionariosPage /></RoleGuard>} />
+              <Route path="funcionarios/novo" element={<RoleGuard roles={['diretoria']}><FuncionarioForm /></RoleGuard>} />
+              <Route path="funcionarios/:id/editar" element={<RoleGuard roles={['diretoria']}><FuncionarioForm /></RoleGuard>} />
 
               {/* Folha de Pagamento */}
-              <Route path="folha-pagamento" element={<FolhasPagamentoPage />} />
-              <Route path="folha-pagamento/nova" element={<FolhaForm />} />
-              <Route path="folha-pagamento/:id" element={<FolhaDetail />} />
-              <Route path="custos-pessoal" element={<RoleGuard roles={['gerente', 'diretoria']}><CustosPessoalDashboard /></RoleGuard>} />
+              <Route path="folha-pagamento" element={<RoleGuard roles={['diretoria']}><FolhasPagamentoPage /></RoleGuard>} />
+              <Route path="folha-pagamento/nova" element={<RoleGuard roles={['diretoria']}><FolhaForm /></RoleGuard>} />
+              <Route path="folha-pagamento/:id" element={<RoleGuard roles={['diretoria']}><FolhaDetail /></RoleGuard>} />
+              <Route path="custos-pessoal" element={<RoleGuard roles={['diretoria']}><CustosPessoalDashboard /></RoleGuard>} />
 
               {/* Operacoes / Atendimento */}
               <Route path="operacoes" element={<OperacoesPage />} />

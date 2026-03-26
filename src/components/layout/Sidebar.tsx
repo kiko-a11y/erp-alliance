@@ -80,7 +80,7 @@ const NAV_SECTIONS: NavSection[] = [
   {
     title: 'Principal',
     items: [
-      { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, roles: GERENTE_UP },
+      { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, roles: DIRETORIA_ONLY },
       { label: 'Meu Painel', href: '/meu-painel', icon: User, roles: ALL_ROLES },
       { label: 'Fluxos', href: '/operacoes', icon: Kanban, roles: ALL_ROLES },
       { label: 'Programar Pagamento', href: '/contas-a-pagar/nova', icon: CalendarCheck, roles: ALL_ROLES },
@@ -132,9 +132,9 @@ const NAV_SECTIONS: NavSection[] = [
     title: 'Administrativo',
     items: [
       { label: 'Desp. Administrativas', href: '/despesas-recorrentes', icon: RefreshCw, roles: FINANCEIRO_UP },
-      { label: 'Funcionarios', href: '/funcionarios', icon: UserCheck, roles: GERENTE_UP },
-      { label: 'Folha de Pagamento', href: '/folha-pagamento', icon: FileText, roles: GERENTE_UP },
-      { label: 'Custos de Pessoal', href: '/custos-pessoal', icon: PieChart, roles: GERENTE_UP },
+      { label: 'Funcionarios', href: '/funcionarios', icon: UserCheck, roles: DIRETORIA_ONLY },
+      { label: 'Folha de Pagamento', href: '/folha-pagamento', icon: FileText, roles: DIRETORIA_ONLY },
+      { label: 'Custos de Pessoal', href: '/custos-pessoal', icon: PieChart, roles: DIRETORIA_ONLY },
     ],
   },
   {
