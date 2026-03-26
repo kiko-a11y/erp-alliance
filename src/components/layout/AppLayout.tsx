@@ -1,17 +1,10 @@
-import { Outlet, useLocation } from 'react-router-dom'
+import { Outlet } from 'react-router-dom'
 import Sidebar from '@/components/layout/Sidebar'
 import Header from '@/components/layout/Header'
 import ErrorBoundary from '@/components/ErrorBoundary'
 import AiChat from '@/components/AiChat'
 
-/** Wrapper que reseta o ErrorBoundary ao mudar de rota — usa key no Outlet */
-function RouteErrorBoundary({ children }: { children: React.ReactNode }) {
-  return <ErrorBoundary>{children}</ErrorBoundary>
-}
-
 export default function AppLayout() {
-  const location = useLocation()
-
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Sidebar fixa a esquerda */}
@@ -24,9 +17,9 @@ export default function AppLayout() {
 
         {/* Area de conteudo com scroll */}
         <main className="p-6">
-          <RouteErrorBoundary>
-            <Outlet key={location.pathname} />
-          </RouteErrorBoundary>
+          <ErrorBoundary>
+            <Outlet />
+          </ErrorBoundary>
         </main>
       </div>
 

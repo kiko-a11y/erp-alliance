@@ -1,10 +1,12 @@
-import { Component, type ReactNode } from 'react'
+import { Component, type ReactNode, useEffect, useRef } from 'react'
+import { useLocation } from 'react-router-dom'
 import { AlertTriangle, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 interface Props {
   children: ReactNode
   fallback?: ReactNode
+  onReset?: () => void
 }
 
 interface State {
@@ -12,8 +14,8 @@ interface State {
   error: Error | null
 }
 
-export default class ErrorBoundary extends Component<Props, State> {
-  constructor(props: Props) {
+class ErrorBoundaryInner extends Component<Props & { resetKey: string }, State> {
+  constructor(props: Props & { resetKey: string }) {
     super(props)
     this.state = { hasError: false, error: null }
   }
@@ -26,8 +28,16 @@ export default class ErrorBoundary extends Component<Props, State> {
     console.error('ErrorBoundary caught:', error, errorInfo)
   }
 
+  componentDidUpdate(prevProps: Props & { resetKey: string }) {
+    // Reset automatico quando a rota muda (resetKey muda)
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false, error: null })
+    }
+  }
+
   handleReset = () => {
     this.setState({ hasError: false, error: null })
+    this.props.onReset?.()
   }
 
   render() {
@@ -58,4 +68,20 @@ export default class ErrorBoundary extends Component<Props, State> {
 
     return this.props.children
   }
+}
+
+// Wrapper funcional que injeta a location como resetKey
+export default function ErrorBoundary({ children, fallback, onReset }: Props) {
+  const location = useLocation()
+  const prevPathRef = useRef(location.pathname)
+
+  useEffect(() => {
+    prevPathRef.current = location.pathname
+  }, [location.pathname])
+
+  return (
+    <ErrorBoundaryInner resetKey={location.pathname} fallback={fallback} onReset={onReset}>
+      {children}
+    </ErrorBoundaryInner>
+  )
 }
