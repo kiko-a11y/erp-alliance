@@ -49,8 +49,14 @@ export function useUploadProjetoArquivo() {
       file: File
       userId: string
     }) => {
+      // Sanitizar nome do arquivo (remover acentos, caracteres especiais, espaços)
+      const sanitizedName = file.name
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '') // remove acentos
+        .replace(/[^a-zA-Z0-9._-]/g, '_') // substitui caracteres especiais por _
+        .replace(/_+/g, '_') // colapsa múltiplos _
+
       // Upload to Supabase Storage
-      const fileName = `${projetoId}/${pasta ? pasta + '/' : ''}${Date.now()}_${file.name}`
+      const fileName = `${projetoId}/${pasta ? pasta + '/' : ''}${Date.now()}_${sanitizedName}`
       const { error: uploadError } = await supabase.storage
         .from('projeto-arquivos')
         .upload(fileName, file, { upsert: false })
