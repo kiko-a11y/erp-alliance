@@ -145,6 +145,7 @@ const NAV_SECTIONS: NavSection[] = [
       { label: 'DRE', href: '/dre', icon: FileSpreadsheet, roles: GERENTE_UP },
       { label: 'Dashboards', href: '/dashboards', icon: BarChart3, roles: GERENTE_UP },
       { label: 'BI Pagamentos', href: '/bi-pagamentos', icon: PieChart, roles: GERENTE_UP },
+      { label: 'Relatorio Competencia', href: '/relatorio-competencia', icon: BarChart3, roles: GERENTE_UP },
     ],
   },
   {

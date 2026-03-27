@@ -31,6 +31,7 @@ import RemessaDetail from '@/modules/remessas/RemessaDetail'
 import ConciliacaoPageReal from '@/modules/conciliacao/ConciliacaoPage'
 import FluxoDeCaixaPageReal from '@/modules/fluxo-de-caixa/FluxoDeCaixaPage'
 import DREPageReal from '@/modules/dre/DREPage'
+import RelatorioCompetenciaPage from '@/modules/relatorio-competencia/RelatorioCompetenciaPage'
 import DashboardPageReal from '@/modules/dashboard/DashboardPage'
 import MeuPainelPage from '@/modules/meu-painel/MeuPainelPage'
 import ConfiguracoesPageReal from '@/modules/configuracoes/ConfiguracoesPage'
@@ -337,6 +338,7 @@ export default function AppRouter() {
               <Route path="dre" element={<RoleGuard roles={['gerente', 'diretoria']}><DREPageReal /></RoleGuard>} />
               <Route path="dashboards" element={<RoleGuard roles={['gerente', 'diretoria']}><DashboardsPage /></RoleGuard>} />
               <Route path="bi-pagamentos" element={<RoleGuard roles={['gerente', 'diretoria']}><BiPagamentosPage /></RoleGuard>} />
+              <Route path="relatorio-competencia" element={<RoleGuard roles={['gerente', 'diretoria']}><RelatorioCompetenciaPage /></RoleGuard>} />
 
               {/* Cartoes Corporativos — financeiro+ */}
               <Route path="cartoes" element={<RoleGuard roles={['financeiro', 'gerente', 'diretoria']}><CartoesCorporativosPage /></RoleGuard>} />

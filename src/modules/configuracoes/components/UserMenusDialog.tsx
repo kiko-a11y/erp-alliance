@@ -83,6 +83,7 @@ const MENU_SECTIONS: MenuSection[] = [
       { label: 'DRE', href: '/dre' },
       { label: 'Dashboards', href: '/dashboards' },
       { label: 'BI Pagamentos', href: '/bi-pagamentos' },
+      { label: 'Relatorio Competencia', href: '/relatorio-competencia' },
     ],
   },
   {
