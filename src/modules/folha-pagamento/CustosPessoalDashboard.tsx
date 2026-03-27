@@ -53,9 +53,9 @@ function calcFuncCusto(func: any): FuncComCusto {
   const rat = (isPJ || isSimples) ? 0 : Math.round(salario * ratPerc / 100)
   const totalEncargos = fgts + inssPatronal + rat
 
-  // Provisoes
-  const provisao13 = func.tem_decimo_terceiro ? Math.round(salario / 12) : 0
-  const provisaoFerias = Math.round((salario + Math.round(salario / 3)) / 12)
+  // Provisoes (PJ nao tem 13o nem ferias)
+  const provisao13 = (!isPJ && func.tem_decimo_terceiro) ? Math.round(salario / 12) : 0
+  const provisaoFerias = isPJ ? 0 : Math.round((salario + Math.round(salario / 3)) / 12)
   const fgts13 = isPJ ? 0 : Math.round(provisao13 * 0.08)
   const fgtsFerias = isPJ ? 0 : Math.round(provisaoFerias * 0.08)
   const totalProvisoes = provisao13 + provisaoFerias + fgts13 + fgtsFerias

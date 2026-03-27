@@ -429,7 +429,7 @@ export default function FuncionarioForm() {
   const saving = createMutation.isPending || updateMutation.isPending
   const mutationError = createMutation.error || updateMutation.error
 
-  if (isEditing && (loadingFuncionario || !funcionario)) {
+  if (isEditing && (loadingFuncionario || !funcionario || bus.length === 0)) {
     return (
       <div className="flex items-center justify-center py-32">
         <Loader2 className="h-8 w-8 animate-spin text-slate-400" />
