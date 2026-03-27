@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { HelpCircle, Lightbulb, AlertTriangle, CheckCircle2, Info } from 'lucide-react'
+import { HelpCircle, Lightbulb, AlertTriangle, CheckCircle2, Info, ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -8,7 +8,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog'
-import { HELP_CONTENT, type HelpPageId } from '@/lib/helpContent'
+import { HELP_CONTENT, HELP_GUIDE_URLS, type HelpPageId } from '@/lib/helpContent'
 
 // ---------- Sub-components ----------
 
@@ -161,6 +161,24 @@ export default function HelpButton({ pageId, className }: HelpButtonProps) {
                 <Info className="h-4 w-4 text-slate-400 shrink-0" />
                 <p className="text-xs text-slate-500">
                   <strong className="text-slate-700">Acesso:</strong> {content.access}
+                </p>
+              </div>
+            )}
+
+            {/* Link para guia completo */}
+            {HELP_GUIDE_URLS[pageId] && (
+              <div className="border-t pt-4 mt-2">
+                <a
+                  href={HELP_GUIDE_URLS[pageId]}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center gap-2 w-full rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm font-medium text-blue-700 hover:bg-blue-100 transition-colors"
+                >
+                  <ExternalLink className="h-4 w-4" />
+                  Ver guia completo
+                </a>
+                <p className="text-[11px] text-slate-400 text-center mt-1.5">
+                  Abre o manual detalhado com passo a passo completo
                 </p>
               </div>
             )}

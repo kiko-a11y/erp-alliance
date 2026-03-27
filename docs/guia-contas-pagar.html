@@ -1,0 +1,1858 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guia Contas a Pagar - ERP naSala</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+    :root {
+      --primary: #1e293b;
+      --accent: #2563eb;
+      --accent-light: #dbeafe;
+      --success: #059669;
+      --success-light: #d1fae5;
+      --warning: #d97706;
+      --warning-light: #fef3c7;
+      --danger: #dc2626;
+      --danger-light: #fee2e2;
+      --purple: #7c3aed;
+      --purple-light: #ede9fe;
+      --gray-50: #f8fafc;
+      --gray-100: #f1f5f9;
+      --gray-200: #e2e8f0;
+      --gray-300: #cbd5e1;
+      --gray-500: #64748b;
+      --gray-700: #334155;
+      --gray-800: #1e293b;
+      --gray-900: #0f172a;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      color: var(--gray-800);
+      line-height: 1.6;
+      background: #fff;
+    }
+
+    /* ===== PRINT ===== */
+    @media print {
+      body { font-size: 11pt; }
+      .page-break { page-break-before: always; }
+      .no-print { display: none !important; }
+      .cover { min-height: 100vh; }
+      section { page-break-inside: avoid; }
+      .step-card { page-break-inside: avoid; }
+    }
+
+    /* ===== COVER ===== */
+    .cover {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1e293b 0%, #334155 50%, #475569 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      text-align: center;
+      padding: 60px 40px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cover::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -30%;
+      width: 80%;
+      height: 200%;
+      background: radial-gradient(ellipse, rgba(37,99,235,0.15) 0%, transparent 70%);
+    }
+
+    .cover-logo {
+      width: 120px;
+      height: 120px;
+      background: rgba(255,255,255,0.1);
+      border: 3px solid rgba(255,255,255,0.2);
+      border-radius: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+      font-weight: 800;
+      margin-bottom: 40px;
+      backdrop-filter: blur(10px);
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover h1 {
+      font-size: 56px;
+      font-weight: 800;
+      letter-spacing: -2px;
+      margin-bottom: 12px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover h1 span { color: #60a5fa; }
+
+    .cover .subtitle {
+      font-size: 22px;
+      font-weight: 300;
+      color: #94a3b8;
+      margin-bottom: 60px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover-info {
+      display: flex;
+      gap: 40px;
+      font-size: 14px;
+      color: #94a3b8;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover-info strong { color: #e2e8f0; }
+
+    /* ===== LAYOUT ===== */
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 40px 32px;
+    }
+
+    /* ===== TOC ===== */
+    .toc {
+      padding: 60px 32px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .toc h2 {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--gray-900);
+      margin-bottom: 32px;
+      padding-bottom: 16px;
+      border-bottom: 3px solid var(--accent);
+    }
+
+    .toc-section {
+      margin-bottom: 24px;
+    }
+
+    .toc-section-title {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .toc-items {
+      list-style: none;
+    }
+
+    .toc-items li {
+      padding: 6px 0;
+      border-bottom: 1px solid var(--gray-100);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .toc-items li a {
+      text-decoration: none;
+      color: var(--gray-700);
+      font-size: 15px;
+    }
+
+    .toc-items li a:hover { color: var(--accent); }
+
+    .toc-page {
+      font-size: 13px;
+      color: var(--gray-500);
+      font-weight: 500;
+    }
+
+    /* ===== SECTION HEADERS ===== */
+    .section-header {
+      padding: 40px 0 24px;
+      margin-bottom: 32px;
+      border-bottom: 2px solid var(--gray-200);
+    }
+
+    .section-header .badge {
+      display: inline-block;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+    }
+
+    .badge-blue { background: var(--accent-light); color: var(--accent); }
+    .badge-green { background: var(--success-light); color: var(--success); }
+    .badge-purple { background: var(--purple-light); color: var(--purple); }
+    .badge-amber { background: var(--warning-light); color: var(--warning); }
+    .badge-red { background: var(--danger-light); color: var(--danger); }
+
+    .section-header h2 {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--gray-900);
+      letter-spacing: -0.5px;
+    }
+
+    .section-header p {
+      font-size: 16px;
+      color: var(--gray-500);
+      margin-top: 4px;
+    }
+
+    /* ===== ROLE BANNER ===== */
+    .role-banner {
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 32px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .role-banner .role-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .role-banner .role-text h4 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--gray-800);
+    }
+
+    .role-banner .role-text p {
+      font-size: 13px;
+      color: var(--gray-500);
+    }
+
+    /* ===== MODULE CARD ===== */
+    .module-card {
+      background: white;
+      border: 1px solid var(--gray-200);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 28px;
+    }
+
+    .module-card h3 {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--gray-900);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .module-card h3 .module-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .module-card .module-path {
+      font-size: 12px;
+      color: var(--gray-500);
+      margin-bottom: 16px;
+      font-family: monospace;
+    }
+
+    .module-card .module-desc {
+      font-size: 15px;
+      color: var(--gray-700);
+      margin-bottom: 20px;
+      line-height: 1.7;
+    }
+
+    /* ===== STEPS ===== */
+    .steps {
+      margin-bottom: 20px;
+    }
+
+    .steps-title {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+
+    .step-card {
+      display: flex;
+      gap: 14px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--gray-100);
+    }
+
+    .step-card:last-child { border-bottom: none; }
+
+    .step-number {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .step-content h4 {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--gray-800);
+    }
+
+    .step-content p {
+      font-size: 13px;
+      color: var(--gray-500);
+      margin-top: 2px;
+    }
+
+    /* ===== TIP BOX ===== */
+    .tip-box {
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin: 16px 0;
+      font-size: 13px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .tip-box .tip-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+
+    .tip-info { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+    .tip-warning { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+    .tip-success { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+    .tip-danger { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+
+    /* ===== FIELD TABLE ===== */
+    .field-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+      font-size: 13px;
+    }
+
+    .field-table th {
+      text-align: left;
+      padding: 10px 14px;
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      font-weight: 600;
+      color: var(--gray-700);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .field-table td {
+      padding: 8px 14px;
+      border: 1px solid var(--gray-200);
+      color: var(--gray-700);
+    }
+
+    .field-table tr:nth-child(even) td {
+      background: var(--gray-50);
+    }
+
+    /* ===== STATUS FLOW ===== */
+    .flow-diagram {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin: 16px 0;
+      padding: 16px;
+      background: var(--gray-50);
+      border-radius: 10px;
+    }
+
+    .flow-step {
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .flow-arrow {
+      color: var(--gray-300);
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .flow-pending { background: #e2e8f0; color: #475569; }
+    .flow-progress { background: #fef3c7; color: #92400e; }
+    .flow-approved { background: #dbeafe; color: #1d4ed8; }
+    .flow-done { background: #d1fae5; color: #065f46; }
+    .flow-error { background: #fee2e2; color: #991b1b; }
+
+    /* ===== DIVIDER ===== */
+    .divider {
+      height: 1px;
+      background: var(--gray-200);
+      margin: 48px 0;
+    }
+
+    /* ===== GLOSSARY TABLE ===== */
+    .glossary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    .glossary-item {
+      padding: 12px 16px;
+      background: var(--gray-50);
+      border-radius: 8px;
+      border: 1px solid var(--gray-100);
+    }
+
+    .glossary-item strong {
+      display: block;
+      font-size: 13px;
+      color: var(--gray-800);
+      margin-bottom: 2px;
+    }
+
+    .glossary-item span {
+      font-size: 12px;
+      color: var(--gray-500);
+    }
+
+    /* ===== WORKFLOW DIAGRAM ===== */
+    .workflow-box {
+      border: 2px solid var(--gray-200);
+      border-radius: 12px;
+      padding: 24px;
+      margin: 20px 0;
+      background: var(--gray-50);
+    }
+
+    .workflow-box h4 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gray-800);
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .workflow-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .workflow-step-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      background: white;
+      border-radius: 8px;
+      border: 1px solid var(--gray-200);
+    }
+
+    .workflow-step-item .ws-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .workflow-step-item .ws-module {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+
+    .workflow-step-item .ws-text {
+      font-size: 13px;
+      color: var(--gray-700);
+    }
+
+    /* ===== FAQ ===== */
+    .faq-item {
+      margin-bottom: 20px;
+      padding: 20px 24px;
+      background: var(--gray-50);
+      border-radius: 12px;
+      border: 1px solid var(--gray-100);
+    }
+
+    .faq-item .faq-q {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gray-900);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .faq-item .faq-a {
+      font-size: 14px;
+      color: var(--gray-700);
+      line-height: 1.7;
+      padding-left: 26px;
+    }
+
+    /* ===== STATUS BADGE INLINE ===== */
+    .status-badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .status-yellow { background: #fef3c7; color: #92400e; }
+    .status-blue { background: #dbeafe; color: #1d4ed8; }
+    .status-green { background: #d1fae5; color: #065f46; }
+    .status-red { background: #fee2e2; color: #991b1b; }
+    .status-gray { background: #e2e8f0; color: #475569; }
+  </style>
+</head>
+<body>
+
+<!-- ========== CAPA ========== -->
+<div class="cover">
+  <div class="cover-logo">nS</div>
+  <h1>Guia <span>Contas a Pagar</span></h1>
+  <p class="subtitle">Manual completo do fluxo de pagamentos</p>
+  <div class="cover-info">
+    <div><strong>Versao</strong> 1.0</div>
+    <div><strong>Data</strong> Marco 2026</div>
+    <div><strong>Grupo naSala</strong></div>
+  </div>
+</div>
+
+<!-- ========== SUMARIO ========== -->
+<div class="toc page-break">
+  <h2>Sumario</h2>
+
+  <div class="toc-section">
+    <div class="toc-section-title">Visao Geral</div>
+    <ul class="toc-items">
+      <li><a href="#visao-geral">1. Visao Geral do Fluxo de Pagamentos</a></li>
+    </ul>
+  </div>
+
+  <div class="toc-section">
+    <div class="toc-section-title">Operacao</div>
+    <ul class="toc-items">
+      <li><a href="#programar">2. Programar Pagamento</a></li>
+      <li><a href="#listagem">3. Listagem de Contas a Pagar</a></li>
+    </ul>
+  </div>
+
+  <div class="toc-section">
+    <div class="toc-section-title">Aprovacao e Gestao</div>
+    <ul class="toc-items">
+      <li><a href="#aprovacao">4. Fluxo de Aprovacao</a></li>
+      <li><a href="#detalhes">5. Pagina de Detalhes</a></li>
+    </ul>
+  </div>
+
+  <div class="toc-section">
+    <div class="toc-section-title">Referencia</div>
+    <ul class="toc-items">
+      <li><a href="#retencoes">6. Retencoes Tributarias</a></li>
+      <li><a href="#glossario">7. Glossario de Status</a></li>
+      <li><a href="#faq">8. Perguntas Frequentes</a></li>
+    </ul>
+  </div>
+</div>
+
+<!-- ========== 1. VISAO GERAL ========== -->
+<div class="container page-break" id="visao-geral">
+  <div class="section-header">
+    <span class="badge badge-blue">Capitulo 1</span>
+    <h2>Visao Geral do Fluxo de Pagamentos</h2>
+    <p>Entenda o caminho completo de um pagamento, do pedido ate a conciliacao</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">$</span>
+      Como funciona o fluxo?
+    </h3>
+    <div class="module-desc">
+      Todo pagamento no ERP naSala segue um fluxo estruturado com multiplos niveis de aprovacao.
+      Isso garante que nenhum pagamento seja feito sem a devida validacao da gerencia e da diretoria.
+      Abaixo esta o caminho completo que uma conta a pagar percorre no sistema.
+    </div>
+
+    <div class="flow-diagram">
+      <span class="flow-step flow-pending">Programar</span>
+      <span class="flow-arrow">&rarr;</span>
+      <span class="flow-step flow-progress">Pendente</span>
+      <span class="flow-arrow">&rarr;</span>
+      <span class="flow-step flow-approved">Aprov. Gerente</span>
+      <span class="flow-arrow">&rarr;</span>
+      <span class="flow-step flow-approved">Aprov. Diretoria</span>
+      <span class="flow-arrow">&rarr;</span>
+      <span class="flow-step flow-pending">Processado</span>
+      <span class="flow-arrow">&rarr;</span>
+      <span class="flow-step flow-done">Pago</span>
+      <span class="flow-arrow">&rarr;</span>
+      <span class="flow-step flow-done">Conciliado</span>
+    </div>
+
+    <div class="flow-diagram" style="margin-top: 8px;">
+      <span class="flow-step flow-progress">Devolvido</span>
+      <span class="flow-arrow">&rarr;</span>
+      <span class="flow-step flow-pending">Volta p/ Pendente</span>
+      <span style="margin-left: 24px;" class="flow-step flow-error">Rejeitado</span>
+      <span class="flow-arrow">&rarr;</span>
+      <span class="flow-step flow-error">Encerrado</span>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>Quem faz o que em cada etapa?</h3>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Etapa</th>
+          <th>Responsavel</th>
+          <th>O que acontece</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Programar</strong></td>
+          <td>Operacional / Qualquer usuario</td>
+          <td>Cria a solicitacao de pagamento preenchendo todos os dados: fornecedor, projeto, valor, data, forma de pagamento.</td>
+        </tr>
+        <tr>
+          <td><strong>Pendente</strong></td>
+          <td>Sistema</td>
+          <td>Apos o envio, a programacao entra automaticamente como "Pendente" aguardando aprovacao.</td>
+        </tr>
+        <tr>
+          <td><strong>Aprovacao Gerente</strong></td>
+          <td>Gerente (1o nivel)</td>
+          <td>O gerente analisa a solicitacao e pode: aprovar, devolver (com justificativa) ou rejeitar.</td>
+        </tr>
+        <tr>
+          <td><strong>Aprovacao Diretoria</strong></td>
+          <td>Diretoria (2o nivel)</td>
+          <td>A diretoria da a aprovacao final. Tambem pode aprovar diretamente (pulando o gerente), devolver ou rejeitar.</td>
+        </tr>
+        <tr>
+          <td><strong>Processado</strong></td>
+          <td>Financeiro</td>
+          <td>O financeiro prepara o pagamento (gera remessa CNAB, boleto, TED, PIX, etc.).</td>
+        </tr>
+        <tr>
+          <td><strong>Pago</strong></td>
+          <td>Financeiro</td>
+          <td>O financeiro registra o pagamento efetivo com data, valor, conta bancaria e comprovante.</td>
+        </tr>
+        <tr>
+          <td><strong>Conciliado</strong></td>
+          <td>Financeiro</td>
+          <td>O pagamento e confirmado via conciliacao bancaria (importacao OFX/CSV).</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tip-box tip-info">
+    <span class="tip-icon">&#128161;</span>
+    <div><strong>Dica:</strong> A Diretoria pode aprovar diretamente sem precisar que o Gerente aprove antes. Nesse caso, o pagamento pula a etapa de aprovacao do gerente.</div>
+  </div>
+
+  <div class="tip-box tip-warning">
+    <span class="tip-icon">&#9888;&#65039;</span>
+    <div><strong>Importante:</strong> Uma vez rejeitado, o pagamento e encerrado definitivamente. Se for necessario, uma nova programacao deve ser criada do zero.</div>
+  </div>
+</div>
+
+<!-- ========== 2. PROGRAMAR PAGAMENTO ========== -->
+<div class="container page-break" id="programar">
+  <div class="section-header">
+    <span class="badge badge-green">Capitulo 2</span>
+    <h2>Programar Pagamento</h2>
+    <p>Passo a passo completo para criar uma nova solicitacao de pagamento</p>
+  </div>
+
+  <div class="role-banner">
+    <div class="role-icon" style="background: var(--accent-light); color: var(--accent);">&#128100;</div>
+    <div class="role-text">
+      <h4>Quem pode programar?</h4>
+      <p>Todos os usuarios com acesso ao modulo Contas a Pagar: Operacional, Financeiro, Gerente e Diretoria.</p>
+    </div>
+  </div>
+
+  <!-- STEP 1 -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">1</span>
+      Selecionar Empresa (CNPJ)
+    </h3>
+    <div class="module-desc">
+      O primeiro campo do formulario e a <strong>Empresa</strong>. Aqui voce escolhe de qual CNPJ do grupo naSala o pagamento sera realizado.
+      O sistema lista todas as empresas cadastradas (por exemplo: nSco BH, nSco SP, nS Eventos, Cidade, Complex).
+      Selecione a empresa que sera responsavel por este pagamento.
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">2</span>
+      Tipo de Despesa
+    </h3>
+    <div class="module-desc">
+      Escolha entre dois tipos de despesa:
+    </div>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Tipo</th>
+          <th>Quando usar</th>
+          <th>O que acontece</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Projeto</strong></td>
+          <td>Custos ligados a um projeto/evento especifico</td>
+          <td>Abre campos para selecionar BU, Cliente, Projeto, Grupo e Subgrupo de Custo</td>
+        </tr>
+        <tr>
+          <td><strong>Administrativa</strong></td>
+          <td>Custos operacionais e administrativos da empresa (aluguel, luz, internet, etc.)</td>
+          <td>Abre campo para selecionar a Conta Administrativa do plano de contas</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--purple-light); color: var(--purple);">3</span>
+      Classificacao da Despesa (Projeto)
+    </h3>
+    <div class="module-desc">
+      Se voce selecionou <strong>"Projeto"</strong> no passo anterior, preencha a seguinte sequencia de campos:
+    </div>
+    <div class="steps">
+      <div class="steps-title">Sequencia de campos</div>
+      <div class="step-card">
+        <div class="step-number">A</div>
+        <div class="step-content">
+          <h4>Business Unit (BU)</h4>
+          <p>Selecione a BU responsavel pelo projeto: nSco BH, nSco SP, nS Eventos, Cidade ou Complex.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">B</div>
+        <div class="step-content">
+          <h4>Cliente (opcional)</h4>
+          <p>Se o projeto tem um cliente vinculado, selecione-o. Campo opcional para filtrar projetos.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">C</div>
+        <div class="step-content">
+          <h4>Projeto</h4>
+          <p>Selecione o projeto especifico. A lista e filtrada pela BU e cliente selecionados.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">D</div>
+        <div class="step-content">
+          <h4>Grupo de Custo</h4>
+          <p>Selecione o grupo (ex: Alimentacao, Cenografia, Som/Luz, Logistica, etc.). Os grupos variam conforme a BU.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">E</div>
+        <div class="step-content">
+          <h4>Subgrupo de Custo</h4>
+          <p>Selecione o subgrupo dentro do grupo escolhido (ex: dentro de "Alimentacao" pode ter "Buffet", "Bebidas", etc.). Define a faixa de preco de referencia.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3b -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--purple-light); color: var(--purple);">3b</span>
+      Classificacao da Despesa (Administrativa)
+    </h3>
+    <div class="module-desc">
+      Se voce selecionou <strong>"Administrativa"</strong> no passo 2, basta escolher a <strong>Conta Administrativa</strong> correspondente.
+      O sistema lista todas as contas do plano de contas administrativo cadastrado (ex: Aluguel, Energia, Internet, Material de Escritorio, Limpeza, etc.).
+    </div>
+  </div>
+
+  <!-- STEP 4 -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--warning-light); color: var(--warning);">4</span>
+      Fornecedor
+    </h3>
+    <div class="module-desc">
+      Busque o fornecedor digitando pelo menos <strong>2 caracteres</strong>. O sistema busca por:
+    </div>
+    <ul style="margin: 12px 0 16px 20px; font-size: 14px; color: var(--gray-700);">
+      <li>Razao Social</li>
+      <li>Nome Fantasia</li>
+      <li>CNPJ</li>
+      <li>CPF</li>
+    </ul>
+    <div class="module-desc">
+      Ao selecionar o fornecedor, o sistema exibe automaticamente os <strong>dados bancarios</strong> cadastrados
+      (banco, agencia, conta, tipo de conta, chave PIX). Isso facilita a conferencia antes de enviar o pagamento.
+    </div>
+    <div class="tip-box tip-info">
+      <span class="tip-icon">&#128161;</span>
+      <div><strong>Fornecedor nao encontrado?</strong> Clique no link "Cadastrar novo fornecedor" que aparece abaixo do campo de busca. Voce sera direcionado para o cadastro rapido de fornecedores.</div>
+    </div>
+  </div>
+
+  <!-- STEP 5 -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">5</span>
+      NFs Pendentes do Fornecedor
+    </h3>
+    <div class="module-desc">
+      Se o fornecedor selecionado tem notas fiscais no modulo <strong>Fiscal</strong> que ainda nao possuem pagamento vinculado,
+      elas aparecem automaticamente nesta secao. Cada NF pendente mostra o numero, valor e data.
+    </div>
+    <div class="module-desc">
+      <strong>Ao clicar em uma NF pendente:</strong> o sistema auto-preenche o valor, numero da NF e descricao.
+      Isso economiza tempo e evita erros de digitacao.
+    </div>
+    <div class="tip-box tip-info">
+      <span class="tip-icon">&#128161;</span>
+      <div><strong>Dica:</strong> Se a NF do fornecedor ja esta no modulo Fiscal, ela aparece automaticamente. Clique para preencher os dados!</div>
+    </div>
+  </div>
+
+  <!-- STEP 6 -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">6</span>
+      Dados da Despesa
+    </h3>
+    <div class="module-desc">
+      Preencha os detalhes da despesa:
+    </div>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Campo</th>
+          <th>Obrigatorio?</th>
+          <th>Descricao</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Tipo</strong></td>
+          <td>Sim</td>
+          <td>Servico ou Produto. Importante para calculo de retencoes tributarias.</td>
+        </tr>
+        <tr>
+          <td><strong>Descricao</strong></td>
+          <td>Sim</td>
+          <td>Descricao detalhada do que esta sendo pago. Seja claro para facilitar a aprovacao.</td>
+        </tr>
+        <tr>
+          <td><strong>Sem nota fiscal</strong></td>
+          <td>Nao</td>
+          <td>Marque este checkbox se o pagamento nao possui nota fiscal (ex: MEI sem obrigatoriedade).</td>
+        </tr>
+        <tr>
+          <td><strong>Numero NF</strong></td>
+          <td>Nao</td>
+          <td>Numero da nota fiscal, se houver. Preenchido automaticamente se veio de NF pendente.</td>
+        </tr>
+        <tr>
+          <td><strong>Upload XML da NF</strong></td>
+          <td>Nao</td>
+          <td>Anexe o XML da nota fiscal. O sistema lera automaticamente os dados e impostos.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- STEP 7 -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">7</span>
+      Quantidade e Valores
+    </h3>
+    <div class="module-desc">
+      Informe a quantidade e o valor unitario:
+    </div>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Campo</th>
+          <th>Obrigatorio?</th>
+          <th>Descricao</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Quantidade</strong></td>
+          <td>Sim</td>
+          <td>Quantidade do item/servico. Aceita valores decimais (ex: 1,5 diarias).</td>
+        </tr>
+        <tr>
+          <td><strong>Valor Unitario (R$)</strong></td>
+          <td>Sim</td>
+          <td>Valor por unidade em reais. Use o formato R$ 1.234,56.</td>
+        </tr>
+        <tr>
+          <td><strong>Valor Total</strong></td>
+          <td>Calculado</td>
+          <td>Calculado automaticamente: Quantidade x Valor Unitario. Nao editavel.</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="tip-box tip-warning">
+      <span class="tip-icon">&#9888;&#65039;</span>
+      <div><strong>Alerta de preco:</strong> Se o valor unitario esta fora da faixa de preco cadastrada para o subgrupo de custo, o sistema exibe um alerta amarelo. Isso nao impede o envio, mas serve como aviso para verificacao.</div>
+    </div>
+  </div>
+
+  <!-- STEP 8 -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--warning-light); color: var(--warning);">8</span>
+      Data e Forma de Pagamento
+    </h3>
+    <div class="module-desc">
+      Defina quando e como o pagamento deve ser feito:
+    </div>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Campo</th>
+          <th>Descricao</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Data de Pagamento Desejada</strong></td>
+          <td>Data em que o pagamento deve ser realizado. <strong>Nao aceita datas retroativas</strong> (anteriores a hoje).</td>
+        </tr>
+        <tr>
+          <td><strong>Forma de Pagamento</strong></td>
+          <td>Como o pagamento sera feito. Opcoes: Boleto, TED, PIX, GPS, DARF, Concessionaria.</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="tip-box tip-danger">
+      <span class="tip-icon">&#128683;</span>
+      <div><strong>Atencao:</strong> Datas retroativas sao bloqueadas pelo sistema. Se o projeto tem fechamento financeiro ativo, novos pagamentos tambem sao bloqueados para aquele projeto.</div>
+    </div>
+  </div>
+
+  <!-- STEP 9 -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--purple-light); color: var(--purple);">9</span>
+      Parcelamento
+    </h3>
+    <div class="module-desc">
+      O parcelamento so esta disponivel <strong>na criacao</strong> da programacao (nao pode ser adicionado depois na edicao).
+    </div>
+    <div class="steps">
+      <div class="steps-title">Como funciona</div>
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Adicionar parcelas</h4>
+          <p>Clique em "Adicionar parcela" para incluir datas de pagamento extras. Cada parcela tem sua propria data.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Valor customizado por parcela</h4>
+          <p>Voce pode definir valores diferentes para cada parcela. Por padrao, o sistema divide igualmente.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h4>Programacoes separadas</h4>
+          <p>O sistema cria programacoes independentes para cada parcela (ex: 1/3, 2/3, 3/3). Cada uma segue seu proprio fluxo de aprovacao.</p>
+        </div>
+      </div>
+    </div>
+    <div class="tip-box tip-info">
+      <span class="tip-icon">&#128161;</span>
+      <div><strong>Importante:</strong> O parcelamento cria programacoes independentes. Cada parcela segue seu proprio fluxo de aprovacao e pode ser aprovada, devolvida ou rejeitada individualmente.</div>
+    </div>
+  </div>
+
+  <!-- STEP 10 -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">10</span>
+      Enviar Programacao
+    </h3>
+    <div class="module-desc">
+      Apos preencher todos os campos, clique em <strong>"Enviar"</strong>. O sistema valida os dados e, se tudo estiver correto,
+      exibe uma <strong>tela de sucesso</strong> com o numero da programacao gerado.
+    </div>
+    <div class="module-desc">
+      A programacao entra automaticamente com status <strong>"Pendente"</strong> e ja aparece na fila de aprovacao para o gerente/diretoria.
+    </div>
+    <div class="tip-box tip-success">
+      <span class="tip-icon">&#9989;</span>
+      <div><strong>Pronto!</strong> A programacao foi criada. Acompanhe o status na listagem de Contas a Pagar ou pelo numero da programacao.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 3. LISTAGEM ========== -->
+<div class="container page-break" id="listagem">
+  <div class="section-header">
+    <span class="badge badge-purple">Capitulo 3</span>
+    <h2>Listagem de Contas a Pagar</h2>
+    <p>Tudo sobre a pagina principal do modulo</p>
+  </div>
+
+  <!-- ABAS -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">&#128196;</span>
+      Abas de Navegacao
+    </h3>
+    <div class="module-desc">
+      A listagem e organizada em 5 abas que filtram os pagamentos por status:
+    </div>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Aba</th>
+          <th>O que mostra</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Pendentes</strong></td>
+          <td>Pagamentos aguardando aprovacao (status Pendente, Aprov. Gerente). E a aba padrao ao abrir o modulo.</td>
+        </tr>
+        <tr>
+          <td><strong>Aprovadas</strong></td>
+          <td>Pagamentos com aprovacao final da diretoria, prontos para processamento pelo financeiro.</td>
+        </tr>
+        <tr>
+          <td><strong>Processadas</strong></td>
+          <td>Pagamentos ja processados (pagos, parciais ou conciliados).</td>
+        </tr>
+        <tr>
+          <td><strong>Rejeitadas</strong></td>
+          <td>Pagamentos que foram rejeitados. Servem como historico.</td>
+        </tr>
+        <tr>
+          <td><strong>Todas</strong></td>
+          <td>Visao completa de todos os pagamentos, independente do status.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- FILTROS -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">&#128269;</span>
+      Filtros Disponiveis
+    </h3>
+    <div class="module-desc">
+      Use os filtros no topo da listagem para encontrar pagamentos especificos:
+    </div>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Filtro</th>
+          <th>Descricao</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Busca (texto)</strong></td>
+          <td>Busca por fornecedor, descricao, numero da NF ou numero da programacao.</td>
+        </tr>
+        <tr>
+          <td><strong>BU</strong></td>
+          <td>Filtra por Business Unit (nSco BH, nSco SP, nS Eventos, Cidade, Complex).</td>
+        </tr>
+        <tr>
+          <td><strong>Projeto</strong></td>
+          <td>Filtra por projeto especifico.</td>
+        </tr>
+        <tr>
+          <td><strong>Periodo (De / Ate)</strong></td>
+          <td>Filtra pagamentos por intervalo de data de pagamento.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- TRIAGEM -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--warning-light); color: var(--warning);">&#11088;</span>
+      Triagem Semanal
+    </h3>
+    <div class="module-desc">
+      O botao <strong>"Triados p/ semana"</strong> aparece somente na aba <strong>Pendentes</strong>.
+      Ao ativa-lo, a listagem mostra apenas os pagamentos marcados com estrela de prioridade.
+    </div>
+    <div class="module-desc">
+      A triagem e feita pelo financeiro e/ou diretoria para definir quais pagamentos sao prioritarios na semana corrente.
+      Para marcar/desmarcar, use o icone de estrela na linha do pagamento.
+    </div>
+  </div>
+
+  <!-- COLUNAS -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--purple-light); color: var(--purple);">&#128203;</span>
+      Colunas da Tabela
+    </h3>
+    <div class="module-desc">
+      A tabela principal exibe as seguintes colunas:
+    </div>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Coluna</th>
+          <th>Descricao</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Nro</strong></td><td>Numero sequencial da programacao.</td></tr>
+        <tr><td><strong>Fornecedor</strong></td><td>Nome do fornecedor. Pode exibir badge "ISS" se aplicavel (is_iss_municipio = true).</td></tr>
+        <tr><td><strong>Projeto / Admin</strong></td><td>Nome do projeto ou conta administrativa vinculada.</td></tr>
+        <tr><td><strong>Programado por</strong></td><td>Nome do usuario que criou a programacao.</td></tr>
+        <tr><td><strong>Descricao + NF</strong></td><td>Descricao do pagamento e numero da NF (se informado).</td></tr>
+        <tr><td><strong>Valor</strong></td><td>Valor total em R$ (formatado BRL).</td></tr>
+        <tr><td><strong>Data Pagamento</strong></td><td>Data desejada para o pagamento.</td></tr>
+        <tr><td><strong>Status</strong></td><td>Badge colorido com o status atual (ver Glossario de Status).</td></tr>
+        <tr><td><strong>Acoes</strong></td><td>Botoes de acao: ver detalhes, editar (se pendente), aprovar, devolver, rejeitar.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- CARDS RESUMO -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">&#128202;</span>
+      Cards de Resumo
+    </h3>
+    <div class="module-desc">
+      No topo da pagina sao exibidos cards com totalizadores:
+    </div>
+    <ul style="margin: 12px 0 16px 20px; font-size: 14px; color: var(--gray-700); line-height: 2;">
+      <li><strong>Total Geral:</strong> Soma de todos os pagamentos exibidos na aba atual.</li>
+      <li><strong>Total por BU:</strong> Valor total quebrado por Business Unit.</li>
+    </ul>
+  </div>
+
+  <!-- PAINEL APROVACAO -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">&#9989;</span>
+      Painel de Aprovacao
+    </h3>
+    <div class="module-desc">
+      Visivel apenas para <strong>Gerentes</strong> e <strong>Diretoria</strong>, e somente na aba <strong>Pendentes</strong>.
+      O painel mostra um resumo rapido para facilitar a analise:
+    </div>
+    <ul style="margin: 12px 0 16px 20px; font-size: 14px; color: var(--gray-700); line-height: 2;">
+      <li><strong>Total pendente:</strong> Valor total de pagamentos aguardando aprovacao.</li>
+      <li><strong>Por BU:</strong> Quanto esta pendente em cada Business Unit.</li>
+      <li><strong>Por Projeto:</strong> Totais agrupados por projeto.</li>
+      <li><strong>Por Cliente:</strong> Totais agrupados por cliente.</li>
+    </ul>
+  </div>
+
+  <!-- EXPORTAR -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">&#128229;</span>
+      Exportar Excel
+    </h3>
+    <div class="module-desc">
+      Use o botao <strong>"Exportar Excel"</strong> para baixar a listagem atual (com os filtros aplicados) em formato .xlsx.
+      Util para relatorios, conferencias e apresentacoes.
+    </div>
+  </div>
+</div>
+
+<!-- ========== 4. FLUXO DE APROVACAO ========== -->
+<div class="container page-break" id="aprovacao">
+  <div class="section-header">
+    <span class="badge badge-amber">Capitulo 4</span>
+    <h2>Fluxo de Aprovacao</h2>
+    <p>Como funciona cada etapa da aprovacao de pagamentos</p>
+  </div>
+
+  <!-- GERENTE -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">&#128101;</span>
+      Aprovacao do Gerente (1o Nivel)
+    </h3>
+    <div class="module-desc">
+      O gerente e o primeiro a analisar os pagamentos pendentes. Ele tem 3 opcoes:
+    </div>
+    <div class="steps">
+      <div class="step-card">
+        <div class="step-number" style="background: var(--success);">&#10003;</div>
+        <div class="step-content">
+          <h4>Aprovar</h4>
+          <p>O pagamento muda para "Aprovado (Gerente)" e segue para a Diretoria aprovar o 2o nivel.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number" style="background: var(--warning);">&#8617;</div>
+        <div class="step-content">
+          <h4>Devolver</h4>
+          <p>O pagamento volta para "Pendente". Exige justificativa. O usuario que programou pode editar e reenviar.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number" style="background: var(--danger);">&#10007;</div>
+        <div class="step-content">
+          <h4>Rejeitar</h4>
+          <p>O pagamento e encerrado com status "Rejeitado". Exige justificativa. Nao pode ser reaberto.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DIRETORIA -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--purple-light); color: var(--purple);">&#128081;</span>
+      Aprovacao da Diretoria (2o Nivel)
+    </h3>
+    <div class="module-desc">
+      A diretoria da a aprovacao final. Alem das 3 opcoes do gerente, a diretoria tem um poder adicional:
+    </div>
+    <div class="steps">
+      <div class="step-card">
+        <div class="step-number" style="background: var(--purple);">&#9889;</div>
+        <div class="step-content">
+          <h4>Aprovar Diretamente</h4>
+          <p>A diretoria pode aprovar pagamentos que ainda estao "Pendentes" (sem aprovacao do gerente). O status vai direto para "Aprovado (Diretoria)".</p>
+        </div>
+      </div>
+    </div>
+    <div class="module-desc" style="margin-top: 16px;">
+      Apos a aprovacao da diretoria, o pagamento fica disponivel para o financeiro processar.
+    </div>
+  </div>
+
+  <!-- APROVACAO EM LOTE -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">&#128230;</span>
+      Aprovacao em Lote
+    </h3>
+    <div class="module-desc">
+      Para agilizar, tanto gerentes quanto diretoria podem aprovar multiplos pagamentos de uma vez:
+    </div>
+    <div class="steps">
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Selecionar pagamentos</h4>
+          <p>Use os checkboxes na coluna da esquerda da tabela para selecionar os pagamentos desejados.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Clicar em "Aprovar selecionados"</h4>
+          <p>O botao aparece no topo da tabela quando ha itens selecionados. Um clique aprova todos de uma vez.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLUXO VISUAL -->
+  <div class="module-card">
+    <h3>Diagrama do Fluxo de Aprovacao</h3>
+
+    <div class="workflow-box">
+      <h4>Fluxo Normal (Gerente + Diretoria)</h4>
+      <div class="flow-diagram">
+        <span class="flow-step flow-progress">Pendente</span>
+        <span class="flow-arrow">&rarr;</span>
+        <span class="flow-step flow-approved">Aprov. Gerente</span>
+        <span class="flow-arrow">&rarr;</span>
+        <span class="flow-step flow-approved">Aprov. Diretoria</span>
+        <span class="flow-arrow">&rarr;</span>
+        <span class="flow-step flow-done">Pronto p/ Pagamento</span>
+      </div>
+    </div>
+
+    <div class="workflow-box">
+      <h4>Fluxo Direto (Somente Diretoria)</h4>
+      <div class="flow-diagram">
+        <span class="flow-step flow-progress">Pendente</span>
+        <span class="flow-arrow">&rarr;</span>
+        <span class="flow-step flow-approved">Aprov. Diretoria</span>
+        <span class="flow-arrow">&rarr;</span>
+        <span class="flow-step flow-done">Pronto p/ Pagamento</span>
+      </div>
+    </div>
+
+    <div class="workflow-box">
+      <h4>Fluxo de Devolucao</h4>
+      <div class="flow-diagram">
+        <span class="flow-step flow-approved">Qualquer etapa</span>
+        <span class="flow-arrow">&rarr;</span>
+        <span class="flow-step flow-progress">Devolvido (com justificativa)</span>
+        <span class="flow-arrow">&rarr;</span>
+        <span class="flow-step flow-pending">Volta p/ Pendente</span>
+        <span class="flow-arrow">&rarr;</span>
+        <span class="flow-step flow-approved">Reenviado</span>
+      </div>
+    </div>
+
+    <div class="workflow-box">
+      <h4>Fluxo de Rejeicao</h4>
+      <div class="flow-diagram">
+        <span class="flow-step flow-approved">Qualquer etapa</span>
+        <span class="flow-arrow">&rarr;</span>
+        <span class="flow-step flow-error">Rejeitado (com justificativa)</span>
+        <span class="flow-arrow">&rarr;</span>
+        <span class="flow-step flow-error">Encerrado</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TRIAGEM -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--warning-light); color: var(--warning);">&#11088;</span>
+      Triagem Semanal
+    </h3>
+    <div class="module-desc">
+      A triagem e um recurso de priorizacao usado pelo financeiro e pela diretoria.
+      Funciona como uma "marcacao de estrela" nos pagamentos que devem ser priorizados na semana.
+    </div>
+    <div class="steps">
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Quem pode triar?</h4>
+          <p>Apenas usuarios com perfil Financeiro ou Diretoria.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Como marcar?</h4>
+          <p>Clique no icone de estrela ao lado do pagamento na aba Pendentes.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h4>Como filtrar?</h4>
+          <p>Use o botao "Triados p/ semana" para ver apenas os pagamentos priorizados.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 5. PAGINA DE DETALHES ========== -->
+<div class="container page-break" id="detalhes">
+  <div class="section-header">
+    <span class="badge badge-blue">Capitulo 5</span>
+    <h2>Pagina de Detalhes</h2>
+    <p>O que voce encontra ao clicar em um pagamento</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">&#128196;</span>
+      Cards de Informacao
+    </h3>
+    <div class="module-desc">
+      A pagina de detalhes de cada conta a pagar e dividida em cards organizados:
+    </div>
+
+    <div class="steps">
+      <div class="steps-title">Cards disponiveis</div>
+
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Informacoes Gerais</h4>
+          <p>Numero da programacao, tipo de despesa (Projeto/Admin), BU, projeto, grupo/subgrupo de custo, conta administrativa, status atual, data de criacao, programado por.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Fornecedor</h4>
+          <p>Razao social, nome fantasia, CNPJ/CPF, regime tributario, e dados bancarios completos (banco, agencia, conta, tipo, chave PIX).</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h4>Valores</h4>
+          <p>Quantidade, valor unitario, valor total, valor ja pago (se houver pagamentos parciais), e saldo restante.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">4</div>
+        <div class="step-content">
+          <h4>Pagamento</h4>
+          <p>Data de pagamento desejada, forma de pagamento (Boleto, TED, PIX, etc.), conta bancaria utilizada (apos pagamento).</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">5</div>
+        <div class="step-content">
+          <h4>Nota Fiscal</h4>
+          <p>Numero da NF, tipo (Servico/Produto), e botao para download do XML da NF (se anexado).</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">6</div>
+        <div class="step-content">
+          <h4>Comprovante</h4>
+          <p>Tres tipos de documento: aviso de pagamento, comprovante bancario, e upload de comprovante adicional. O financeiro anexa apos efetuar o pagamento.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">7</div>
+        <div class="step-content">
+          <h4>Historico de Aprovacoes</h4>
+          <p>Timeline completa mostrando cada acao: quem aprovou/devolveu/rejeitou, em qual nivel, com qual justificativa, e a data/hora exata.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REGISTRAR PAGAMENTO -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">&#128176;</span>
+      Registrar Pagamento
+    </h3>
+    <div class="module-desc">
+      A acao <strong>"Registrar Pagamento"</strong> esta disponivel apenas para usuarios com perfil <strong>Financeiro</strong> ou <strong>Diretoria</strong>,
+      e somente em contas com status <strong>"Aprovado (Diretoria)"</strong>.
+    </div>
+    <div class="module-desc">
+      Ao clicar, abre um modal com os seguintes campos:
+    </div>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Campo</th>
+          <th>Obrigatorio?</th>
+          <th>Descricao</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Valor Pago (R$)</strong></td>
+          <td>Sim</td>
+          <td>Valor efetivamente pago. Pode ser diferente do programado (ex: desconto, juros).</td>
+        </tr>
+        <tr>
+          <td><strong>Data do Pagamento</strong></td>
+          <td>Sim</td>
+          <td>Data em que o pagamento foi efetivamente realizado.</td>
+        </tr>
+        <tr>
+          <td><strong>Conta Bancaria</strong></td>
+          <td>Sim</td>
+          <td>De qual conta bancaria saiu o dinheiro. Lista as contas cadastradas no sistema.</td>
+        </tr>
+        <tr>
+          <td><strong>Observacao</strong></td>
+          <td>Nao</td>
+          <td>Informacoes adicionais sobre o pagamento (ex: "Pago com desconto de 5%").</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="tip-box tip-info">
+      <span class="tip-icon">&#128161;</span>
+      <div><strong>Pagamento parcial:</strong> Se o valor pago for menor que o total, o status muda para "Parcial". O saldo restante fica disponivel para um novo registro de pagamento.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 6. RETENCOES TRIBUTARIAS ========== -->
+<div class="container page-break" id="retencoes">
+  <div class="section-header">
+    <span class="badge badge-red">Capitulo 6</span>
+    <h2>Retencoes Tributarias</h2>
+    <p>Referencia rapida sobre impostos retidos nos pagamentos</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--danger-light); color: var(--danger);">&#128200;</span>
+      Tabela de Retencoes
+    </h3>
+    <div class="module-desc">
+      As retencoes tributarias sao calculadas automaticamente com base no <strong>regime tributario do fornecedor</strong>,
+      que e puxado do cadastro (atualizado via BrasilAPI).
+    </div>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Imposto</th>
+          <th>Aliquota</th>
+          <th>Base de Calculo</th>
+          <th>Observacao</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>ISS</strong></td>
+          <td>5%</td>
+          <td>Valor do servico</td>
+          <td>Retido apenas se BH &rarr; BH (is_iss_municipio = true). Servicos apenas.</td>
+        </tr>
+        <tr>
+          <td><strong>IRRF</strong></td>
+          <td>1,5%</td>
+          <td>Valor do servico</td>
+          <td>Retido apenas em Presumido ou Real. Nao retido em Simples/MEI.</td>
+        </tr>
+        <tr>
+          <td><strong>PIS</strong></td>
+          <td>0,65%</td>
+          <td>Valor do servico</td>
+          <td>Retido apenas em Presumido ou Real. Nao retido em Simples/MEI.</td>
+        </tr>
+        <tr>
+          <td><strong>COFINS</strong></td>
+          <td>3%</td>
+          <td>Valor do servico</td>
+          <td>Retido apenas em Presumido ou Real. Nao retido em Simples/MEI.</td>
+        </tr>
+        <tr>
+          <td><strong>CSLL</strong></td>
+          <td>1%</td>
+          <td>Valor do servico</td>
+          <td>Retido apenas em Presumido ou Real. Nao retido em Simples/MEI.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--warning-light); color: var(--warning);">&#128218;</span>
+      Quando reter por regime tributario
+    </h3>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Regime do Fornecedor</th>
+          <th>ISS</th>
+          <th>IRRF</th>
+          <th>PIS</th>
+          <th>COFINS</th>
+          <th>CSLL</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Simples Nacional / MEI</strong></td>
+          <td>Somente se BH&rarr;BH</td>
+          <td>NAO</td>
+          <td>NAO</td>
+          <td>NAO</td>
+          <td>NAO</td>
+        </tr>
+        <tr>
+          <td><strong>Lucro Presumido</strong></td>
+          <td>Somente se BH&rarr;BH</td>
+          <td>SIM (1,5%)</td>
+          <td>SIM (0,65%)</td>
+          <td>SIM (3%)</td>
+          <td>SIM (1%)</td>
+        </tr>
+        <tr>
+          <td><strong>Lucro Real</strong></td>
+          <td>Somente se BH&rarr;BH</td>
+          <td>SIM (1,5%)</td>
+          <td>SIM (0,65%)</td>
+          <td>SIM (3%)</td>
+          <td>SIM (1%)</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="tip-box tip-info">
+      <span class="tip-icon">&#128161;</span>
+      <div><strong>Badge ISS:</strong> Na listagem de contas a pagar, fornecedores com retencao de ISS aplicavel exibem um badge "ISS" ao lado do nome para facil identificacao.</div>
+    </div>
+    <div class="tip-box tip-warning">
+      <span class="tip-icon">&#9888;&#65039;</span>
+      <div><strong>Importante:</strong> O regime tributario do fornecedor e atualizado automaticamente via consulta BrasilAPI no momento do cadastro. Certifique-se de que o cadastro do fornecedor esta atualizado.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 7. GLOSSARIO DE STATUS ========== -->
+<div class="container page-break" id="glossario">
+  <div class="section-header">
+    <span class="badge badge-green">Capitulo 7</span>
+    <h2>Glossario de Status</h2>
+    <p>Todos os status possiveis e seus significados</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">&#127991;</span>
+      Tabela Completa de Status
+    </h3>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Status</th>
+          <th>Cor</th>
+          <th>Significado</th>
+          <th>Quem pode alterar</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="status-badge status-yellow">Pendente</span></td>
+          <td>Amarelo</td>
+          <td>Pagamento criado, aguardando primeira aprovacao.</td>
+          <td>Gerente (aprova 1o nivel), Diretoria (aprova direto), Qualquer aprovador (devolve/rejeita).</td>
+        </tr>
+        <tr>
+          <td><span class="status-badge status-blue">Aprovado Gerente</span></td>
+          <td>Azul</td>
+          <td>Aprovado pelo gerente, aguardando aprovacao da diretoria.</td>
+          <td>Diretoria (aprova 2o nivel, devolve ou rejeita).</td>
+        </tr>
+        <tr>
+          <td><span class="status-badge status-blue">Aprovado Diretoria</span></td>
+          <td>Azul</td>
+          <td>Aprovacao final concedida. Pronto para o financeiro processar.</td>
+          <td>Financeiro (registra pagamento).</td>
+        </tr>
+        <tr>
+          <td><span class="status-badge status-gray">Processado</span></td>
+          <td>Cinza</td>
+          <td>Pagamento em processamento (remessa gerada, aguardando compensacao).</td>
+          <td>Sistema (atualiza via retorno bancario).</td>
+        </tr>
+        <tr>
+          <td><span class="status-badge status-green">Pago</span></td>
+          <td>Verde</td>
+          <td>Pagamento efetivado. Valor total foi quitado.</td>
+          <td>Conciliacao bancaria (confirma).</td>
+        </tr>
+        <tr>
+          <td><span class="status-badge status-yellow">Parcial</span></td>
+          <td>Amarelo</td>
+          <td>Pagamento parcial realizado. Ainda ha saldo a pagar.</td>
+          <td>Financeiro (registra pagamento adicional).</td>
+        </tr>
+        <tr>
+          <td><span class="status-badge status-green">Conciliado</span></td>
+          <td>Verde</td>
+          <td>Pagamento confirmado via conciliacao bancaria (OFX/CSV).</td>
+          <td>Status final. Nao pode ser alterado.</td>
+        </tr>
+        <tr>
+          <td><span class="status-badge status-red">Rejeitado</span></td>
+          <td>Vermelho</td>
+          <td>Pagamento rejeitado com justificativa. Encerrado definitivamente.</td>
+          <td>Status final. Nao pode ser alterado.</td>
+        </tr>
+        <tr>
+          <td><span class="status-badge status-yellow">Devolvido</span></td>
+          <td>Amarelo</td>
+          <td>Devolvido para correcao. Volta automaticamente para "Pendente" apos edicao.</td>
+          <td>O programador original pode editar e reenviar.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ========== 8. FAQ ========== -->
+<div class="container page-break" id="faq">
+  <div class="section-header">
+    <span class="badge badge-purple">Capitulo 8</span>
+    <h2>Perguntas Frequentes</h2>
+    <p>Duvidas comuns sobre o fluxo de Contas a Pagar</p>
+  </div>
+
+  <div class="faq-item">
+    <div class="faq-q">&#10067; Posso editar um pagamento ja aprovado?</div>
+    <div class="faq-a">
+      <strong>Nao.</strong> Uma vez que o pagamento foi aprovado (seja pelo gerente ou pela diretoria), ele nao pode mais ser editado diretamente.
+      Para fazer alteracoes, e necessario que um aprovador <strong>devolva</strong> o pagamento. Ao ser devolvido, ele volta para o status
+      "Pendente" e o programador original pode editar os dados e reenviar para aprovacao.
+    </div>
+  </div>
+
+  <div class="faq-item">
+    <div class="faq-q">&#10067; Como parcelar um pagamento?</div>
+    <div class="faq-a">
+      O parcelamento so esta disponivel <strong>no momento da criacao</strong> da programacao. Na tela de "Programar Pagamento",
+      existe a opcao de adicionar parcelas com datas e valores customizados. Cada parcela gera uma programacao independente
+      (ex: 1/3, 2/3, 3/3), e cada uma segue seu proprio fluxo de aprovacao. <strong>Nao e possivel parcelar um pagamento ja criado.</strong>
+    </div>
+  </div>
+
+  <div class="faq-item">
+    <div class="faq-q">&#10067; O que e triagem?</div>
+    <div class="faq-a">
+      A triagem e um recurso de <strong>priorizacao semanal</strong> feito pela equipe financeira e pela diretoria.
+      Funciona como uma "estrela" que marca quais pagamentos pendentes devem ser priorizados na semana corrente.
+      Use o filtro "Triados p/ semana" na aba Pendentes para ver apenas os itens priorizados.
+      A triagem nao altera o status do pagamento, e apenas uma marcacao visual de prioridade.
+    </div>
+  </div>
+
+  <div class="faq-item">
+    <div class="faq-q">&#10067; Posso programar com data retroativa?</div>
+    <div class="faq-a">
+      <strong>Nao.</strong> O sistema bloqueia automaticamente datas de pagamento anteriores a data atual.
+      Isso garante a integridade do fluxo financeiro. Alem disso, se o projeto em questao possui
+      <strong>fechamento financeiro ativo</strong>, nenhum novo pagamento pode ser programado para aquele projeto.
+    </div>
+  </div>
+
+  <div class="faq-item">
+    <div class="faq-q">&#10067; Como funciona o pagamento em lote?</div>
+    <div class="faq-a">
+      O pagamento em lote permite agrupar <strong>multiplos itens do mesmo fornecedor</strong> em uma unica conta a pagar.
+      Isso e util quando o fornecedor tem varios servicos/produtos para o mesmo projeto.
+      O sistema cria uma unica programacao consolidada com o valor total, facilitando o processamento pelo financeiro.
+      Cada item individual mantem seu detalhamento para rastreabilidade.
+    </div>
+  </div>
+
+  <div class="faq-item">
+    <div class="faq-q">&#10067; Onde vejo o historico de aprovacoes?</div>
+    <div class="faq-a">
+      Na <strong>pagina de detalhes</strong> de cada conta a pagar, existe um card chamado "Historico de Aprovacoes".
+      Ele exibe uma timeline completa com todas as acoes realizadas: quem aprovou ou devolveu,
+      em qual nivel de aprovacao, a justificativa (quando aplicavel), e a data e hora exata de cada acao.
+    </div>
+  </div>
+
+  <div class="faq-item">
+    <div class="faq-q">&#10067; O que acontece se o fornecedor nao esta cadastrado?</div>
+    <div class="faq-a">
+      No campo de busca do fornecedor, se a pesquisa nao retorna resultados, aparece um link
+      <strong>"Cadastrar novo fornecedor"</strong>. Clicando nele, voce e direcionado para o formulario de cadastro
+      de fornecedores. Apos o cadastro, volte a programacao e busque novamente o fornecedor.
+    </div>
+  </div>
+
+  <div class="faq-item">
+    <div class="faq-q">&#10067; Como anexar o comprovante de pagamento?</div>
+    <div class="faq-a">
+      Na pagina de detalhes do pagamento, no card "Comprovante", o financeiro pode fazer upload de tres tipos de documento:
+      <strong>aviso de pagamento</strong> (gerado pelo banco), <strong>comprovante bancario</strong> (TED, PIX, boleto pago),
+      e <strong>comprovante adicional</strong> (qualquer documento complementar).
+      Basta clicar no botao de upload em cada campo.
+    </div>
+  </div>
+
+  <div class="faq-item">
+    <div class="faq-q">&#10067; Retencao de ISS: quando aplica?</div>
+    <div class="faq-a">
+      O ISS (5%) so e retido quando o fornecedor presta servico <strong>de BH para BH</strong> (is_iss_municipio = true no cadastro).
+      Para fornecedores de outras cidades ou estados, o ISS nao e retido pelo tomador.
+      Quando aplicavel, um badge "ISS" aparece ao lado do nome do fornecedor na listagem para facil identificacao.
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div style="text-align: center; padding: 40px 0; color: var(--gray-500); font-size: 14px;">
+    <p><strong>Guia Contas a Pagar - ERP naSala</strong></p>
+    <p>Versao 1.0 &mdash; Marco 2026</p>
+    <p style="margin-top: 8px;">Grupo naSala &mdash; Producao de Eventos</p>
+  </div>
+</div>
+
+</body>
+</html>

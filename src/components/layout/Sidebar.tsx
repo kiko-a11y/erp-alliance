@@ -45,6 +45,7 @@ import {
   ScanBarcode,
   CircleDollarSign,
   HandCoins,
+  FileSignature,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useCountInadimplentes } from '@/modules/dashboard-recebiveis/useDashboardRecebiveis'
@@ -96,6 +97,7 @@ const NAV_SECTIONS: NavSection[] = [
       { label: 'Projetos', href: '/projetos', icon: FolderKanban, roles: ALL_ROLES },
       { label: 'Lei de Incentivo', href: '/lei-incentivo', icon: Scale, roles: ALL_ROLES },
       { label: 'Solicitacoes NF', href: '/solicitacoes-nf', icon: ClipboardList, roles: ALL_ROLES },
+      { label: 'Contratos', href: '/contratos', icon: FileSignature, roles: ALL_ROLES },
     ],
   },
   {

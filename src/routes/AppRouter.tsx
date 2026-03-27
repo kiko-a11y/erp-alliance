@@ -65,6 +65,12 @@ import FormulariosPage from '@/modules/formularios/FormulariosPage'
 import FormularioEditor from '@/modules/formularios/FormularioEditor'
 import FormularioRespostas from '@/modules/formularios/FormularioRespostas'
 import PublicFormPage from '@/modules/formularios/PublicFormPage'
+import AssinaturaPublicaPage from '@/modules/contratos/AssinaturaPublicaPage'
+import ContratosPage from '@/modules/contratos/ContratosPage'
+import ContratoForm from '@/modules/contratos/ContratoForm'
+import ContratoDetail from '@/modules/contratos/ContratoDetail'
+import ContratoModelosPage from '@/modules/contratos/ContratoModelosPage'
+import ContratoModeloForm from '@/modules/contratos/ContratoModeloForm'
 import ProdutosPage from '@/modules/estoque/ProdutosPage'
 import EstoquePage from '@/modules/estoque/EstoquePage'
 import MovimentacaoForm from '@/modules/estoque/MovimentacaoForm'
@@ -191,6 +197,7 @@ export default function AppRouter() {
         <Route path="/cadastro-fornecedor" element={<CadastroPublicoPage />} />
         <Route path="/orcamento/share/:token" element={<OrcamentoPublicoPage />} />
         <Route path="/forms/:slug" element={<PublicFormPage />} />
+        <Route path="/contratos/assinar/:token" element={<AssinaturaPublicaPage />} />
 
         {/* Rotas protegidas */}
         <Route element={<ProtectedRoute />}>
@@ -229,6 +236,14 @@ export default function AppRouter() {
               <Route path="clientes/novo" element={<ClienteForm />} />
               <Route path="clientes/:id" element={<ClienteDetail />} />
               <Route path="clientes/:id/editar" element={<ClienteForm />} />
+
+              {/* Contratos */}
+              <Route path="contratos" element={<ContratosPage />} />
+              <Route path="contratos/novo" element={<ContratoForm />} />
+              <Route path="contratos/:id" element={<ContratoDetail />} />
+              <Route path="contratos/modelos" element={<ContratoModelosPage />} />
+              <Route path="contratos/modelos/novo" element={<ContratoModeloForm />} />
+              <Route path="contratos/modelos/:id" element={<ContratoModeloForm />} />
 
               {/* Projetos — listagem e criação (apenas internos) */}
               <Route path="projetos" element={<ProjetosPage />} />

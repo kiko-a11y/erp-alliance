@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guia Meu Painel - ERP naSala</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+    :root {
+      --primary: #1e293b;
+      --accent: #2563eb;
+      --accent-light: #dbeafe;
+      --success: #059669;
+      --success-light: #d1fae5;
+      --warning: #d97706;
+      --warning-light: #fef3c7;
+      --danger: #dc2626;
+      --danger-light: #fee2e2;
+      --purple: #7c3aed;
+      --purple-light: #ede9fe;
+      --gray-50: #f8fafc;
+      --gray-100: #f1f5f9;
+      --gray-200: #e2e8f0;
+      --gray-300: #cbd5e1;
+      --gray-500: #64748b;
+      --gray-700: #334155;
+      --gray-800: #1e293b;
+      --gray-900: #0f172a;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      color: var(--gray-800);
+      line-height: 1.6;
+      background: #fff;
+    }
+
+    /* ===== PRINT ===== */
+    @media print {
+      body { font-size: 11pt; }
+      .page-break { page-break-before: always; }
+      .no-print { display: none !important; }
+      .cover { min-height: 100vh; }
+      section { page-break-inside: avoid; }
+      .step-card { page-break-inside: avoid; }
+    }
+
+    /* ===== COVER ===== */
+    .cover {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1e293b 0%, #334155 50%, #475569 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      text-align: center;
+      padding: 60px 40px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cover::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -30%;
+      width: 80%;
+      height: 200%;
+      background: radial-gradient(ellipse, rgba(37,99,235,0.15) 0%, transparent 70%);
+    }
+
+    .cover-logo {
+      width: 120px;
+      height: 120px;
+      background: rgba(255,255,255,0.1);
+      border: 3px solid rgba(255,255,255,0.2);
+      border-radius: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+      font-weight: 800;
+      margin-bottom: 40px;
+      backdrop-filter: blur(10px);
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover h1 {
+      font-size: 56px;
+      font-weight: 800;
+      letter-spacing: -2px;
+      margin-bottom: 12px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover h1 span { color: #60a5fa; }
+
+    .cover .subtitle {
+      font-size: 22px;
+      font-weight: 300;
+      color: #94a3b8;
+      margin-bottom: 60px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover-info {
+      display: flex;
+      gap: 40px;
+      font-size: 14px;
+      color: #94a3b8;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover-info strong { color: #e2e8f0; }
+
+    /* ===== LAYOUT ===== */
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 40px 32px;
+    }
+
+    /* ===== TOC ===== */
+    .toc {
+      padding: 60px 32px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .toc h2 {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--gray-900);
+      margin-bottom: 32px;
+      padding-bottom: 16px;
+      border-bottom: 3px solid var(--accent);
+    }
+
+    .toc-section {
+      margin-bottom: 24px;
+    }
+
+    .toc-section-title {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .toc-items {
+      list-style: none;
+    }
+
+    .toc-items li {
+      padding: 6px 0;
+      border-bottom: 1px solid var(--gray-100);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .toc-items li a {
+      text-decoration: none;
+      color: var(--gray-700);
+      font-size: 15px;
+    }
+
+    .toc-items li a:hover { color: var(--accent); }
+
+    .toc-page {
+      font-size: 13px;
+      color: var(--gray-500);
+      font-weight: 500;
+    }
+
+    /* ===== SECTION HEADERS ===== */
+    .section-header {
+      padding: 40px 0 24px;
+      margin-bottom: 32px;
+      border-bottom: 2px solid var(--gray-200);
+    }
+
+    .section-header .badge {
+      display: inline-block;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+    }
+
+    .badge-blue { background: var(--accent-light); color: var(--accent); }
+    .badge-green { background: var(--success-light); color: var(--success); }
+    .badge-purple { background: var(--purple-light); color: var(--purple); }
+    .badge-amber { background: var(--warning-light); color: var(--warning); }
+    .badge-red { background: var(--danger-light); color: var(--danger); }
+
+    .section-header h2 {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--gray-900);
+      letter-spacing: -0.5px;
+    }
+
+    .section-header p {
+      font-size: 16px;
+      color: var(--gray-500);
+      margin-top: 4px;
+    }
+
+    /* ===== ROLE BANNER ===== */
+    .role-banner {
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 32px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .role-banner .role-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .role-banner .role-text h4 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--gray-800);
+    }
+
+    .role-banner .role-text p {
+      font-size: 13px;
+      color: var(--gray-500);
+    }
+
+    /* ===== MODULE CARD ===== */
+    .module-card {
+      background: white;
+      border: 1px solid var(--gray-200);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 28px;
+    }
+
+    .module-card h3 {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--gray-900);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .module-card h3 .module-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .module-card .module-path {
+      font-size: 12px;
+      color: var(--gray-500);
+      margin-bottom: 16px;
+      font-family: monospace;
+    }
+
+    .module-card .module-desc {
+      font-size: 15px;
+      color: var(--gray-700);
+      margin-bottom: 20px;
+      line-height: 1.7;
+    }
+
+    /* ===== STEPS ===== */
+    .steps {
+      margin-bottom: 20px;
+    }
+
+    .steps-title {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+
+    .step-card {
+      display: flex;
+      gap: 14px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--gray-100);
+    }
+
+    .step-card:last-child { border-bottom: none; }
+
+    .step-number {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .step-content h4 {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--gray-800);
+    }
+
+    .step-content p {
+      font-size: 13px;
+      color: var(--gray-500);
+      margin-top: 2px;
+    }
+
+    /* ===== TIP BOX ===== */
+    .tip-box {
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin: 16px 0;
+      font-size: 13px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .tip-box .tip-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+
+    .tip-info { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+    .tip-warning { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+    .tip-success { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+    .tip-danger { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+
+    /* ===== FIELD TABLE ===== */
+    .field-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+      font-size: 13px;
+    }
+
+    .field-table th {
+      text-align: left;
+      padding: 10px 14px;
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      font-weight: 600;
+      color: var(--gray-700);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .field-table td {
+      padding: 8px 14px;
+      border: 1px solid var(--gray-200);
+      color: var(--gray-700);
+    }
+
+    .field-table tr:nth-child(even) td {
+      background: var(--gray-50);
+    }
+
+    /* ===== STATUS FLOW ===== */
+    .flow-diagram {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin: 16px 0;
+      padding: 16px;
+      background: var(--gray-50);
+      border-radius: 10px;
+    }
+
+    .flow-step {
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .flow-arrow {
+      color: var(--gray-300);
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .flow-pending { background: #e2e8f0; color: #475569; }
+    .flow-progress { background: #fef3c7; color: #92400e; }
+    .flow-approved { background: #dbeafe; color: #1d4ed8; }
+    .flow-done { background: #d1fae5; color: #065f46; }
+    .flow-error { background: #fee2e2; color: #991b1b; }
+
+    /* ===== DIVIDER ===== */
+    .divider {
+      height: 1px;
+      background: var(--gray-200);
+      margin: 48px 0;
+    }
+
+    /* ===== GLOSSARY TABLE ===== */
+    .glossary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    .glossary-item {
+      padding: 12px 16px;
+      background: var(--gray-50);
+      border-radius: 8px;
+      border: 1px solid var(--gray-100);
+    }
+
+    .glossary-item strong {
+      display: block;
+      font-size: 13px;
+      color: var(--gray-800);
+      margin-bottom: 2px;
+    }
+
+    .glossary-item span {
+      font-size: 12px;
+      color: var(--gray-500);
+    }
+
+    /* ===== WORKFLOW DIAGRAM ===== */
+    .workflow-box {
+      border: 2px solid var(--gray-200);
+      border-radius: 12px;
+      padding: 24px;
+      margin: 20px 0;
+      background: var(--gray-50);
+    }
+
+    .workflow-box h4 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gray-800);
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .workflow-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .workflow-step-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      background: white;
+      border-radius: 8px;
+      border: 1px solid var(--gray-200);
+    }
+
+    .workflow-step-item .ws-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .workflow-step-item .ws-module {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+
+    .workflow-step-item .ws-text {
+      font-size: 13px;
+      color: var(--gray-700);
+    }
+
+    /* ===== FAQ ===== */
+    .faq-item {
+      margin-bottom: 20px;
+    }
+
+    .faq-item h4 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gray-900);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .faq-item p {
+      font-size: 14px;
+      color: var(--gray-700);
+      line-height: 1.7;
+      padding-left: 28px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ========== CAPA ========== -->
+<div class="cover">
+  <div class="cover-logo">nS</div>
+  <h1>Guia <span>Meu Painel</span></h1>
+  <p class="subtitle">Sua visão pessoal do sistema</p>
+  <div class="cover-info">
+    <div><strong>ERP naSala</strong></div>
+    <div>Versão 1.0</div>
+    <div>Março 2026</div>
+  </div>
+</div>
+
+<!-- ========== SUMÁRIO ========== -->
+<div class="toc page-break">
+  <h2>Sumário</h2>
+
+  <div class="toc-section">
+    <div class="toc-section-title">Visão Geral</div>
+    <ul class="toc-items">
+      <li><a href="#o-que-e">O que é o Meu Painel</a></li>
+      <li><a href="#notificacoes">Notificações</a></li>
+    </ul>
+  </div>
+
+  <div class="toc-section">
+    <div class="toc-section-title">Seções do Painel</div>
+    <ul class="toc-items">
+      <li><a href="#kpi-cards">KPI Cards</a></li>
+      <li><a href="#meus-projetos">Meus Projetos</a></li>
+      <li><a href="#minhas-programacoes">Minhas Programações</a></li>
+      <li><a href="#minhas-solicitacoes-nf">Minhas Solicitações de NF</a></li>
+      <li><a href="#meus-itens">Meus Itens Atribuídos</a></li>
+      <li><a href="#graficos">Gráficos</a></li>
+    </ul>
+  </div>
+
+  <div class="toc-section">
+    <div class="toc-section-title">Ajuda</div>
+    <ul class="toc-items">
+      <li><a href="#faq">Perguntas Frequentes</a></li>
+    </ul>
+  </div>
+</div>
+
+<!-- ========== O QUE É O MEU PAINEL ========== -->
+<div class="container page-break" id="o-que-e">
+  <div class="section-header">
+    <span class="badge badge-blue">Visão Geral</span>
+    <h2>O que é o Meu Painel</h2>
+    <p>Sua página inicial personalizada dentro do ERP</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">🏠</span>
+      Meu Painel
+    </h3>
+    <div class="module-path">Menu Principal &gt; Meu Painel</div>
+    <div class="module-desc">
+      O <strong>Meu Painel</strong> é a página inicial personalizada de cada usuário do ERP naSala. Diferente do Dashboard geral (que mostra números consolidados da empresa), o Meu Painel mostra apenas <strong>as suas informações</strong>: seus pagamentos, seus projetos, seus itens e suas notificações.
+    </div>
+
+    <div class="tip-box tip-info">
+      <span class="tip-icon">💡</span>
+      <div>Cada seção do Meu Painel filtra os dados automaticamente pelo seu usuário logado. Você só vê o que é relevante para você.</div>
+    </div>
+
+    <div class="steps">
+      <div class="steps-title">Quem pode acessar</div>
+      <div class="step-card">
+        <div class="step-number">✓</div>
+        <div class="step-content">
+          <h4>Todos os perfis</h4>
+          <p>Operacional, financeiro, gerente, diretoria e convidado — todos os perfis do sistema têm acesso ao Meu Painel.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="steps">
+      <div class="steps-title">O que você encontra aqui</div>
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Notificações</h4>
+          <p>Menções no chat de operações direcionadas a você.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>KPI Cards</h4>
+          <p>Resumo dos seus pagamentos programados no mês.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h4>Meus Projetos</h4>
+          <p>Projetos em que você participa como membro ou responsável.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">4</div>
+        <div class="step-content">
+          <h4>Minhas Programações</h4>
+          <p>Pagamentos que você programou, com status atualizado.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">5</div>
+        <div class="step-content">
+          <h4>Solicitações de NF, Itens Atribuídos e Gráficos</h4>
+          <p>Suas NFs solicitadas, itens de orçamento sob sua responsabilidade e gráficos analíticos.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== NOTIFICAÇÕES ========== -->
+<div class="container page-break" id="notificacoes">
+  <div class="section-header">
+    <span class="badge badge-purple">Comunicação</span>
+    <h2>Notificações</h2>
+    <p>Fique por dentro das menções e interações direcionadas a você</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--purple-light); color: var(--purple);">🔔</span>
+      Central de Notificações
+    </h3>
+    <div class="module-desc">
+      As notificações aparecem no <strong>topo da página</strong> do Meu Painel. Elas informam quando alguém menciona você no chat de uma operação usando <strong>@seuNome</strong>.
+    </div>
+
+    <div class="steps">
+      <div class="steps-title">Como funciona</div>
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Notificações não lidas</h4>
+          <p>Ficam destacadas com uma <strong>bolinha azul</strong> e o texto aparece em <strong>negrito</strong> para chamar sua atenção.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Clicar na notificação</h4>
+          <p>Marca como lida automaticamente e abre a operação correspondente (conta a pagar, projeto, etc.).</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h4>Marcar todas como lidas</h4>
+          <p>Use o botão <strong>"Marcar todas"</strong> para limpar todas as notificações pendentes de uma só vez.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">4</div>
+        <div class="step-content">
+          <h4>Tempo relativo</h4>
+          <p>Cada notificação mostra quando aconteceu: "agora", "há 2min", "há 3h", "há 2d" — sem precisar de data completa.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tip-box tip-success">
+      <span class="tip-icon">⚡</span>
+      <div><strong>Tempo real:</strong> Novas notificações aparecem instantaneamente graças ao Supabase Realtime. Não é necessário atualizar a página.</div>
+    </div>
+
+    <div class="tip-box tip-info">
+      <span class="tip-icon">📋</span>
+      <div>São exibidas as <strong>últimas 20 notificações</strong>. Notificações mais antigas são removidas automaticamente da lista.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== KPI CARDS ========== -->
+<div class="container page-break" id="kpi-cards">
+  <div class="section-header">
+    <span class="badge badge-green">Indicadores</span>
+    <h2>KPI Cards</h2>
+    <p>Resumo rápido dos seus números no mês</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">📊</span>
+      3 Cards de Indicadores
+    </h3>
+    <div class="module-desc">
+      No topo do Meu Painel, logo abaixo das notificações, você encontra <strong>3 cards</strong> com um resumo rápido da sua atividade no mês selecionado.
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Card</th>
+          <th>O que mostra</th>
+          <th>Detalhe</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Total Programado (Mês)</strong></td>
+          <td>Valor total em R$ dos pagamentos que você programou no mês</td>
+          <td>Soma de todos os valores + quantidade de programações</td>
+        </tr>
+        <tr>
+          <td><strong>Qtd Programações</strong></td>
+          <td>Número de programações suas no mês</td>
+          <td>Contagem de itens programados por você</td>
+        </tr>
+        <tr>
+          <td><strong>Top Fornecedor</strong></td>
+          <td>O fornecedor para quem você mais programou pagamentos</td>
+          <td>Nome do fornecedor + valor total programado para ele</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="tip-box tip-info">
+      <span class="tip-icon">💡</span>
+      <div>Os KPIs mostram dados do <strong>mês selecionado</strong>. Use o filtro de mês na seção "Minhas Programações" para ver outros períodos.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== MEUS PROJETOS ========== -->
+<div class="container page-break" id="meus-projetos">
+  <div class="section-header">
+    <span class="badge badge-blue">Projetos</span>
+    <h2>Meus Projetos</h2>
+    <p>Todos os projetos em que você participa</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">📁</span>
+      Tabela de Projetos
+    </h3>
+    <div class="module-desc">
+      Lista todos os projetos em que você é <strong>membro</strong>, <strong>responsável geral</strong>, <strong>responsável pelo orçamento</strong> ou <strong>responsável por operações</strong>. Você pode ter múltiplos papéis no mesmo projeto.
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Coluna</th>
+          <th>Descrição</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Projeto</strong></td>
+          <td>Nome do projeto (clicável — leva para a página do projeto)</td>
+        </tr>
+        <tr>
+          <td><strong>BU</strong></td>
+          <td>Business Unit (nSco BH, nSco SP, nS Eventos, Cidade, Complex)</td>
+        </tr>
+        <tr>
+          <td><strong>Período</strong></td>
+          <td>Data de início e fim do projeto</td>
+        </tr>
+        <tr>
+          <td><strong>Função</strong></td>
+          <td>Badges com seus papéis no projeto (pode ter mais de um)</td>
+        </tr>
+        <tr>
+          <td><strong>Status</strong></td>
+          <td>Estado atual do projeto</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="steps">
+      <div class="steps-title">Status dos Projetos</div>
+    </div>
+
+    <div class="flow-diagram">
+      <span class="flow-step flow-progress">🟡 Planejamento</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step flow-approved">🔵 Em Andamento</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step flow-done">🟢 Concluído</span>
+    </div>
+    <div class="flow-diagram" style="margin-top: 8px;">
+      <span class="flow-step flow-pending">⚪ Cancelado</span>
+      <span style="font-size: 12px; color: var(--gray-500); margin-left: 8px;">— projeto encerrado sem conclusão</span>
+    </div>
+
+    <div class="tip-box tip-info">
+      <span class="tip-icon">💡</span>
+      <div>Os dados vêm de três fontes: tabela <strong>projeto_membros</strong> (onde você é membro), projetos onde você é <strong>responsável</strong>, e operações onde você é <strong>responsável pela operação</strong>.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== MINHAS PROGRAMAÇÕES ========== -->
+<div class="container page-break" id="minhas-programacoes">
+  <div class="section-header">
+    <span class="badge badge-amber">Financeiro</span>
+    <h2>Minhas Programações</h2>
+    <p>Pagamentos que você programou, com status em tempo real</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--warning-light); color: var(--warning);">💰</span>
+      Tabela de Programações
+    </h3>
+    <div class="module-desc">
+      Mostra todos os pagamentos que <strong>você</strong> programou no sistema. É o acompanhamento pessoal do que você solicitou — diferente do módulo Contas a Pagar, que mostra tudo da empresa.
+    </div>
+
+    <div class="tip-box tip-info">
+      <span class="tip-icon">📅</span>
+      <div><strong>Filtro de mês:</strong> No canto superior direito da seção há um seletor no formato <strong>YYYY-MM</strong>. Use-o para navegar entre os meses e ver suas programações de períodos anteriores ou futuros.</div>
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Coluna</th>
+          <th>Descrição</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Projeto</strong></td>
+          <td>Nome do projeto vinculado ao pagamento</td>
+        </tr>
+        <tr>
+          <td><strong>Fornecedor</strong></td>
+          <td>Para quem o pagamento será feito</td>
+        </tr>
+        <tr>
+          <td><strong>Descrição</strong></td>
+          <td>Detalhamento do que está sendo pago</td>
+        </tr>
+        <tr>
+          <td><strong>Valor</strong></td>
+          <td>Valor em R$ da programação</td>
+        </tr>
+        <tr>
+          <td><strong>Data</strong></td>
+          <td>Data de vencimento programada</td>
+        </tr>
+        <tr>
+          <td><strong>Status</strong></td>
+          <td>Estado atual do pagamento (com cor)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="steps">
+      <div class="steps-title">Status e Cores</div>
+    </div>
+
+    <div class="flow-diagram">
+      <span class="flow-step flow-progress">🟡 Pendente</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step flow-approved">🔵 Aprovado</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step flow-done">🟢 Pago</span>
+    </div>
+
+    <div class="tip-box tip-danger">
+      <span class="tip-icon">🚨</span>
+      <div><strong>Rejeitado ou Devolvido:</strong> Se o pagamento foi rejeitado ou devolvido, a linha aparece com um <strong>alerta vermelho em destaque</strong>. Clique na linha para ver os detalhes e o motivo.</div>
+    </div>
+
+    <div class="tip-box tip-success">
+      <span class="tip-icon">👆</span>
+      <div><strong>Clicar na linha</strong> de qualquer programação leva você diretamente para os detalhes da conta a pagar correspondente.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== MINHAS SOLICITAÇÕES DE NF ========== -->
+<div class="container page-break" id="minhas-solicitacoes-nf">
+  <div class="section-header">
+    <span class="badge badge-purple">Fiscal</span>
+    <h2>Minhas Solicitações de NF</h2>
+    <p>Acompanhe o status das suas notas fiscais solicitadas</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--purple-light); color: var(--purple);">📄</span>
+      Solicitações de Nota Fiscal
+    </h3>
+    <div class="module-desc">
+      Esta seção <strong>só aparece</strong> se você tem solicitações de NF registradas no sistema. Caso contrário, ela fica oculta. Aqui você acompanha o status de cada NF que você solicitou.
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Coluna</th>
+          <th>Descrição</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Descrição</strong></td>
+          <td>Detalhamento da NF solicitada</td>
+        </tr>
+        <tr>
+          <td><strong>Projeto</strong></td>
+          <td>Projeto vinculado à solicitação</td>
+        </tr>
+        <tr>
+          <td><strong>Data</strong></td>
+          <td>Data da solicitação</td>
+        </tr>
+        <tr>
+          <td><strong>Valor</strong></td>
+          <td>Valor da NF solicitada</td>
+        </tr>
+        <tr>
+          <td><strong>Status</strong></td>
+          <td>Estado atual da solicitação</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="steps">
+      <div class="steps-title">Status possíveis</div>
+    </div>
+
+    <div class="flow-diagram">
+      <span class="flow-step flow-progress">Pendente</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step flow-approved">Em Andamento</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step flow-done">Emitida</span>
+    </div>
+    <div class="flow-diagram" style="margin-top: 8px;">
+      <span class="flow-step flow-error">Rejeitada</span>
+      <span style="font-size: 12px; color: var(--gray-500); margin-left: 8px;">ou</span>
+      <span class="flow-step flow-pending">Cancelada</span>
+    </div>
+  </div>
+</div>
+
+<!-- ========== MEUS ITENS ATRIBUÍDOS ========== -->
+<div class="container page-break" id="meus-itens">
+  <div class="section-header">
+    <span class="badge badge-green">Orçamento</span>
+    <h2>Meus Itens Atribuídos</h2>
+    <p>Itens de orçamento de projetos onde você é o responsável</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">📋</span>
+      Itens sob sua responsabilidade
+    </h3>
+    <div class="module-desc">
+      Mostra todos os itens de orçamento de projetos onde <strong>você é o responsável</strong> pelo item. Os itens ficam <strong>agrupados por projeto</strong> — o nome do projeto é clicável e leva direto para o orçamento.
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Coluna</th>
+          <th>Descrição</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Subgrupo</strong></td>
+          <td>Subgrupo de custo ao qual o item pertence</td>
+        </tr>
+        <tr>
+          <td><strong>Descrição</strong></td>
+          <td>Descrição do item de orçamento</td>
+        </tr>
+        <tr>
+          <td><strong>Orçado</strong></td>
+          <td>Valor previsto no orçamento para este item</td>
+        </tr>
+        <tr>
+          <td><strong>Realizado</strong></td>
+          <td>Valor efetivamente gasto (aparece em <span style="color: var(--danger); font-weight: 600;">vermelho</span> se ultrapassou o orçado)</td>
+        </tr>
+        <tr>
+          <td><strong>Status</strong></td>
+          <td>Estado atual do item</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="steps">
+      <div class="steps-title">Status dos itens</div>
+    </div>
+
+    <div class="flow-diagram">
+      <span class="flow-step flow-progress">🟡 Orçando</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step flow-done">🟢 Fechado</span>
+    </div>
+    <div class="flow-diagram" style="margin-top: 8px;">
+      <span class="flow-step flow-pending">⚪ Cancelado</span>
+    </div>
+
+    <div class="tip-box tip-danger">
+      <span class="tip-icon">⚠️</span>
+      <div><strong>Atenção ao vermelho:</strong> Quando o valor "Realizado" aparece em vermelho, significa que o gasto ultrapassou o valor orçado. Revise o item e converse com o gerente do projeto.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== GRÁFICOS ========== -->
+<div class="container page-break" id="graficos">
+  <div class="section-header">
+    <span class="badge badge-blue">Análise Visual</span>
+    <h2>Gráficos</h2>
+    <p>Visualizações dos seus pagamentos por grupo de custo e fornecedor</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">📈</span>
+      Top Grupos Programados
+    </h3>
+    <div class="module-desc">
+      Gráfico de <strong>pizza</strong> mostrando os <strong>8 maiores grupos de custo</strong> dos pagamentos que você programou no mês selecionado. Ajuda a entender em quais categorias você está concentrando os gastos.
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">📊</span>
+      Top Fornecedores Programados
+    </h3>
+    <div class="module-desc">
+      Gráfico de <strong>barras horizontais</strong> mostrando os <strong>8 fornecedores</strong> para quem você mais programou pagamentos no mês selecionado. Útil para identificar concentração de gastos em fornecedores específicos.
+    </div>
+  </div>
+
+  <div class="tip-box tip-info">
+    <span class="tip-icon">💡</span>
+    <div>Ambos os gráficos são baseados no <strong>mês selecionado</strong> no filtro. Mude o mês para comparar sua distribuição de gastos entre períodos diferentes.</div>
+  </div>
+</div>
+
+<!-- ========== PERGUNTAS FREQUENTES ========== -->
+<div class="container page-break" id="faq">
+  <div class="section-header">
+    <span class="badge badge-amber">Ajuda</span>
+    <h2>Perguntas Frequentes</h2>
+    <p>Dúvidas comuns sobre o Meu Painel</p>
+  </div>
+
+  <div class="module-card">
+    <div class="faq-item">
+      <h4>❓ "Não vejo nenhum projeto no Meu Painel"</h4>
+      <p>Você precisa ser adicionado como <strong>membro</strong> ou <strong>responsável</strong> em pelo menos um projeto. Peça ao gerente do projeto ou à diretoria para incluir você na equipe do projeto.</p>
+    </div>
+
+    <div class="divider" style="margin: 20px 0;"></div>
+
+    <div class="faq-item">
+      <h4>❓ "Os valores dos KPIs parecem errados"</h4>
+      <p>Verifique o <strong>mês selecionado</strong> no filtro. Os KPIs e gráficos são calculados com base no mês escolhido. Se você mudou o mês e esqueceu, os valores podem parecer diferentes do esperado.</p>
+    </div>
+
+    <div class="divider" style="margin: 20px 0;"></div>
+
+    <div class="faq-item">
+      <h4>❓ "Não recebo notificações"</h4>
+      <p>As notificações são geradas quando alguém te <strong>@menciona</strong> no chat de uma operação (ex: conta a pagar, projeto). Se ninguém mencionou seu nome, não haverá notificações. Peça para colegas te mencionarem quando precisarem de algo.</p>
+    </div>
+
+    <div class="divider" style="margin: 20px 0;"></div>
+
+    <div class="faq-item">
+      <h4>❓ "Quero ver dados de outro mês"</h4>
+      <p>Use o <strong>filtro de mês</strong> (seletor YYYY-MM) que aparece no canto superior direito da seção "Minhas Programações". Ao mudar o mês, os KPIs e gráficos também são atualizados.</p>
+    </div>
+  </div>
+
+  <div class="tip-box tip-success" style="margin-top: 24px;">
+    <span class="tip-icon">✅</span>
+    <div>Se a sua dúvida não está aqui, use o <strong>Assistente IA</strong> no menu lateral do ERP — ele conhece todo o sistema e pode ajudar com qualquer pergunta.</div>
+  </div>
+</div>
+
+</body>
+</html>

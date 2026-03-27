@@ -1,0 +1,1772 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guia Orçamentos - ERP naSala</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+    :root {
+      --primary: #1e293b;
+      --accent: #2563eb;
+      --accent-light: #dbeafe;
+      --success: #059669;
+      --success-light: #d1fae5;
+      --warning: #d97706;
+      --warning-light: #fef3c7;
+      --danger: #dc2626;
+      --danger-light: #fee2e2;
+      --purple: #7c3aed;
+      --purple-light: #ede9fe;
+      --gray-50: #f8fafc;
+      --gray-100: #f1f5f9;
+      --gray-200: #e2e8f0;
+      --gray-300: #cbd5e1;
+      --gray-500: #64748b;
+      --gray-700: #334155;
+      --gray-800: #1e293b;
+      --gray-900: #0f172a;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      color: var(--gray-800);
+      line-height: 1.6;
+      background: #fff;
+    }
+
+    /* ===== PRINT ===== */
+    @media print {
+      body { font-size: 11pt; }
+      .page-break { page-break-before: always; }
+      .no-print { display: none !important; }
+      .cover { min-height: 100vh; }
+      section { page-break-inside: avoid; }
+      .step-card { page-break-inside: avoid; }
+    }
+
+    /* ===== COVER ===== */
+    .cover {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1e293b 0%, #334155 50%, #475569 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      text-align: center;
+      padding: 60px 40px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cover::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -30%;
+      width: 80%;
+      height: 200%;
+      background: radial-gradient(ellipse, rgba(37,99,235,0.15) 0%, transparent 70%);
+    }
+
+    .cover-logo {
+      width: 120px;
+      height: 120px;
+      background: rgba(255,255,255,0.1);
+      border: 3px solid rgba(255,255,255,0.2);
+      border-radius: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+      font-weight: 800;
+      margin-bottom: 40px;
+      backdrop-filter: blur(10px);
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover h1 {
+      font-size: 56px;
+      font-weight: 800;
+      letter-spacing: -2px;
+      margin-bottom: 12px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover h1 span { color: #60a5fa; }
+
+    .cover .subtitle {
+      font-size: 22px;
+      font-weight: 300;
+      color: #94a3b8;
+      margin-bottom: 60px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover-info {
+      display: flex;
+      gap: 40px;
+      font-size: 14px;
+      color: #94a3b8;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover-info strong { color: #e2e8f0; }
+
+    /* ===== LAYOUT ===== */
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 40px 32px;
+    }
+
+    /* ===== TOC ===== */
+    .toc {
+      padding: 60px 32px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .toc h2 {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--gray-900);
+      margin-bottom: 32px;
+      padding-bottom: 16px;
+      border-bottom: 3px solid var(--accent);
+    }
+
+    .toc-section {
+      margin-bottom: 24px;
+    }
+
+    .toc-section-title {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .toc-items {
+      list-style: none;
+    }
+
+    .toc-items li {
+      padding: 6px 0;
+      border-bottom: 1px solid var(--gray-100);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .toc-items li a {
+      text-decoration: none;
+      color: var(--gray-700);
+      font-size: 15px;
+    }
+
+    .toc-items li a:hover { color: var(--accent); }
+
+    .toc-page {
+      font-size: 13px;
+      color: var(--gray-500);
+      font-weight: 500;
+    }
+
+    /* ===== SECTION HEADERS ===== */
+    .section-header {
+      padding: 40px 0 24px;
+      margin-bottom: 32px;
+      border-bottom: 2px solid var(--gray-200);
+    }
+
+    .section-header .badge {
+      display: inline-block;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+    }
+
+    .badge-blue { background: var(--accent-light); color: var(--accent); }
+    .badge-green { background: var(--success-light); color: var(--success); }
+    .badge-purple { background: var(--purple-light); color: var(--purple); }
+    .badge-amber { background: var(--warning-light); color: var(--warning); }
+    .badge-red { background: var(--danger-light); color: var(--danger); }
+
+    .section-header h2 {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--gray-900);
+      letter-spacing: -0.5px;
+    }
+
+    .section-header p {
+      font-size: 16px;
+      color: var(--gray-500);
+      margin-top: 4px;
+    }
+
+    /* ===== ROLE BANNER ===== */
+    .role-banner {
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 32px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .role-banner .role-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .role-banner .role-text h4 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--gray-800);
+    }
+
+    .role-banner .role-text p {
+      font-size: 13px;
+      color: var(--gray-500);
+    }
+
+    /* ===== MODULE CARD ===== */
+    .module-card {
+      background: white;
+      border: 1px solid var(--gray-200);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 28px;
+    }
+
+    .module-card h3 {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--gray-900);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .module-card h3 .module-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .module-card .module-path {
+      font-size: 12px;
+      color: var(--gray-500);
+      margin-bottom: 16px;
+      font-family: monospace;
+    }
+
+    .module-card .module-desc {
+      font-size: 15px;
+      color: var(--gray-700);
+      margin-bottom: 20px;
+      line-height: 1.7;
+    }
+
+    /* ===== STEPS ===== */
+    .steps {
+      margin-bottom: 20px;
+    }
+
+    .steps-title {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+
+    .step-card {
+      display: flex;
+      gap: 14px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--gray-100);
+    }
+
+    .step-card:last-child { border-bottom: none; }
+
+    .step-number {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .step-content h4 {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--gray-800);
+    }
+
+    .step-content p {
+      font-size: 13px;
+      color: var(--gray-500);
+      margin-top: 2px;
+    }
+
+    /* ===== TIP BOX ===== */
+    .tip-box {
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin: 16px 0;
+      font-size: 13px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .tip-box .tip-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+
+    .tip-info { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+    .tip-warning { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+    .tip-success { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+    .tip-danger { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+
+    /* ===== FIELD TABLE ===== */
+    .field-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+      font-size: 13px;
+    }
+
+    .field-table th {
+      text-align: left;
+      padding: 10px 14px;
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      font-weight: 600;
+      color: var(--gray-700);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .field-table td {
+      padding: 8px 14px;
+      border: 1px solid var(--gray-200);
+      color: var(--gray-700);
+    }
+
+    .field-table tr:nth-child(even) td {
+      background: var(--gray-50);
+    }
+
+    /* ===== STATUS FLOW ===== */
+    .flow-diagram {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin: 16px 0;
+      padding: 16px;
+      background: var(--gray-50);
+      border-radius: 10px;
+    }
+
+    .flow-step {
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .flow-arrow {
+      color: var(--gray-300);
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .flow-pending { background: #e2e8f0; color: #475569; }
+    .flow-progress { background: #fef3c7; color: #92400e; }
+    .flow-approved { background: #dbeafe; color: #1d4ed8; }
+    .flow-done { background: #d1fae5; color: #065f46; }
+    .flow-error { background: #fee2e2; color: #991b1b; }
+
+    /* ===== DIVIDER ===== */
+    .divider {
+      height: 1px;
+      background: var(--gray-200);
+      margin: 48px 0;
+    }
+
+    /* ===== GLOSSARY TABLE ===== */
+    .glossary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    .glossary-item {
+      padding: 12px 16px;
+      background: var(--gray-50);
+      border-radius: 8px;
+      border: 1px solid var(--gray-100);
+    }
+
+    .glossary-item strong {
+      display: block;
+      font-size: 13px;
+      color: var(--gray-800);
+      margin-bottom: 2px;
+    }
+
+    .glossary-item span {
+      font-size: 12px;
+      color: var(--gray-500);
+    }
+
+    /* ===== WORKFLOW DIAGRAM ===== */
+    .workflow-box {
+      border: 2px solid var(--gray-200);
+      border-radius: 12px;
+      padding: 24px;
+      margin: 20px 0;
+      background: var(--gray-50);
+    }
+
+    .workflow-box h4 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gray-800);
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .workflow-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .workflow-step-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      background: white;
+      border-radius: 8px;
+      border: 1px solid var(--gray-200);
+    }
+
+    .workflow-step-item .ws-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .workflow-step-item .ws-module {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+
+    .workflow-step-item .ws-text {
+      font-size: 13px;
+      color: var(--gray-700);
+    }
+
+    /* ===== COLOR SWATCH ===== */
+    .color-swatch {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      vertical-align: middle;
+      margin-right: 6px;
+      border: 1px solid rgba(0,0,0,0.1);
+    }
+
+    /* ===== FAQ ===== */
+    .faq-item {
+      padding: 20px 0;
+      border-bottom: 1px solid var(--gray-200);
+    }
+
+    .faq-item:last-child { border-bottom: none; }
+
+    .faq-question {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gray-900);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .faq-question .q-mark {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 800;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .faq-answer {
+      font-size: 14px;
+      color: var(--gray-700);
+      padding-left: 34px;
+      line-height: 1.7;
+    }
+
+    /* ===== COLUMN GROUP HEADER ===== */
+    .col-group-header {
+      padding: 10px 14px;
+      font-weight: 700;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .col-group-info { background: #f1f5f9; color: #475569; }
+    .col-group-orcado { background: #dbeafe; color: #1d4ed8; }
+    .col-group-realizado { background: #d1fae5; color: #065f46; }
+    .col-group-pagamento { background: #fef3c7; color: #92400e; }
+    .col-group-extra { background: #ede9fe; color: #7c3aed; }
+    .col-group-nsco { background: #fce7f3; color: #be185d; }
+  </style>
+</head>
+<body>
+
+<!-- ========== CAPA ========== -->
+<div class="cover">
+  <div class="cover-logo">nS</div>
+  <h1>Guia <span>Orçamentos</span></h1>
+  <p class="subtitle">Manual completo da planilha de orçamento</p>
+  <div class="cover-info">
+    <div><strong>ERP naSala</strong></div>
+    <div>Versão 1.0</div>
+    <div>Março 2026</div>
+  </div>
+</div>
+
+<!-- ========== SUMÁRIO ========== -->
+<div class="toc page-break">
+  <h2>Sumário</h2>
+
+  <div class="toc-section">
+    <div class="toc-section-title">Conceitos</div>
+    <ul class="toc-items">
+      <li><a href="#visao-geral">Visão Geral</a></li>
+      <li><a href="#estrutura">Estrutura da Planilha</a></li>
+    </ul>
+  </div>
+
+  <div class="toc-section">
+    <div class="toc-section-title">Colunas</div>
+    <ul class="toc-items">
+      <li><a href="#colunas-eventos">Colunas — Eventos Normais</a></li>
+      <li><a href="#colunas-nsco">Colunas — Modelo nSco</a></li>
+    </ul>
+  </div>
+
+  <div class="toc-section">
+    <div class="toc-section-title">Operações</div>
+    <ul class="toc-items">
+      <li><a href="#adicionar-itens">Como Adicionar Itens</a></li>
+      <li><a href="#colar-sheets">Colar do Google Sheets</a></li>
+      <li><a href="#programar-pagamento">Programar Pagamento a partir do Orçamento</a></li>
+      <li><a href="#versoes">Versões (nSco)</a></li>
+      <li><a href="#importar-exportar">Importar / Exportar Excel</a></li>
+      <li><a href="#compartilhar">Compartilhar Orçamento</a></li>
+      <li><a href="#personalizar-colunas">Reordenar e Personalizar Colunas</a></li>
+    </ul>
+  </div>
+
+  <div class="toc-section">
+    <div class="toc-section-title">Ajuda</div>
+    <ul class="toc-items">
+      <li><a href="#faq">Perguntas Frequentes</a></li>
+    </ul>
+  </div>
+</div>
+
+<!-- ========== 1. VISÃO GERAL ========== -->
+<div class="container page-break" id="visao-geral">
+  <div class="section-header">
+    <span class="badge badge-blue">Conceitos</span>
+    <h2>Visão Geral</h2>
+    <p>Entenda como funciona a planilha de orçamento do ERP naSala</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">📊</span>
+      O que é o Orçamento?
+    </h3>
+    <p class="module-desc">
+      O orçamento é uma <strong>planilha estilo Monday.com</strong> que fica dentro de cada projeto.
+      Nela, você registra todos os custos do projeto — do que foi orçado ao que foi efetivamente contratado e pago.
+    </p>
+    <p class="module-desc">
+      A planilha é organizada por <strong>Grupos de Custo</strong> (seções coloridas) que contêm <strong>Subgrupos</strong> e, dentro deles, os <strong>Itens</strong> individuais. Cada item representa um custo específico do projeto (ex: aluguel de som, impressão de cenário, cachê de DJ, etc.).
+    </p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">🗂️</span>
+      Como acessar
+    </h3>
+    <div class="module-path">Menu: Projetos → selecionar projeto → botão "Orçamento"</div>
+    <div class="steps">
+      <div class="steps-title">Passo a passo</div>
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Acesse o menu Projetos</h4>
+          <p>No menu lateral, clique em "Projetos".</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Selecione o projeto</h4>
+          <p>Na listagem, clique no projeto desejado para abrir a ficha dele.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h4>Clique no botão "Orçamento"</h4>
+          <p>Na página do projeto, clique no botão "Orçamento" para abrir a planilha completa.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--purple-light); color: var(--purple);">🔀</span>
+      Dois layouts de colunas
+    </h3>
+    <p class="module-desc">
+      O sistema oferece <strong>dois layouts</strong> dependendo do tipo da BU (Business Unit) do projeto:
+    </p>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Layout</th>
+          <th>Usado em</th>
+          <th>Diferença</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Normal (Eventos)</strong></td>
+          <td>nS Eventos, Cidade, Complex</td>
+          <td>Colunas padrão de orçamento e realizado</td>
+        </tr>
+        <tr>
+          <td><strong>nSco</strong></td>
+          <td>nSco BH, nSco SP</td>
+          <td>Inclui colunas de Fee, Imposto e Forma de Faturamento</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ========== 2. ESTRUTURA DA PLANILHA ========== -->
+<div class="container page-break" id="estrutura">
+  <div class="section-header">
+    <span class="badge badge-purple">Conceitos</span>
+    <h2>Estrutura da Planilha</h2>
+    <p>Grupos, Subgrupos e Itens</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--purple-light); color: var(--purple);">🎨</span>
+      Grupos de Custo
+    </h3>
+    <p class="module-desc">
+      Os grupos são as <strong>seções coloridas</strong> que organizam a planilha. Cada grupo representa uma categoria principal de custo (ex: Audiovisual, Cenografia, Alimentação, etc.).
+    </p>
+    <p class="module-desc">
+      Cada grupo tem uma <strong>cor própria</strong> e seu cabeçalho (header) exibe:
+    </p>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Campo do Header</th>
+          <th>Descrição</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Nº</strong></td>
+          <td>Número identificador do grupo</td>
+        </tr>
+        <tr>
+          <td><strong>Nome</strong></td>
+          <td>Nome do grupo de custo (ex: "01 — Audiovisual")</td>
+        </tr>
+        <tr>
+          <td><strong>Total Orçado</strong></td>
+          <td>Soma dos valores orçados de todos os itens do grupo</td>
+        </tr>
+        <tr>
+          <td><strong>Total Realizado</strong></td>
+          <td>Soma dos valores efetivamente contratados</td>
+        </tr>
+        <tr>
+          <td><strong>Total Pago</strong></td>
+          <td>Soma do que já foi pago via Contas a Pagar</td>
+        </tr>
+        <tr>
+          <td><strong>Falta Pagar</strong></td>
+          <td>Realizado menos Pago</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="tip-box tip-info">
+      <span class="tip-icon">💡</span>
+      <div>Clique no nome do grupo para <strong>expandir ou colapsar</strong> todos os itens dentro dele. Útil para navegar em planilhas grandes.</div>
+    </div>
+
+    <p class="module-desc" style="margin-top: 16px;">Exemplos de cores dos grupos:</p>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px;">
+      <span style="padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; background: #ede9fe; color: #7c3aed;"><span class="color-swatch" style="background: #7c3aed;"></span>Roxo</span>
+      <span style="padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; background: #dbeafe; color: #2563eb;"><span class="color-swatch" style="background: #2563eb;"></span>Azul</span>
+      <span style="padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; background: #d1fae5; color: #059669;"><span class="color-swatch" style="background: #059669;"></span>Verde</span>
+      <span style="padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; background: #fef3c7; color: #d97706;"><span class="color-swatch" style="background: #d97706;"></span>Âmbar</span>
+      <span style="padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; background: #fee2e2; color: #dc2626;"><span class="color-swatch" style="background: #dc2626;"></span>Vermelho</span>
+      <span style="padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; background: #fce7f3; color: #be185d;"><span class="color-swatch" style="background: #be185d;"></span>Rosa</span>
+      <span style="padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; background: #e0f2fe; color: #0284c7;"><span class="color-swatch" style="background: #0284c7;"></span>Ciano</span>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">📁</span>
+      Subgrupos
+    </h3>
+    <p class="module-desc">
+      Dentro de cada grupo existem os <strong>subgrupos</strong> — subcategorias que detalham o tipo de custo.
+      Por exemplo, dentro do grupo "Audiovisual" podem existir os subgrupos "Som", "Iluminação", "Projeção", etc.
+    </p>
+    <p class="module-desc">
+      Ao adicionar um item, você seleciona o subgrupo via dropdown. Os subgrupos disponíveis dependem do grupo.
+    </p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">📝</span>
+      Itens
+    </h3>
+    <p class="module-desc">
+      Os itens são as <strong>linhas individuais</strong> da planilha. Cada item representa um custo específico do projeto.
+      Os campos de cada item variam conforme o layout (normal ou nSco), mas todos possuem informações de orçamento, realizado e pagamento.
+    </p>
+  </div>
+
+  <div class="workflow-box">
+    <h4>Hierarquia da Planilha</h4>
+    <div class="workflow-steps">
+      <div class="workflow-step-item">
+        <div class="ws-num">1</div>
+        <div>
+          <div class="ws-module">Grupo de Custo</div>
+          <div class="ws-text">Ex: "01 — Audiovisual" (seção colorida com totalizadores)</div>
+        </div>
+      </div>
+      <div class="workflow-step-item">
+        <div class="ws-num">2</div>
+        <div>
+          <div class="ws-module">Subgrupo</div>
+          <div class="ws-text">Ex: "Som", "Iluminação", "Projeção" (categorias dentro do grupo)</div>
+        </div>
+      </div>
+      <div class="workflow-step-item">
+        <div class="ws-num">3</div>
+        <div>
+          <div class="ws-module">Item</div>
+          <div class="ws-text">Ex: "Aluguel mesa de som 32 canais — R$ 2.500,00" (linha individual editável)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 3. COLUNAS — EVENTOS NORMAIS ========== -->
+<div class="container page-break" id="colunas-eventos">
+  <div class="section-header">
+    <span class="badge badge-blue">Colunas</span>
+    <h2>Colunas — Eventos Normais</h2>
+    <p>Layout padrão para nS Eventos, Cidade e Complex</p>
+  </div>
+
+  <!-- Grupo INFO -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: #f1f5f9; color: #475569;">ℹ️</span>
+      Grupo "Info"
+    </h3>
+    <p class="module-desc">Dados descritivos do item — identificação, responsável e fornecedor.</p>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Coluna</th>
+          <th>Tipo</th>
+          <th>Descrição</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Subgrupo</strong></td>
+          <td>Dropdown</td>
+          <td>Selecione a subcategoria dentro do grupo de custo (ex: Som, Iluminação)</td>
+        </tr>
+        <tr>
+          <td><strong>Data</strong></td>
+          <td>Data</td>
+          <td>Data do item — útil para projetos com múltiplas datas/dias</td>
+        </tr>
+        <tr>
+          <td><strong>Responsável</strong></td>
+          <td>Texto</td>
+          <td>Nome da pessoa responsável por esse item</td>
+        </tr>
+        <tr>
+          <td><strong>Fornecedor</strong></td>
+          <td>Autocomplete</td>
+          <td>Busca por nome do fornecedor (digite pelo menos 2 caracteres)</td>
+        </tr>
+        <tr>
+          <td><strong>Descrição</strong></td>
+          <td>Texto livre</td>
+          <td>Detalhe o item (ex: "Mesa de som 32 canais + operador")</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Grupo ORÇADO -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: #dbeafe; color: #1d4ed8;">💰</span>
+      Grupo "Orçado" <span style="font-size: 12px; font-weight: 500; color: var(--gray-500); margin-left: 8px;">fundo azul claro</span>
+    </h3>
+    <p class="module-desc">Valores estimados/orçados para o item. É o que você planejou gastar.</p>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Coluna</th>
+          <th>Editável?</th>
+          <th>Descrição</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Qtd</strong></td>
+          <td>Sim</td>
+          <td>Quantidade (aceita decimais, ex: 1.5)</td>
+        </tr>
+        <tr>
+          <td><strong>Dias</strong></td>
+          <td>Sim</td>
+          <td>Número de dias/diárias</td>
+        </tr>
+        <tr>
+          <td><strong>V.Unit</strong></td>
+          <td>Sim</td>
+          <td>Valor unitário em R$</td>
+        </tr>
+        <tr>
+          <td><strong>Total</strong></td>
+          <td style="color: var(--danger); font-weight: 600;">Não</td>
+          <td>Calculado automaticamente: <strong>Qtd × Dias × V.Unit</strong></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="tip-box tip-info">
+      <span class="tip-icon">💡</span>
+      <div>O Total Orçado é <strong>calculado automaticamente</strong> e não pode ser editado diretamente. Se o valor estiver errado, ajuste Qtd, Dias ou V.Unit.</div>
+    </div>
+  </div>
+
+  <!-- Grupo REALIZADO -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: #d1fae5; color: #065f46;">✅</span>
+      Grupo "Realizado / Contratado" <span style="font-size: 12px; font-weight: 500; color: var(--gray-500); margin-left: 8px;">fundo verde claro</span>
+    </h3>
+    <p class="module-desc">Valores efetivamente contratados com o fornecedor. Preencha depois de fechar o acordo.</p>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Coluna</th>
+          <th>Editável?</th>
+          <th>Descrição</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Qtd</strong></td>
+          <td>Sim</td>
+          <td>Quantidade contratada</td>
+        </tr>
+        <tr>
+          <td><strong>Dias</strong></td>
+          <td>Sim</td>
+          <td>Dias/diárias contratados</td>
+        </tr>
+        <tr>
+          <td><strong>V.Unit</strong></td>
+          <td>Sim</td>
+          <td>Valor unitário contratado em R$</td>
+        </tr>
+        <tr>
+          <td><strong>Total</strong></td>
+          <td style="color: var(--danger); font-weight: 600;">Não</td>
+          <td>Calculado: <strong>Qtd × Dias × V.Unit</strong> (mesma lógica do orçado)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Grupo PAGAMENTO -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: #fef3c7; color: #92400e;">💳</span>
+      Grupo "Pagamento" <span style="font-size: 12px; font-weight: 500; color: var(--gray-500); margin-left: 8px;">fundo âmbar claro</span>
+    </h3>
+    <p class="module-desc">Valores de pagamento — alimentados automaticamente pelas Contas a Pagar.</p>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Coluna</th>
+          <th>Editável?</th>
+          <th>Descrição</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Pago</strong></td>
+          <td style="color: var(--danger); font-weight: 600;">Não</td>
+          <td>Valor já pago — vem das Contas a Pagar vinculadas a esse item</td>
+        </tr>
+        <tr>
+          <td><strong>Falta</strong></td>
+          <td style="color: var(--danger); font-weight: 600;">Não</td>
+          <td>Calculado: <strong>Total Realizado − Pago</strong></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="tip-box tip-warning">
+      <span class="tip-icon">⚠️</span>
+      <div>As colunas "Pago" e "Falta" são atualizadas automaticamente conforme os pagamentos são executados no módulo Contas a Pagar. Você não edita esses valores manualmente.</div>
+    </div>
+  </div>
+
+  <!-- Grupo EXTRA -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: #ede9fe; color: #7c3aed;">📎</span>
+      Grupo "Extra"
+    </h3>
+    <p class="module-desc">Informações complementares do item.</p>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Coluna</th>
+          <th>Descrição</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Proj.Lei</strong></td>
+          <td>Projeto de lei de incentivo vinculado (se aplicável)</td>
+        </tr>
+        <tr>
+          <td><strong>Lei Inc.</strong></td>
+          <td>Valor coberto por lei de incentivo (R$)</td>
+        </tr>
+        <tr>
+          <td><strong>Obs</strong></td>
+          <td>Observações livres sobre o item</td>
+        </tr>
+        <tr>
+          <td><strong>Status</strong></td>
+          <td>Orçando / Fechado / Cancelado</td>
+        </tr>
+        <tr>
+          <td><strong>Ações</strong></td>
+          <td>Botões de ação (programar pagamento, duplicar, excluir, etc.)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="flow-diagram">
+      <span class="flow-step flow-pending">Orçando</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step flow-done">Fechado</span>
+      <span style="margin-left: 16px; color: var(--gray-500); font-size: 12px;">ou</span>
+      <span class="flow-step flow-error">Cancelado</span>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 4. COLUNAS NSCO ========== -->
+<div class="container page-break" id="colunas-nsco">
+  <div class="section-header">
+    <span class="badge badge-purple">Colunas</span>
+    <h2>Colunas — Modelo nSco</h2>
+    <p>Colunas extras para projetos nSco BH e nSco SP</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: #fce7f3; color: #be185d;">🏢</span>
+      O que muda no nSco?
+    </h3>
+    <p class="module-desc">
+      No modelo nSco, o cliente paga o custo do fornecedor <strong>mais um fee (honorários)</strong> e <strong>impostos</strong> sobre o serviço.
+      Por isso, a planilha tem colunas extras que calculam automaticamente esses valores conforme a forma de faturamento escolhida.
+    </p>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Coluna Extra</th>
+          <th>Editável?</th>
+          <th>Descrição</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Forma de Faturamento</strong></td>
+          <td>Sim (dropdown)</td>
+          <td>Como o custo será faturado: Pagamento Direto, Via Agência, Custo Agência ou Despesa a Comprovar</td>
+        </tr>
+        <tr>
+          <td><strong>Imposto</strong></td>
+          <td style="color: var(--danger); font-weight: 600;">Não</td>
+          <td>Calculado automaticamente conforme a forma de faturamento</td>
+        </tr>
+        <tr>
+          <td><strong>Fee</strong></td>
+          <td style="color: var(--danger); font-weight: 600;">Não</td>
+          <td>Honorários calculados sobre o custo (% definido no projeto)</td>
+        </tr>
+        <tr>
+          <td><strong>Total Final</strong></td>
+          <td style="color: var(--danger); font-weight: 600;">Não</td>
+          <td>Valor total que o cliente efetivamente paga</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--warning-light); color: var(--warning);">📋</span>
+      Formas de Faturamento — Detalhes
+    </h3>
+    <p class="module-desc">Cada forma de faturamento calcula fee e imposto de maneira diferente:</p>
+
+    <!-- Pagamento Direto -->
+    <div style="background: var(--gray-50); border-radius: 10px; padding: 16px; margin-bottom: 12px; border: 1px solid var(--gray-200);">
+      <h4 style="font-size: 14px; font-weight: 700; color: var(--gray-900); margin-bottom: 6px;">1. Pagamento Direto</h4>
+      <p style="font-size: 13px; color: var(--gray-700); margin-bottom: 8px;">O fornecedor recebe direto do cliente. A agência cobra fee sobre o custo.</p>
+      <table class="field-table" style="margin: 0;">
+        <tbody>
+          <tr><td><strong>Fee</strong></td><td>Total × Fee%</td></tr>
+          <tr><td><strong>Imposto</strong></td><td>Fee × Imposto%</td></tr>
+          <tr><td><strong>Cliente paga</strong></td><td>Total + Fee + Imposto</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Via Agência -->
+    <div style="background: var(--gray-50); border-radius: 10px; padding: 16px; margin-bottom: 12px; border: 1px solid var(--gray-200);">
+      <h4 style="font-size: 14px; font-weight: 700; color: var(--gray-900); margin-bottom: 6px;">2. Via Agência</h4>
+      <p style="font-size: 13px; color: var(--gray-700); margin-bottom: 8px;">O pagamento passa pela agência. Há bitributação (imposto sobre custo + fee).</p>
+      <table class="field-table" style="margin: 0;">
+        <tbody>
+          <tr><td><strong>Fee</strong></td><td>Total × Fee%</td></tr>
+          <tr><td><strong>Imposto</strong></td><td>(Total + Fee) × Imposto% — bitributação</td></tr>
+          <tr><td><strong>Cliente paga</strong></td><td>Total + Fee + Imposto</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Custo Agência -->
+    <div style="background: var(--gray-50); border-radius: 10px; padding: 16px; margin-bottom: 12px; border: 1px solid var(--gray-200);">
+      <h4 style="font-size: 14px; font-weight: 700; color: var(--gray-900); margin-bottom: 6px;">3. Custo Agência</h4>
+      <p style="font-size: 13px; color: var(--gray-700); margin-bottom: 8px;">Custo interno da agência, sem fee. Só imposto sobre o custo.</p>
+      <table class="field-table" style="margin: 0;">
+        <tbody>
+          <tr><td><strong>Fee</strong></td><td>Sem fee (R$ 0,00)</td></tr>
+          <tr><td><strong>Imposto</strong></td><td>Total × Imposto%</td></tr>
+          <tr><td><strong>Cliente paga</strong></td><td>Total + Imposto</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Despesa a Comprovar -->
+    <div style="background: var(--gray-50); border-radius: 10px; padding: 16px; border: 1px solid var(--gray-200);">
+      <h4 style="font-size: 14px; font-weight: 700; color: var(--gray-900); margin-bottom: 6px;">4. Despesa a Comprovar</h4>
+      <p style="font-size: 13px; color: var(--gray-700); margin-bottom: 8px;">Despesas que precisam de comprovação. Mesma lógica de Via Agência (bitributação).</p>
+      <table class="field-table" style="margin: 0;">
+        <tbody>
+          <tr><td><strong>Fee</strong></td><td>Total × Fee%</td></tr>
+          <tr><td><strong>Imposto</strong></td><td>(Total + Fee) × Imposto% — bitributação</td></tr>
+          <tr><td><strong>Cliente paga</strong></td><td>Total + Fee + Imposto</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="tip-box tip-info" style="margin-top: 16px;">
+      <span class="tip-icon">💡</span>
+      <div>Os percentuais de <strong>Fee</strong> e <strong>Imposto</strong> são definidos na configuração do projeto (ficha do projeto). Não é necessário informar em cada linha.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 5. COMO ADICIONAR ITENS ========== -->
+<div class="container page-break" id="adicionar-itens">
+  <div class="section-header">
+    <span class="badge badge-green">Operações</span>
+    <h2>Como Adicionar Itens</h2>
+    <p>Passo a passo para incluir custos na planilha</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">➕</span>
+      Adicionando um novo item
+    </h3>
+    <div class="steps">
+      <div class="steps-title">Passo a passo</div>
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Encontre o grupo de custo correto</h4>
+          <p>Navegue até o grupo colorido que corresponde ao tipo de custo (ex: Audiovisual, Cenografia, etc.).</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Clique em "+ Adicionar item"</h4>
+          <p>No final do grupo (abaixo dos itens existentes), clique no botão "+ Adicionar item".</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h4>Selecione o Subgrupo</h4>
+          <p>No dropdown "Subgrupo", escolha a subcategoria (ex: "Som", "Iluminação").</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">4</div>
+        <div class="step-content">
+          <h4>Preencha as informações</h4>
+          <p>Informe o Fornecedor (busca por nome), Descrição, Qtd, Dias e V.Unit.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">5</div>
+        <div class="step-content">
+          <h4>Total calculado automaticamente</h4>
+          <p>O Total Orçado será preenchido sozinho (Qtd × Dias × V.Unit).</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">6</div>
+        <div class="step-content">
+          <h4>Preencha o Realizado quando contratar</h4>
+          <p>Quando fechar o acordo com o fornecedor, preencha as colunas verdes (Realizado).</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tip-box tip-success">
+      <span class="tip-icon">✨</span>
+      <div>Você pode <strong>arrastar linhas</strong> para reordenar os itens dentro do grupo. Basta clicar e segurar no início da linha e mover para a posição desejada.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 6. COLAR DO GOOGLE SHEETS ========== -->
+<div class="container page-break" id="colar-sheets">
+  <div class="section-header">
+    <span class="badge badge-green">Operações</span>
+    <h2>Colar do Google Sheets</h2>
+    <p>Importe dados diretamente da sua planilha do Google</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">📋</span>
+      Importação rápida via Ctrl+V
+    </h3>
+    <p class="module-desc">
+      Você pode copiar linhas do Google Sheets e colar direto na planilha do ERP. O sistema detecta automaticamente os dados colados.
+    </p>
+
+    <div class="steps">
+      <div class="steps-title">Passo a passo</div>
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Copie os dados no Google Sheets</h4>
+          <p>Selecione as linhas desejadas e copie (Ctrl+C / Cmd+C).</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Na planilha do ERP, pressione Ctrl+V</h4>
+          <p><strong>Importante:</strong> o cursor NÃO pode estar dentro de nenhum campo de edição. Clique em uma área vazia da planilha antes de colar.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h4>Sistema abre dialog de importação</h4>
+          <p>O ERP detecta os dados automaticamente e mostra um preview dos itens que serão criados.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">4</div>
+        <div class="step-content">
+          <h4>Selecione o grupo de destino</h4>
+          <p>Escolha em qual grupo de custo os itens serão inseridos.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">5</div>
+        <div class="step-content">
+          <h4>Confirme a importação</h4>
+          <p>Clique em "Confirmar" — todos os itens são criados em lote de uma vez.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tip-box tip-warning">
+      <span class="tip-icon">⚠️</span>
+      <div>Certifique-se de que o cursor <strong>não está dentro de um campo de texto</strong> antes de colar. O atalho Ctrl+V precisa ser capturado pela planilha, não por um input.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 7. PROGRAMAR PAGAMENTO ========== -->
+<div class="container page-break" id="programar-pagamento">
+  <div class="section-header">
+    <span class="badge badge-amber">Operações</span>
+    <h2>Programar Pagamento a partir do Orçamento</h2>
+    <p>Crie Contas a Pagar direto da planilha de orçamento</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--warning-light); color: var(--warning);">⚡</span>
+      Programação rápida pelo ícone de raio
+    </h3>
+    <p class="module-desc">
+      Na coluna "Ações" de cada item, existe um ícone de raio (⚡). Ao clicar, abre o dialog de "Programar Pagamento" com os dados do item já pré-preenchidos.
+    </p>
+
+    <div class="steps">
+      <div class="steps-title">O que o dialog contém</div>
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Forma de Pagamento</h4>
+          <p>PIX, TED, Boleto, Cartão, Dinheiro, etc.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Número NF</h4>
+          <p>Número da nota fiscal (opcional, pode preencher depois).</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h4>Parcelas</h4>
+          <p>Adicione múltiplas datas com valores. Use o botão "Distribuir Igual" para dividir automaticamente o valor entre as parcelas.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">4</div>
+        <div class="step-content">
+          <h4>Saving (desconto negociado)</h4>
+          <p>Se conseguiu desconto com o fornecedor, marque o checkbox e informe o valor do saving.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">5</div>
+        <div class="step-content">
+          <h4>Retenções Tributárias</h4>
+          <p>ISS, IRRF, PIS, COFINS, CSLL — calculadas automaticamente conforme o regime tributário do fornecedor.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">6</div>
+        <div class="step-content">
+          <h4>Fontes Lei de Incentivo</h4>
+          <p>Se o item tem lei de incentivo, defina quanto sai de cada projeto de lei vs. do caixa da naSala.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">7</div>
+        <div class="step-content">
+          <h4>Upload NF</h4>
+          <p>Faça upload do XML ou PDF da nota fiscal.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tip-box tip-info">
+      <span class="tip-icon">💡</span>
+      <div>Ao salvar, o sistema cria uma (ou mais) <strong>Conta(s) a Pagar</strong> que seguem o fluxo normal de aprovação: Gerente → Diretoria → Financeiro executa.</div>
+    </div>
+  </div>
+
+  <div class="workflow-box">
+    <h4>Fluxo: Do Orçamento ao Pagamento</h4>
+    <div class="workflow-steps">
+      <div class="workflow-step-item">
+        <div class="ws-num">1</div>
+        <div>
+          <div class="ws-module">Orçamento</div>
+          <div class="ws-text">Clique no ícone ⚡ do item na planilha</div>
+        </div>
+      </div>
+      <div class="workflow-step-item">
+        <div class="ws-num">2</div>
+        <div>
+          <div class="ws-module">Dialog</div>
+          <div class="ws-text">Preencha parcelas, saving, retenções e faça upload da NF</div>
+        </div>
+      </div>
+      <div class="workflow-step-item">
+        <div class="ws-num">3</div>
+        <div>
+          <div class="ws-module">Contas a Pagar</div>
+          <div class="ws-text">Sistema cria conta(s) a pagar automaticamente</div>
+        </div>
+      </div>
+      <div class="workflow-step-item">
+        <div class="ws-num">4</div>
+        <div>
+          <div class="ws-module">Aprovação</div>
+          <div class="ws-text">Gerente aprova → Diretoria aprova</div>
+        </div>
+      </div>
+      <div class="workflow-step-item">
+        <div class="ws-num">5</div>
+        <div>
+          <div class="ws-module">Pagamento</div>
+          <div class="ws-text">Financeiro executa o pagamento</div>
+        </div>
+      </div>
+      <div class="workflow-step-item">
+        <div class="ws-num">6</div>
+        <div>
+          <div class="ws-module">Orçamento</div>
+          <div class="ws-text">Coluna "Pago" atualiza automaticamente na planilha</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 8. VERSÕES (NSCO) ========== -->
+<div class="container page-break" id="versoes">
+  <div class="section-header">
+    <span class="badge badge-purple">Operações</span>
+    <h2>Versões (somente nSco)</h2>
+    <p>Gerencie rodadas de negociação com o cliente</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--purple-light); color: var(--purple);">📑</span>
+      Sistema de Versões
+    </h3>
+    <p class="module-desc">
+      Nos projetos nSco, a planilha suporta <strong>múltiplas versões</strong>. Cada versão representa uma rodada de negociação com o cliente (ex: V1 é a proposta inicial, V2 inclui ajustes pedidos pelo cliente, etc.).
+    </p>
+    <p class="module-desc">
+      As versões aparecem como <strong>abas no topo da planilha</strong>: Consolidado, V1, V2, V3...
+    </p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">📊</span>
+      Consolidado
+    </h3>
+    <p class="module-desc">
+      A aba "Consolidado" mostra a <strong>soma de todas as versões</strong>. É uma visualização somente leitura que dá a visão geral do orçamento completo.
+    </p>
+    <div class="tip-box tip-warning">
+      <span class="tip-icon">⚠️</span>
+      <div>O Consolidado é <strong>somente leitura</strong>. Você não pode editar itens nessa aba. Para fazer alterações, entre na versão específica (V1, V2, etc.).</div>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">⚙️</span>
+      Gerenciando Versões
+    </h3>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Ação</th>
+          <th>Como fazer</th>
+          <th>Detalhes</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Criar versão</strong></td>
+          <td>Botão "+" ao lado das abas</td>
+          <td>Cria uma nova versão vazia (V2, V3, etc.)</td>
+        </tr>
+        <tr>
+          <td><strong>Aprovar versão</strong></td>
+          <td>Botão "Aprovar" na aba</td>
+          <td>Versão fica read-only. Registra data e quem aprovou</td>
+        </tr>
+        <tr>
+          <td><strong>Reabrir versão</strong></td>
+          <td>Botão "Reabrir"</td>
+          <td>Desbloqueia a versão para edição novamente</td>
+        </tr>
+        <tr>
+          <td><strong>Deletar versão</strong></td>
+          <td>Botão de exclusão na aba</td>
+          <td>Remove TODOS os itens daquela versão (ação irreversível)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="flow-diagram">
+      <span class="flow-step flow-pending">Nova Versão</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step flow-progress">Em edição</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step flow-approved">Aprovada (read-only)</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step flow-progress">Reaberta (se necessário)</span>
+    </div>
+
+    <div class="tip-box tip-danger">
+      <span class="tip-icon">🚨</span>
+      <div><strong>Cuidado ao deletar versões!</strong> Todos os itens daquela versão serão removidos permanentemente. Essa ação não pode ser desfeita.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 9. IMPORTAR/EXPORTAR EXCEL ========== -->
+<div class="container page-break" id="importar-exportar">
+  <div class="section-header">
+    <span class="badge badge-green">Operações</span>
+    <h2>Importar / Exportar Excel</h2>
+    <p>Troque dados entre o ERP e planilhas Excel</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">📤</span>
+      Exportar para Excel
+    </h3>
+    <p class="module-desc">
+      O botão de exportar gera um arquivo <strong>.xlsx</strong> com todas as colunas da planilha, organizado por grupo de custo.
+      Útil para enviar o orçamento por e-mail ou analisar em planilha externa.
+    </p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">📥</span>
+      Importar do Excel
+    </h3>
+    <p class="module-desc">
+      Faça upload de um arquivo Excel para importar itens na planilha.
+    </p>
+    <div class="steps">
+      <div class="steps-title">Passo a passo</div>
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Faça upload do arquivo .xlsx</h4>
+          <p>Clique no botão de importar e selecione o arquivo Excel.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Sistema tenta casar grupos e subgrupos</h4>
+          <p>O ERP identifica automaticamente a qual grupo e subgrupo cada linha pertence.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h4>Confira o preview</h4>
+          <p>Revise os itens que serão importados antes de confirmar.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">4</div>
+        <div class="step-content">
+          <h4>Confirme</h4>
+          <p>Clique em "Importar" para criar os itens.</p>
+        </div>
+      </div>
+    </div>
+
+    <p class="module-desc" style="margin-top: 16px;"><strong>Campos importados:</strong></p>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px;">
+      <span style="padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; background: var(--gray-100); color: var(--gray-700);">Descrição</span>
+      <span style="padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; background: var(--gray-100); color: var(--gray-700);">Valores Orçados</span>
+      <span style="padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; background: var(--gray-100); color: var(--gray-700);">Valores Realizados</span>
+      <span style="padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; background: var(--gray-100); color: var(--gray-700);">Lei de Incentivo</span>
+      <span style="padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; background: var(--gray-100); color: var(--gray-700);">Observação</span>
+      <span style="padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; background: var(--gray-100); color: var(--gray-700);">Status</span>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 10. COMPARTILHAR ========== -->
+<div class="container page-break" id="compartilhar">
+  <div class="section-header">
+    <span class="badge badge-blue">Operações</span>
+    <h2>Compartilhar Orçamento</h2>
+    <p>Envie o orçamento para clientes e parceiros via link público</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">🔗</span>
+      Link de compartilhamento
+    </h3>
+    <p class="module-desc">
+      O botão "Compartilhar" gera um <strong>link público com token</strong>. Qualquer pessoa que tenha o link pode visualizar o orçamento em modo <strong>somente leitura</strong>.
+    </p>
+    <p class="module-desc">
+      Útil para:
+    </p>
+    <ul style="margin-left: 20px; margin-bottom: 16px; color: var(--gray-700); font-size: 14px; line-height: 2;">
+      <li>Enviar a proposta para o <strong>cliente</strong> aprovar</li>
+      <li>Compartilhar com <strong>parceiros e fornecedores</strong></li>
+      <li>Permitir que pessoas <strong>sem conta no ERP</strong> vejam o orçamento</li>
+    </ul>
+
+    <div class="tip-box tip-info">
+      <span class="tip-icon">💡</span>
+      <div>O link público mostra o orçamento <strong>sem possibilidade de edição</strong>. Ninguém consegue alterar valores pelo link compartilhado.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 11. PERSONALIZAR COLUNAS ========== -->
+<div class="container page-break" id="personalizar-colunas">
+  <div class="section-header">
+    <span class="badge badge-purple">Operações</span>
+    <h2>Reordenar e Personalizar Colunas</h2>
+    <p>Ajuste o layout da planilha ao seu gosto</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--purple-light); color: var(--purple);">⚙️</span>
+      Personalização de colunas
+    </h3>
+    <p class="module-desc">
+      Você pode reorganizar e redimensionar as colunas da planilha para facilitar seu trabalho.
+    </p>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Ação</th>
+          <th>Como fazer</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Reordenar colunas</strong></td>
+          <td>Arraste o header (cabeçalho) da coluna para a posição desejada</td>
+        </tr>
+        <tr>
+          <td><strong>Redimensionar colunas</strong></td>
+          <td>Arraste a borda direita do header para ampliar ou reduzir a largura</td>
+        </tr>
+        <tr>
+          <td><strong>Resetar configuração</strong></td>
+          <td>Botão "Reset Colunas" restaura a ordem e tamanho padrão</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="tip-box tip-success">
+      <span class="tip-icon">✨</span>
+      <div>Sua configuração de colunas é <strong>salva automaticamente no navegador</strong> (localStorage) e separada por tipo de BU. Ou seja, a configuração do nSco BH é independente da configuração de nS Eventos.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 12. PERGUNTAS FREQUENTES ========== -->
+<div class="container page-break" id="faq">
+  <div class="section-header">
+    <span class="badge badge-amber">Ajuda</span>
+    <h2>Perguntas Frequentes</h2>
+    <p>Dúvidas comuns sobre a planilha de orçamento</p>
+  </div>
+
+  <div class="module-card">
+    <div class="faq-item">
+      <div class="faq-question">
+        <span class="q-mark">?</span>
+        "O Total não está editável"
+      </div>
+      <div class="faq-answer">
+        Correto! O Total é <strong>calculado automaticamente</strong> pela fórmula Qtd × Dias × V.Unit. Para alterar o total, ajuste os valores de Quantidade, Dias ou Valor Unitário.
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">
+        <span class="q-mark">?</span>
+        "A coluna Pago não atualiza"
+      </div>
+      <div class="faq-answer">
+        A coluna "Pago" reflete os pagamentos já executados no módulo <strong>Contas a Pagar</strong>. Primeiro programe o pagamento (ícone ⚡), aguarde a aprovação e a execução pelo financeiro. Depois disso, o valor aparece automaticamente.
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">
+        <span class="q-mark">?</span>
+        "Como dividir um pagamento em parcelas?"
+      </div>
+      <div class="faq-answer">
+        Clique no ícone de raio (⚡) do item e, no dialog que abre, adicione <strong>múltiplas datas</strong> na seção de parcelas. Use o botão "Distribuir Igual" para dividir o valor igualmente entre as datas. Cada parcela gera uma Conta a Pagar separada.
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">
+        <span class="q-mark">?</span>
+        "O que é saving?"
+      </div>
+      <div class="faq-answer">
+        Saving é o <strong>desconto negociado</strong> com o fornecedor. Por exemplo, se o valor contratado era R$ 10.000 e você negociou para R$ 9.000, o saving é R$ 1.000. No dialog de pagamento, marque o checkbox de saving e informe o valor — isso reduz o montante efetivamente programado para pagamento.
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">
+        <span class="q-mark">?</span>
+        "Posso editar uma versão aprovada?"
+      </div>
+      <div class="faq-answer">
+        Não diretamente. Quando uma versão é aprovada, ela fica em modo <strong>somente leitura</strong> para preservar o que foi acordado com o cliente. Se precisar fazer alterações, clique em "Reabrir" para desbloquear a versão, faça as mudanças e depois re-aprove.
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">
+        <span class="q-mark">?</span>
+        "Como colar do Google Sheets?"
+      </div>
+      <div class="faq-answer">
+        Copie os dados no Google Sheets, vá para a planilha do ERP e pressione <strong>Ctrl+V</strong> (ou Cmd+V no Mac). Importante: o cursor <strong>não pode estar dentro de nenhum campo de edição</strong>. Clique em uma área vazia da planilha antes de colar.
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">
+        <span class="q-mark">?</span>
+        "A linha está vermelha, o que significa?"
+      </div>
+      <div class="faq-answer">
+        Uma linha vermelha indica que o <strong>valor realizado ultrapassou o valor orçado</strong> naquele item. Ou seja, o que foi efetivamente contratado ficou mais caro do que o planejado. Revise o item e, se necessário, ajuste o orçado ou renegocie com o fornecedor.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== FOOTER ===== -->
+<div style="text-align: center; padding: 40px 32px 60px; color: var(--gray-500); font-size: 13px;">
+  <p><strong>ERP naSala</strong> — Guia de Orçamentos</p>
+  <p>Versão 1.0 — Março 2026</p>
+</div>
+
+</body>
+</html>

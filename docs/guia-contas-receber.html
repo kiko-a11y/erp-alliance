@@ -1,0 +1,1696 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guia Contas a Receber - ERP naSala</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+    :root {
+      --primary: #1e293b;
+      --accent: #2563eb;
+      --accent-light: #dbeafe;
+      --success: #059669;
+      --success-light: #d1fae5;
+      --warning: #d97706;
+      --warning-light: #fef3c7;
+      --danger: #dc2626;
+      --danger-light: #fee2e2;
+      --purple: #7c3aed;
+      --purple-light: #ede9fe;
+      --gray-50: #f8fafc;
+      --gray-100: #f1f5f9;
+      --gray-200: #e2e8f0;
+      --gray-300: #cbd5e1;
+      --gray-500: #64748b;
+      --gray-700: #334155;
+      --gray-800: #1e293b;
+      --gray-900: #0f172a;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      color: var(--gray-800);
+      line-height: 1.6;
+      background: #fff;
+    }
+
+    /* ===== PRINT ===== */
+    @media print {
+      body { font-size: 11pt; }
+      .page-break { page-break-before: always; }
+      .no-print { display: none !important; }
+      .cover { min-height: 100vh; }
+      section { page-break-inside: avoid; }
+      .step-card { page-break-inside: avoid; }
+    }
+
+    /* ===== COVER ===== */
+    .cover {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1e293b 0%, #334155 50%, #475569 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      text-align: center;
+      padding: 60px 40px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cover::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -30%;
+      width: 80%;
+      height: 200%;
+      background: radial-gradient(ellipse, rgba(37,99,235,0.15) 0%, transparent 70%);
+    }
+
+    .cover-logo {
+      width: 120px;
+      height: 120px;
+      background: rgba(255,255,255,0.1);
+      border: 3px solid rgba(255,255,255,0.2);
+      border-radius: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+      font-weight: 800;
+      margin-bottom: 40px;
+      backdrop-filter: blur(10px);
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover h1 {
+      font-size: 56px;
+      font-weight: 800;
+      letter-spacing: -2px;
+      margin-bottom: 12px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover h1 span { color: #60a5fa; }
+
+    .cover .subtitle {
+      font-size: 22px;
+      font-weight: 300;
+      color: #94a3b8;
+      margin-bottom: 60px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover-info {
+      display: flex;
+      gap: 40px;
+      font-size: 14px;
+      color: #94a3b8;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover-info strong { color: #e2e8f0; }
+
+    /* ===== LAYOUT ===== */
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 40px 32px;
+    }
+
+    /* ===== TOC ===== */
+    .toc {
+      padding: 60px 32px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .toc h2 {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--gray-900);
+      margin-bottom: 32px;
+      padding-bottom: 16px;
+      border-bottom: 3px solid var(--accent);
+    }
+
+    .toc-section {
+      margin-bottom: 24px;
+    }
+
+    .toc-section-title {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .toc-items {
+      list-style: none;
+    }
+
+    .toc-items li {
+      padding: 6px 0;
+      border-bottom: 1px solid var(--gray-100);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .toc-items li a {
+      text-decoration: none;
+      color: var(--gray-700);
+      font-size: 15px;
+    }
+
+    .toc-items li a:hover { color: var(--accent); }
+
+    .toc-page {
+      font-size: 13px;
+      color: var(--gray-500);
+      font-weight: 500;
+    }
+
+    /* ===== SECTION HEADERS ===== */
+    .section-header {
+      padding: 40px 0 24px;
+      margin-bottom: 32px;
+      border-bottom: 2px solid var(--gray-200);
+    }
+
+    .section-header .badge {
+      display: inline-block;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+    }
+
+    .badge-blue { background: var(--accent-light); color: var(--accent); }
+    .badge-green { background: var(--success-light); color: var(--success); }
+    .badge-purple { background: var(--purple-light); color: var(--purple); }
+    .badge-amber { background: var(--warning-light); color: var(--warning); }
+    .badge-red { background: var(--danger-light); color: var(--danger); }
+
+    .section-header h2 {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--gray-900);
+      letter-spacing: -0.5px;
+    }
+
+    .section-header p {
+      font-size: 16px;
+      color: var(--gray-500);
+      margin-top: 4px;
+    }
+
+    /* ===== ROLE BANNER ===== */
+    .role-banner {
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 32px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .role-banner .role-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .role-banner .role-text h4 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--gray-800);
+    }
+
+    .role-banner .role-text p {
+      font-size: 13px;
+      color: var(--gray-500);
+    }
+
+    /* ===== MODULE CARD ===== */
+    .module-card {
+      background: white;
+      border: 1px solid var(--gray-200);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 28px;
+    }
+
+    .module-card h3 {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--gray-900);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .module-card h3 .module-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .module-card .module-path {
+      font-size: 12px;
+      color: var(--gray-500);
+      margin-bottom: 16px;
+      font-family: monospace;
+    }
+
+    .module-card .module-desc {
+      font-size: 15px;
+      color: var(--gray-700);
+      margin-bottom: 20px;
+      line-height: 1.7;
+    }
+
+    /* ===== STEPS ===== */
+    .steps {
+      margin-bottom: 20px;
+    }
+
+    .steps-title {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+
+    .step-card {
+      display: flex;
+      gap: 14px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--gray-100);
+    }
+
+    .step-card:last-child { border-bottom: none; }
+
+    .step-number {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .step-content h4 {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--gray-800);
+    }
+
+    .step-content p {
+      font-size: 13px;
+      color: var(--gray-500);
+      margin-top: 2px;
+    }
+
+    /* ===== TIP BOX ===== */
+    .tip-box {
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin: 16px 0;
+      font-size: 13px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .tip-box .tip-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+
+    .tip-info { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+    .tip-warning { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+    .tip-success { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+    .tip-danger { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+
+    /* ===== FIELD TABLE ===== */
+    .field-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+      font-size: 13px;
+    }
+
+    .field-table th {
+      text-align: left;
+      padding: 10px 14px;
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      font-weight: 600;
+      color: var(--gray-700);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .field-table td {
+      padding: 8px 14px;
+      border: 1px solid var(--gray-200);
+      color: var(--gray-700);
+    }
+
+    .field-table tr:nth-child(even) td {
+      background: var(--gray-50);
+    }
+
+    /* ===== STATUS FLOW ===== */
+    .flow-diagram {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin: 16px 0;
+      padding: 16px;
+      background: var(--gray-50);
+      border-radius: 10px;
+    }
+
+    .flow-step {
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .flow-arrow {
+      color: var(--gray-300);
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .flow-pending { background: #e2e8f0; color: #475569; }
+    .flow-progress { background: #fef3c7; color: #92400e; }
+    .flow-approved { background: #dbeafe; color: #1d4ed8; }
+    .flow-done { background: #d1fae5; color: #065f46; }
+    .flow-error { background: #fee2e2; color: #991b1b; }
+
+    /* ===== DIVIDER ===== */
+    .divider {
+      height: 1px;
+      background: var(--gray-200);
+      margin: 48px 0;
+    }
+
+    /* ===== GLOSSARY TABLE ===== */
+    .glossary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    .glossary-item {
+      padding: 12px 16px;
+      background: var(--gray-50);
+      border-radius: 8px;
+      border: 1px solid var(--gray-100);
+    }
+
+    .glossary-item strong {
+      display: block;
+      font-size: 13px;
+      color: var(--gray-800);
+      margin-bottom: 2px;
+    }
+
+    .glossary-item span {
+      font-size: 12px;
+      color: var(--gray-500);
+    }
+
+    /* ===== WORKFLOW DIAGRAM ===== */
+    .workflow-box {
+      border: 2px solid var(--gray-200);
+      border-radius: 12px;
+      padding: 24px;
+      margin: 20px 0;
+      background: var(--gray-50);
+    }
+
+    .workflow-box h4 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gray-800);
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .workflow-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .workflow-step-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      background: white;
+      border-radius: 8px;
+      border: 1px solid var(--gray-200);
+    }
+
+    .workflow-step-item .ws-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .workflow-step-item .ws-module {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+
+    .workflow-step-item .ws-text {
+      font-size: 13px;
+      color: var(--gray-700);
+    }
+
+    /* ===== KPI CARDS ===== */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin: 20px 0;
+    }
+
+    .kpi-card {
+      padding: 18px 20px;
+      border-radius: 12px;
+      border: 1px solid var(--gray-200);
+      background: white;
+    }
+
+    .kpi-card .kpi-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+
+    .kpi-card .kpi-value {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--gray-900);
+    }
+
+    .kpi-blue { border-left: 4px solid var(--accent); }
+    .kpi-blue .kpi-label { color: var(--accent); }
+    .kpi-green { border-left: 4px solid var(--success); }
+    .kpi-green .kpi-label { color: var(--success); }
+    .kpi-red { border-left: 4px solid var(--danger); }
+    .kpi-red .kpi-label { color: var(--danger); }
+    .kpi-purple { border-left: 4px solid var(--purple); }
+    .kpi-purple .kpi-label { color: var(--purple); }
+    .kpi-amber { border-left: 4px solid var(--warning); }
+    .kpi-amber .kpi-label { color: var(--warning); }
+
+    /* ===== DASHBOARD CARDS ===== */
+    .dash-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin: 20px 0;
+    }
+
+    .dash-card {
+      padding: 16px;
+      border-radius: 12px;
+      text-align: center;
+      color: white;
+      font-weight: 600;
+    }
+
+    .dash-card .dash-value {
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .dash-card .dash-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      opacity: 0.9;
+    }
+
+    /* ===== FAQ ===== */
+    .faq-item {
+      margin-bottom: 20px;
+      padding: 20px;
+      background: var(--gray-50);
+      border-radius: 12px;
+      border: 1px solid var(--gray-100);
+    }
+
+    .faq-item h4 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gray-900);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .faq-item p {
+      font-size: 14px;
+      color: var(--gray-700);
+      line-height: 1.7;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ========== CAPA ========== -->
+<div class="cover">
+  <div class="cover-logo">nS</div>
+  <h1>Guia <span>Contas a Receber</span></h1>
+  <div class="subtitle">Manual completo de receitas e recebimentos</div>
+  <div class="cover-info">
+    <div><strong>ERP naSala</strong></div>
+    <div>Versao 1.0</div>
+    <div>Marco 2026</div>
+  </div>
+</div>
+
+<!-- ========== SUMARIO ========== -->
+<div class="toc page-break">
+  <h2>Sumario</h2>
+
+  <div class="toc-section">
+    <div class="toc-section-title">Fundamentos</div>
+    <ul class="toc-items">
+      <li><a href="#visao-geral">Visao Geral</a></li>
+      <li><a href="#criar-conta">Criar Nova Conta a Receber</a></li>
+    </ul>
+  </div>
+
+  <div class="toc-section">
+    <div class="toc-section-title">Operacao</div>
+    <ul class="toc-items">
+      <li><a href="#listagem">Listagem e Filtros</a></li>
+      <li><a href="#registrar-recebimento">Registrar Recebimento</a></li>
+      <li><a href="#detalhes">Pagina de Detalhes</a></li>
+    </ul>
+  </div>
+
+  <div class="toc-section">
+    <div class="toc-section-title">Modulos Relacionados</div>
+    <ul class="toc-items">
+      <li><a href="#notas-emitidas">Notas Emitidas</a></li>
+      <li><a href="#dashboard-recebiveis">Dashboard de Recebiveis</a></li>
+    </ul>
+  </div>
+
+  <div class="toc-section">
+    <div class="toc-section-title">Referencia</div>
+    <ul class="toc-items">
+      <li><a href="#retencoes">Retencoes Tributarias</a></li>
+      <li><a href="#faq">Perguntas Frequentes</a></li>
+    </ul>
+  </div>
+</div>
+
+<!-- ========== 1. VISAO GERAL ========== -->
+<div class="container page-break" id="visao-geral">
+  <div class="section-header">
+    <span class="badge badge-blue">Fundamentos</span>
+    <h2>Visao Geral</h2>
+    <p>Entenda o conceito de Contas a Receber no ERP naSala</p>
+  </div>
+
+  <div class="role-banner">
+    <div class="role-icon" style="background: var(--accent-light);">💰</div>
+    <div class="role-text">
+      <h4>Quem usa este modulo?</h4>
+      <p>Financeiro, Gerente e Diretoria. Operacional pode visualizar, mas nao edita.</p>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light);">📥</span>
+      O que sao Contas a Receber?
+    </h3>
+    <div class="module-desc">
+      Sao registros de valores que clientes devem ao Grupo naSala. Cada registro representa uma receita esperada &mdash; seja um pagamento de cliente, bilheteria, venda de bar, patrocinio, ou qualquer outra fonte de receita de um projeto.
+      <br><br>
+      O objetivo e controlar tudo que a empresa tem direito de receber: de quem, quanto, quando, e se ja entrou na conta.
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light);">🔄</span>
+      Fluxo de Status
+    </h3>
+    <div class="module-desc">
+      Toda conta a receber percorre os seguintes estagios:
+    </div>
+    <div class="flow-diagram">
+      <span class="flow-step flow-pending">A Faturar</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step flow-progress">Faturado</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step flow-approved">A Receber</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step flow-done">Recebido</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step" style="background: #c4b5fd; color: #5b21b6;">Conciliado</span>
+    </div>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Status</th>
+          <th>Significado</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>A Faturar</strong></td><td>Receita prevista, mas a nota fiscal ainda nao foi emitida.</td></tr>
+        <tr><td><strong>Faturado</strong></td><td>Nota fiscal emitida, aguardando vencimento ou cobranca.</td></tr>
+        <tr><td><strong>A Receber</strong></td><td>Nota emitida e dentro do prazo de recebimento.</td></tr>
+        <tr><td><strong>Recebido</strong></td><td>Valor integralmente recebido (ou parcialmente, quando ha recebimentos parciais completos).</td></tr>
+        <tr><td><strong>Conciliado</strong></td><td>Recebimento confirmado e conciliado com o extrato bancario.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--danger-light);">⚠️</span>
+      Conceito de Inadimplente
+    </h3>
+    <div class="module-desc">
+      <strong>Inadimplente nao e um status</strong> &mdash; e uma condicao. Uma conta esta inadimplente quando a data prevista de recebimento ja passou e o valor ainda nao foi integralmente recebido.
+      <br><br>
+      Qualquer conta nos status "A Faturar", "Faturado" ou "A Receber" pode ficar inadimplente se passar do vencimento. A condicao desaparece automaticamente quando o recebimento e registrado.
+    </div>
+    <div class="tip-box tip-warning">
+      <span class="tip-icon">💡</span>
+      <div>Na listagem, contas inadimplentes aparecem com a data de vencimento em <strong>vermelho</strong>. No dashboard, o card "Inadimplentes" fica vermelho quando ha valores pendentes.</div>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--warning-light);">🧾</span>
+      Retencoes na visao geral
+    </h3>
+    <div class="module-desc">
+      Quando o cliente retém impostos na fonte (ISS, IRRF, PIS, COFINS, CSLL), o valor que efetivamente entra na conta e menor que o valor bruto da nota.
+      <br><br>
+      As retencoes <strong>reduzem o valor liquido a receber</strong>, mas nao o valor bruto. E importante: retencoes <strong>nao geram inadimplencia</strong> &mdash; o valor retido nao e "devido" pelo cliente, pois ele recolhe diretamente ao fisco.
+    </div>
+  </div>
+</div>
+
+<!-- ========== 2. CRIAR NOVA CONTA ========== -->
+<div class="container page-break" id="criar-conta">
+  <div class="section-header">
+    <span class="badge badge-green">Passo a Passo</span>
+    <h2>Criar Nova Conta a Receber</h2>
+    <p>Todos os campos e opcoes do formulario de criacao</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light);">📋</span>
+      Formulario de Criacao
+    </h3>
+    <div class="module-desc">
+      Acesse <strong>Financeiro → Contas a Receber → Novo</strong>. O formulario tem campos obrigatorios e opcionais, organizados em blocos.
+    </div>
+
+    <div class="steps">
+      <div class="steps-title">Campos do Formulario</div>
+
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Import XML NF-e (opcional)</h4>
+          <p>Arraste ou selecione um arquivo <strong>.xml</strong> de nota fiscal. O sistema auto-preenche: numero da NF, valor bruto, descricao e retencoes. Economiza tempo e reduz erros.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Empresa (CNPJ) &mdash; opcional</h4>
+          <p>Selecione a empresa (CNPJ) emissora, se aplicavel. Util quando o grupo opera com mais de uma razao social.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h4>BU (obrigatorio)</h4>
+          <p>Selecione a Business Unit (nSco BH, nSco SP, nS Eventos, Cidade, Complex). Os campos seguintes (Cliente, Projeto, Tipo de Receita) sao filtrados pela BU escolhida.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">4</div>
+        <div class="step-content">
+          <h4>Cliente</h4>
+          <p>Escolha o cliente. Pode ser <strong>"Cliente Interno"</strong> (receitas internas entre BUs) ou um cliente da lista, filtrada pela BU selecionada.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">5</div>
+        <div class="step-content">
+          <h4>Projeto</h4>
+          <p>Vincule a receita a um projeto especifico ou selecione <strong>"Sem projeto"</strong> para receitas avulsas. A lista de projetos e filtrada pela BU.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">6</div>
+        <div class="step-content">
+          <h4>Tipo de Receita</h4>
+          <p>Lista combinada com receitas do projeto (se vinculado) + 15 tipos padrao:</p>
+        </div>
+      </div>
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Tipo de Receita</th>
+          <th>Uso Tipico</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td>Pagamento cliente</td><td>Fee de servico, contrato</td></tr>
+        <tr><td>2</td><td>Bilheteria</td><td>Venda de ingressos</td></tr>
+        <tr><td>3</td><td>Venda Bar</td><td>Receita de bebidas no evento</td></tr>
+        <tr><td>4</td><td>Venda Food</td><td>Receita de alimentacao no evento</td></tr>
+        <tr><td>5</td><td>Camarotes</td><td>Areas VIP / Camarotes</td></tr>
+        <tr><td>6</td><td>Patrocinio Verba Direta</td><td>Patrocinio sem lei de incentivo</td></tr>
+        <tr><td>7</td><td>Patrocinio Lei ICMS/IR</td><td>Patrocinio via lei de incentivo fiscal</td></tr>
+        <tr><td>8</td><td>Bonificacao</td><td>Bonus de fornecedores/parceiros</td></tr>
+        <tr><td>9</td><td>Rebate</td><td>Desconto retroativo / rebate comercial</td></tr>
+        <tr><td>10</td><td>Estacionamento</td><td>Receita de estacionamento do evento</td></tr>
+        <tr><td>11</td><td>Baleiro</td><td>Ponto de venda de doces/balas</td></tr>
+        <tr><td>12</td><td>Lojinha</td><td>Loja de merchandise/produtos</td></tr>
+        <tr><td>13</td><td>Brincadeiras</td><td>Ativacoes e brincadeiras pagas</td></tr>
+        <tr><td>14</td><td>Outras</td><td>Receita nao listada (campo detalhe obrigatorio)</td></tr>
+      </tbody>
+    </table>
+
+    <div class="tip-box tip-info">
+      <span class="tip-icon">ℹ️</span>
+      <div>Se voce selecionar <strong>"Outras"</strong>, um campo de texto adicional aparece para detalhar o tipo de receita.</div>
+    </div>
+
+    <div class="steps">
+      <div class="step-card">
+        <div class="step-number">7</div>
+        <div class="step-content">
+          <h4>Descricao</h4>
+          <p>Texto livre descrevendo a receita. Ex: "Fee producao evento XYZ - parcela 2/4".</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">8</div>
+        <div class="step-content">
+          <h4>Valor (R$)</h4>
+          <p>Valor bruto da receita. Digite em reais (ex: "15.000,00"). O sistema converte internamente para centavos.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">9</div>
+        <div class="step-content">
+          <h4>Data Prevista</h4>
+          <p>Data prevista de recebimento. <strong>Nao aceita datas retroativas</strong> (passadas). Se a data prevista passar sem recebimento, a conta entra em condicao de inadimplente.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">10</div>
+        <div class="step-content">
+          <h4>NF Emitida (checkbox)</h4>
+          <p>Marque se a nota fiscal ja foi emitida. Ao marcar, o campo <strong>Numero NF</strong> aparece para voce informar o numero da nota.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">11</div>
+        <div class="step-content">
+          <h4>Observacao</h4>
+          <p>Campo livre para anotacoes adicionais (condicoes de pagamento, contato do cliente, etc).</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RETENCOES NO FORM -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--warning-light);">🧾</span>
+      Bloco de Retencoes
+    </h3>
+    <div class="module-desc">
+      Na parte inferior do formulario, ha um checkbox mestre: <strong>"Cliente retem impostos"</strong>. Ao marcar, aparecem sub-checkboxes para cada imposto:
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Imposto</th>
+          <th>Aliquota Padrao</th>
+          <th>Descricao</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>ISS</strong></td><td>5%</td><td>Imposto Sobre Servicos</td></tr>
+        <tr><td><strong>IRRF</strong></td><td>1,5%</td><td>Imposto de Renda Retido na Fonte</td></tr>
+        <tr><td><strong>PIS</strong></td><td>0,65%</td><td>Programa de Integracao Social</td></tr>
+        <tr><td><strong>COFINS</strong></td><td>3%</td><td>Contribuicao para Financiamento da Seguridade Social</td></tr>
+        <tr><td><strong>CSLL</strong></td><td>1%</td><td>Contribuicao Social sobre o Lucro Liquido</td></tr>
+      </tbody>
+    </table>
+
+    <div class="module-desc">
+      Marque cada imposto retido e informe o valor. O sistema exibe automaticamente um resumo:
+    </div>
+
+    <div class="tip-box tip-success">
+      <span class="tip-icon">✅</span>
+      <div>
+        <strong>Resumo de retencoes:</strong> Retencoes: R$ 1.115,00 → Valor liquido a receber: R$ 8.885,00
+      </div>
+    </div>
+  </div>
+
+  <!-- PARCELAMENTO -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--purple-light);">📊</span>
+      Parcelamento (somente na criacao)
+    </h3>
+    <div class="module-desc">
+      O parcelamento so esta disponivel no momento da criacao &mdash; nao e possivel parcelar depois. Ao ativar:
+    </div>
+
+    <div class="steps">
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Numero de parcelas</h4>
+          <p>De 2 a 48 parcelas. O valor total e dividido igualmente.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Intervalo entre parcelas</h4>
+          <p>Opcoes: 15, 30, 60 ou 90 dias entre cada parcela.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h4>Preview automatico</h4>
+          <p>O sistema gera uma tabela com todas as parcelas, mostrando numero, valor e data de vencimento de cada uma. Confira antes de salvar.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tip-box tip-warning">
+      <span class="tip-icon">⚠️</span>
+      <div><strong>Atencao:</strong> Depois de salvar, cada parcela vira uma conta a receber independente. Nao e possivel "desparcelar".</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 3. LISTAGEM ========== -->
+<div class="container page-break" id="listagem">
+  <div class="section-header">
+    <span class="badge badge-blue">Operacao</span>
+    <h2>Listagem e Filtros</h2>
+    <p>Tela principal de Contas a Receber</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light);">📊</span>
+      Cards de KPI
+    </h3>
+    <div class="module-desc">
+      No topo da pagina, 4 cards resumem a situacao financeira:
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card kpi-blue">
+        <div class="kpi-label">Total a Receber</div>
+        <div class="kpi-value">R$ 450.000</div>
+      </div>
+      <div class="kpi-card kpi-green">
+        <div class="kpi-label">Total Recebido</div>
+        <div class="kpi-value">R$ 280.000</div>
+      </div>
+      <div class="kpi-card kpi-red">
+        <div class="kpi-label">Inadimplente</div>
+        <div class="kpi-value">R$ 35.000</div>
+      </div>
+      <div class="kpi-card kpi-purple">
+        <div class="kpi-label">Quantidade</div>
+        <div class="kpi-value">127</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light);">🗂️</span>
+      Grid por BU
+    </h3>
+    <div class="module-desc">
+      Se voce tem acesso a mais de uma BU, a listagem exibe abas separadas por BU. Cada aba tem sua propria tabela e KPIs.
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light);">🔍</span>
+      Filtros Disponiveis
+    </h3>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Filtro</th>
+          <th>Descricao</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Busca</strong></td><td>Busca por texto na descricao, cliente ou numero NF</td></tr>
+        <tr><td><strong>BU</strong></td><td>Filtra por Business Unit</td></tr>
+        <tr><td><strong>Cliente</strong></td><td>Filtra por cliente especifico</td></tr>
+        <tr><td><strong>Status</strong></td><td>Filtra por status (A Faturar, Faturado, A Receber, Recebido, Conciliado)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--gray-100);">📋</span>
+      Colunas da Tabela
+    </h3>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Coluna</th>
+          <th>Descricao</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Projeto</strong></td><td>Nome do projeto vinculado (ou "Sem projeto")</td></tr>
+        <tr><td><strong>Cliente</strong></td><td>Nome do cliente</td></tr>
+        <tr><td><strong>Descricao</strong></td><td>Texto descritivo da receita</td></tr>
+        <tr><td><strong>Parcela</strong></td><td>Numero da parcela, ex: "3/12" (parcela 3 de 12)</td></tr>
+        <tr><td><strong>Valor</strong></td><td>Valor bruto em R$</td></tr>
+        <tr><td><strong>Recebido</strong></td><td>Valor ja recebido, em <span style="color: var(--success); font-weight: 600;">verde</span></td></tr>
+        <tr><td><strong>Vencimento</strong></td><td>Data prevista. Aparece em <span style="color: var(--danger); font-weight: 600;">vermelho</span> se vencida</td></tr>
+        <tr><td><strong>Status</strong></td><td>Badge colorido com o status atual</td></tr>
+        <tr><td><strong>Acoes</strong></td><td>Visualizar, Editar, Registrar Recebimento, Excluir</td></tr>
+      </tbody>
+    </table>
+
+    <div class="tip-box tip-info">
+      <span class="tip-icon">📥</span>
+      <div><strong>Exportar Excel:</strong> Use o botao "Exportar" no topo da tabela para baixar todos os registros filtrados em formato .xlsx.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 4. REGISTRAR RECEBIMENTO ========== -->
+<div class="container page-break" id="registrar-recebimento">
+  <div class="section-header">
+    <span class="badge badge-green">Operacao</span>
+    <h2>Registrar Recebimento</h2>
+    <p>Como dar baixa em recebimentos, incluindo parciais</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light);">✅</span>
+      Modal de Recebimento
+    </h3>
+    <div class="module-desc">
+      Ao clicar em <strong>"Registrar Recebimento"</strong> na listagem ou nos detalhes, um modal abre com os seguintes campos:
+    </div>
+
+    <div class="steps">
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Valor</h4>
+          <p>O valor padrao e o <strong>saldo restante</strong> apos descontar retencoes e recebimentos anteriores. Pode editar para recebimento parcial.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Data do Recebimento</h4>
+          <p>Data em que o valor efetivamente entrou na conta bancaria.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h4>Forma de Recebimento</h4>
+          <p>Opcoes: Boleto, TED, PIX, Cartao, Deposito ou Outro.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">4</div>
+        <div class="step-content">
+          <h4>Conta Bancaria (obrigatorio)</h4>
+          <p>Selecione em qual conta bancaria o valor foi recebido. Obrigatorio para rastreabilidade e conciliacao.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">5</div>
+        <div class="step-content">
+          <h4>Comprovante (opcional)</h4>
+          <p>Upload de comprovante de recebimento (PDF, imagem).</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">6</div>
+        <div class="step-content">
+          <h4>Observacao</h4>
+          <p>Anotacoes sobre este recebimento especifico.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light);">🧮</span>
+      Calculo do Saldo
+    </h3>
+    <div class="module-desc">
+      O sistema calcula automaticamente o saldo restante:
+    </div>
+
+    <div class="workflow-box">
+      <h4>Formula do Saldo Restante</h4>
+      <div class="workflow-steps">
+        <div class="workflow-step-item">
+          <div class="ws-num">A</div>
+          <div>
+            <div class="ws-module">Valor Bruto</div>
+            <div class="ws-text">Valor original da conta a receber</div>
+          </div>
+        </div>
+        <div class="workflow-step-item">
+          <div class="ws-num">B</div>
+          <div>
+            <div class="ws-module">(-) Retencoes</div>
+            <div class="ws-text">Soma de todos os impostos retidos pelo cliente</div>
+          </div>
+        </div>
+        <div class="workflow-step-item">
+          <div class="ws-num">C</div>
+          <div>
+            <div class="ws-module">(-) Ja Recebido</div>
+            <div class="ws-text">Soma de todos os recebimentos parciais anteriores</div>
+          </div>
+        </div>
+        <div class="workflow-step-item">
+          <div class="ws-num">=</div>
+          <div>
+            <div class="ws-module">Saldo Restante</div>
+            <div class="ws-text">saldoRestante = (valor - totalRetencoes) - valorJaRecebido</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tip-box tip-success">
+      <span class="tip-icon">💡</span>
+      <div><strong>Dica:</strong> O valor padrao no modal ja desconta as retencoes. Voce registra apenas o que efetivamente entrou na conta. Se o cliente pagou parcialmente, ajuste o valor para o que realmente foi recebido.</div>
+    </div>
+
+    <div class="tip-box tip-info">
+      <span class="tip-icon">ℹ️</span>
+      <div><strong>Recebimentos parciais:</strong> Voce pode registrar quantos recebimentos quiser para a mesma conta. O status so muda para "Recebido" quando o saldo restante chega a zero.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 5. PAGINA DE DETALHES ========== -->
+<div class="container page-break" id="detalhes">
+  <div class="section-header">
+    <span class="badge badge-purple">Operacao</span>
+    <h2>Pagina de Detalhes</h2>
+    <p>Visao completa de uma conta a receber individual</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light);">📊</span>
+      Cards de Resumo
+    </h3>
+    <div class="module-desc">
+      No topo da pagina de detalhes, 3 cards resumem os valores:
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card kpi-blue">
+        <div class="kpi-label">Valor Bruto</div>
+        <div class="kpi-value">R$ 10.000</div>
+      </div>
+      <div class="kpi-card kpi-green">
+        <div class="kpi-label">Valor Recebido</div>
+        <div class="kpi-value">R$ 6.500</div>
+      </div>
+      <div class="kpi-card kpi-red">
+        <div class="kpi-label">Saldo Restante</div>
+        <div class="kpi-value">R$ 2.385</div>
+      </div>
+    </div>
+
+    <div class="tip-box tip-info">
+      <span class="tip-icon">ℹ️</span>
+      <div>Se ha retencoes, uma nota de rodape aparece abaixo dos cards com o detalhamento: "ISS: R$ 500 | IRRF: R$ 150 | PIS: R$ 65 | COFINS: R$ 300 | CSLL: R$ 100 = Total retencoes: R$ 1.115"</div>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light);">📝</span>
+      Informacoes da Conta
+    </h3>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Campo</th>
+          <th>Descricao</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Cliente</strong></td><td>Nome do cliente devedor</td></tr>
+        <tr><td><strong>Projeto</strong></td><td>Projeto vinculado (se houver)</td></tr>
+        <tr><td><strong>BU</strong></td><td>Business Unit</td></tr>
+        <tr><td><strong>Tipo de Receita</strong></td><td>Categoria da receita (Bilheteria, Fee, etc)</td></tr>
+        <tr><td><strong>Descricao</strong></td><td>Texto descritivo</td></tr>
+        <tr><td><strong>Data Prevista</strong></td><td>Vencimento esperado</td></tr>
+        <tr><td><strong>NF</strong></td><td>Numero da nota fiscal (se emitida)</td></tr>
+        <tr><td><strong>Forma</strong></td><td>Forma de pagamento acordada</td></tr>
+        <tr><td><strong>Observacao</strong></td><td>Notas adicionais</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--purple-light);">📜</span>
+      Historico de Recebimentos
+    </h3>
+    <div class="module-desc">
+      Abaixo das informacoes, uma tabela lista todos os recebimentos registrados para esta conta:
+    </div>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Coluna</th>
+          <th>Descricao</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Data</strong></td><td>Data em que o valor foi recebido</td></tr>
+        <tr><td><strong>Valor</strong></td><td>Valor deste recebimento especifico</td></tr>
+        <tr><td><strong>Forma</strong></td><td>Boleto, TED, PIX, Cartao, Deposito, Outro</td></tr>
+        <tr><td><strong>Conta</strong></td><td>Conta bancaria em que foi recebido</td></tr>
+        <tr><td><strong>Observacao</strong></td><td>Notas sobre o recebimento</td></tr>
+        <tr><td><strong>Registrado por</strong></td><td>Nome do usuario que fez o registro</td></tr>
+        <tr><td><strong>Data registro</strong></td><td>Data/hora do registro no sistema</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ========== 6. NOTAS EMITIDAS ========== -->
+<div class="container page-break" id="notas-emitidas">
+  <div class="section-header">
+    <span class="badge badge-amber">Modulo Relacionado</span>
+    <h2>Notas Emitidas</h2>
+    <p>Listagem de contas a receber com nota fiscal emitida</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--warning-light);">🧾</span>
+      O que e?
+    </h3>
+    <div class="module-desc">
+      O menu <strong>Financeiro → Notas Emitidas</strong> e uma visao filtrada das Contas a Receber, mostrando <strong>apenas os registros que possuem nota fiscal emitida</strong>. Util para o time fiscal acompanhar o status de recebimento das notas.
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light);">📊</span>
+      KPIs do Topo
+    </h3>
+    <div class="kpi-grid">
+      <div class="kpi-card kpi-blue">
+        <div class="kpi-label">Total Emitido</div>
+        <div class="kpi-value">R$ 320.000</div>
+      </div>
+      <div class="kpi-card kpi-green">
+        <div class="kpi-label">Total Recebido</div>
+        <div class="kpi-value">R$ 215.000</div>
+      </div>
+      <div class="kpi-card kpi-amber">
+        <div class="kpi-label">Total Retencoes</div>
+        <div class="kpi-value">R$ 18.500</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--gray-100);">📋</span>
+      Colunas da Tabela
+    </h3>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Coluna</th>
+          <th>Descricao</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>NF</strong></td><td>Numero da nota fiscal</td></tr>
+        <tr><td><strong>Cliente</strong></td><td>Nome do cliente</td></tr>
+        <tr><td><strong>Projeto</strong></td><td>Projeto vinculado</td></tr>
+        <tr><td><strong>Descricao</strong></td><td>Descricao da receita</td></tr>
+        <tr><td><strong>Valor Bruto</strong></td><td>Valor total da nota</td></tr>
+        <tr><td><strong>Retencoes</strong></td><td>Valor total retido, em <span style="color: var(--warning); font-weight: 600;">ambar</span></td></tr>
+        <tr><td><strong>Liquido</strong></td><td>Valor bruto menos retencoes (o que deve entrar na conta)</td></tr>
+        <tr><td><strong>Recebido</strong></td><td>Quanto ja foi efetivamente recebido</td></tr>
+        <tr><td><strong>Vencimento</strong></td><td>Data prevista de recebimento</td></tr>
+        <tr><td><strong>Status</strong></td><td>Status atual da conta</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ========== 7. DASHBOARD DE RECEBIVEIS ========== -->
+<div class="container page-break" id="dashboard-recebiveis">
+  <div class="section-header">
+    <span class="badge badge-purple">Modulo Relacionado</span>
+    <h2>Dashboard de Recebiveis</h2>
+    <p>Painel analitico de inadimplencia e recebimentos</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--purple-light);">📈</span>
+      5 Cards Clicaveis
+    </h3>
+    <div class="module-desc">
+      No topo do dashboard, 5 cards coloridos. Cada card, ao ser clicado, ativa a aba correspondente abaixo:
+    </div>
+
+    <div class="dash-cards">
+      <div class="dash-card" style="background: var(--accent);">
+        <div class="dash-value">12</div>
+        <div class="dash-label">Vencendo esta semana</div>
+      </div>
+      <div class="dash-card" style="background: var(--danger);">
+        <div class="dash-value">8</div>
+        <div class="dash-label">Inadimplentes</div>
+      </div>
+      <div class="dash-card" style="background: var(--success);">
+        <div class="dash-value">R$ 95k</div>
+        <div class="dash-label">Recebido este mes</div>
+      </div>
+      <div class="dash-card" style="background: var(--purple);">
+        <div class="dash-value">R$ 280k</div>
+        <div class="dash-label">Total em aberto</div>
+      </div>
+      <div class="dash-card" style="background: var(--warning);">
+        <div class="dash-value">5</div>
+        <div class="dash-label">Sem Nota Fiscal</div>
+      </div>
+    </div>
+
+    <div class="tip-box tip-danger">
+      <span class="tip-icon">🔴</span>
+      <div>O card <strong>"Inadimplentes"</strong> fica com fundo vermelho quando ha valores pendentes apos o vencimento. Se estiver zerado, fica cinza.</div>
+    </div>
+
+    <div class="tip-box tip-warning">
+      <span class="tip-icon">🟡</span>
+      <div>O card <strong>"Sem Nota Fiscal"</strong> fica ambar quando ha contas sem NF emitida. Serve de alerta para o time fiscal.</div>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--danger-light);">📊</span>
+      Aba Inadimplentes - Faixas de Atraso
+    </h3>
+    <div class="module-desc">
+      Ao clicar no card "Inadimplentes", a aba mostra um breakdown por faixa de atraso:
+    </div>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Faixa de Atraso</th>
+          <th>Descricao</th>
+          <th>Urgencia</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Ate 7 dias</strong></td><td>Venceu ha menos de 1 semana</td><td>Baixa &mdash; pode ser atraso operacional</td></tr>
+        <tr><td><strong>8 a 30 dias</strong></td><td>Venceu ha 1 semana a 1 mes</td><td>Media &mdash; entrar em contato com o cliente</td></tr>
+        <tr><td><strong>31 a 90 dias</strong></td><td>Venceu ha 1 a 3 meses</td><td>Alta &mdash; cobranca formal necessaria</td></tr>
+        <tr><td><strong>Acima de 90 dias</strong></td><td>Venceu ha mais de 3 meses</td><td>Critica &mdash; avaliar provisao para perdas</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light);">👤</span>
+      Aba Por Cliente
+    </h3>
+    <div class="module-desc">
+      Cards individuais por cliente, cada um mostrando:
+    </div>
+    <div class="steps">
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Barra de Progresso</h4>
+          <p>Visualizacao grafica de quanto ja foi recebido vs total devido. A barra mostra a proporcao recebido/total.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Valores</h4>
+          <p>Total devido, total recebido e saldo em aberto.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h4>Inadimplencia</h4>
+          <p>Se o cliente tem contas vencidas, aparece um indicador vermelho com o valor inadimplente.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light);">📜</span>
+      Aba Historico
+    </h3>
+    <div class="module-desc">
+      Lista os ultimos <strong>200 recebimentos</strong> registrados no sistema, em ordem cronologica decrescente. Util para auditoria e acompanhamento recente de todas as entradas.
+    </div>
+  </div>
+</div>
+
+<!-- ========== 8. RETENCOES ========== -->
+<div class="container page-break" id="retencoes">
+  <div class="section-header">
+    <span class="badge badge-amber">Referencia</span>
+    <h2>Retencoes Tributarias</h2>
+    <p>Explicacao detalhada de como retencoes afetam o contas a receber</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--warning-light);">🏛️</span>
+      O que sao retencoes?
+    </h3>
+    <div class="module-desc">
+      Retencoes sao impostos que o <strong>cliente retém na fonte</strong> ao fazer o pagamento. Em vez de pagar o valor bruto e deixar a naSala recolher os impostos, o cliente desconta os impostos diretamente e recolhe ao fisco.
+      <br><br>
+      Isso significa que o valor que efetivamente entra na conta bancaria da naSala e <strong>menor que o valor bruto da nota fiscal</strong>.
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light);">📋</span>
+      Impostos Retidos
+    </h3>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Imposto</th>
+          <th>Aliquota</th>
+          <th>Sobre Valor Bruto</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>ISS</strong></td><td>5,00%</td><td>Imposto municipal sobre servicos</td></tr>
+        <tr><td><strong>IRRF</strong></td><td>1,50%</td><td>Imposto de renda retido na fonte</td></tr>
+        <tr><td><strong>PIS</strong></td><td>0,65%</td><td>Contribuicao federal</td></tr>
+        <tr><td><strong>COFINS</strong></td><td>3,00%</td><td>Contribuicao federal</td></tr>
+        <tr><td><strong>CSLL</strong></td><td>1,00%</td><td>Contribuicao social sobre lucro</td></tr>
+        <tr><td><strong>Total</strong></td><td><strong>11,15%</strong></td><td>Se todos forem retidos</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light);">📐</span>
+      Exemplo Pratico
+    </h3>
+
+    <div class="workflow-box">
+      <h4>Exemplo: NF de R$ 10.000,00 com retencoes</h4>
+      <div class="workflow-steps">
+        <div class="workflow-step-item">
+          <div class="ws-num">1</div>
+          <div>
+            <div class="ws-module">Valor Bruto da NF</div>
+            <div class="ws-text">R$ 10.000,00</div>
+          </div>
+        </div>
+        <div class="workflow-step-item" style="border-color: var(--warning);">
+          <div class="ws-num" style="background: var(--warning);">-</div>
+          <div>
+            <div class="ws-module" style="color: var(--warning);">ISS (5%)</div>
+            <div class="ws-text">R$ 500,00</div>
+          </div>
+        </div>
+        <div class="workflow-step-item" style="border-color: var(--warning);">
+          <div class="ws-num" style="background: var(--warning);">-</div>
+          <div>
+            <div class="ws-module" style="color: var(--warning);">IRRF (1,5%)</div>
+            <div class="ws-text">R$ 150,00</div>
+          </div>
+        </div>
+        <div class="workflow-step-item" style="border-color: var(--warning);">
+          <div class="ws-num" style="background: var(--warning);">-</div>
+          <div>
+            <div class="ws-module" style="color: var(--warning);">PIS (0,65%)</div>
+            <div class="ws-text">R$ 65,00</div>
+          </div>
+        </div>
+        <div class="workflow-step-item" style="border-color: var(--warning);">
+          <div class="ws-num" style="background: var(--warning);">-</div>
+          <div>
+            <div class="ws-module" style="color: var(--warning);">COFINS (3%)</div>
+            <div class="ws-text">R$ 300,00</div>
+          </div>
+        </div>
+        <div class="workflow-step-item" style="border-color: var(--warning);">
+          <div class="ws-num" style="background: var(--warning);">-</div>
+          <div>
+            <div class="ws-module" style="color: var(--warning);">CSLL (1%)</div>
+            <div class="ws-text">R$ 100,00</div>
+          </div>
+        </div>
+        <div class="workflow-step-item" style="border-color: var(--success); background: var(--success-light);">
+          <div class="ws-num" style="background: var(--success);">=</div>
+          <div>
+            <div class="ws-module" style="color: var(--success);">Valor Liquido a Receber</div>
+            <div class="ws-text" style="font-weight: 700; font-size: 15px;">R$ 8.885,00</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="module-desc" style="margin-top: 16px;">
+      Neste exemplo, o cliente paga R$ 8.885,00 e recolhe R$ 1.115,00 diretamente ao fisco. O saldo a receber e R$ 8.885,00, e nao R$ 10.000,00.
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--danger-light);">❗</span>
+      Regra Importante: Retencoes e Inadimplencia
+    </h3>
+    <div class="module-desc">
+      Retencoes <strong>NAO geram inadimplencia</strong>. O valor retido nao e "devido" pelo cliente &mdash; ele ja foi recolhido ao fisco. Portanto:
+    </div>
+    <div class="glossary-grid">
+      <div class="glossary-item">
+        <strong>Valor Bruto: R$ 10.000</strong>
+        <span>Valor total da nota fiscal</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Retencoes: R$ 1.115</strong>
+        <span>Retido pelo cliente e recolhido ao fisco</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Liquido: R$ 8.885</strong>
+        <span>Valor que deve entrar na conta</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Inadimplencia: sobre R$ 8.885</strong>
+        <span>So calcula inadimplencia sobre o liquido</span>
+      </div>
+    </div>
+
+    <div class="tip-box tip-danger">
+      <span class="tip-icon">⚠️</span>
+      <div>Se o cliente pagou R$ 8.885,00 (liquido completo), a conta esta <strong>100% recebida</strong>, mesmo que o valor bruto seja R$ 10.000. As retencoes nao sao saldo pendente.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 9. PERGUNTAS FREQUENTES ========== -->
+<div class="container page-break" id="faq">
+  <div class="section-header">
+    <span class="badge badge-blue">Referencia</span>
+    <h2>Perguntas Frequentes</h2>
+    <p>Duvidas comuns sobre Contas a Receber</p>
+  </div>
+
+  <div class="faq-item">
+    <h4>❓ Como parcelar uma conta a receber?</h4>
+    <p>O parcelamento so esta disponivel na <strong>criacao</strong> da conta. Ao criar, ative a opcao de parcelamento, defina o numero de parcelas (2 a 48) e o intervalo (15, 30, 60 ou 90 dias). O sistema gera automaticamente as parcelas com datas e valores. Depois de salvar, cada parcela vira um registro independente e nao pode ser "desparcelada".</p>
+  </div>
+
+  <div class="faq-item">
+    <h4>❓ O cliente pagou menos que o valor da nota. O que faco?</h4>
+    <p>Use o <strong>recebimento parcial</strong>. Registre o valor que realmente entrou na conta. O saldo restante fica em aberto e voce pode registrar novos recebimentos ate completar. Se a diferenca e referente a retencoes, verifique se as retencoes estao marcadas corretamente na conta.</p>
+  </div>
+
+  <div class="faq-item">
+    <h4>❓ Uma conta aparece como inadimplente, mas o cliente ja pagou. O que houve?</h4>
+    <p>Provavelmente o recebimento ainda nao foi registrado no sistema. Va em <strong>Registrar Recebimento</strong> e informe o valor, data e conta bancaria. A condicao de inadimplente desaparece automaticamente apos o registro.</p>
+  </div>
+
+  <div class="faq-item">
+    <h4>❓ Qual a diferenca entre "A Faturar" e "A Receber"?</h4>
+    <p><strong>A Faturar</strong> significa que a nota fiscal ainda nao foi emitida. <strong>A Receber</strong> significa que a nota ja foi emitida e estamos aguardando o pagamento. A transicao acontece quando voce marca a NF como emitida e informa o numero.</p>
+  </div>
+
+  <div class="faq-item">
+    <h4>❓ Posso editar uma conta ja recebida?</h4>
+    <p>Contas com status "Recebido" ou "Conciliado" tem edicao restrita para preservar a integridade financeira. Voce pode editar observacoes, mas nao alterar valores ou datas de contas ja baixadas. Em caso de erro, converse com a gerencia.</p>
+  </div>
+
+  <div class="faq-item">
+    <h4>❓ Como funciona o import de XML?</h4>
+    <p>Ao criar uma nova conta, clique em <strong>"Import XML NF-e"</strong> e selecione o arquivo .xml da nota fiscal. O sistema le automaticamente: numero da NF, valor bruto, descricao do servico e retencoes. Revise os dados preenchidos antes de salvar, pois nem todos os XMLs tem todas as informacoes.</p>
+  </div>
+
+  <div class="faq-item">
+    <h4>❓ Retencoes afetam a inadimplencia?</h4>
+    <p><strong>Nao.</strong> Retencoes sao valores que o cliente recolhe diretamente ao fisco. O sistema calcula inadimplencia apenas sobre o <strong>valor liquido</strong> (bruto - retencoes). Se o cliente pagou todo o liquido, nao ha inadimplencia.</p>
+  </div>
+
+  <div class="faq-item">
+    <h4>❓ Onde vejo o historico de todos os recebimentos?</h4>
+    <p>Ha dois lugares: na <strong>pagina de detalhes</strong> de cada conta (historico especifico daquela conta) e na aba <strong>"Historico"</strong> do Dashboard de Recebiveis (ultimos 200 recebimentos de todas as contas).</p>
+  </div>
+
+  <div class="faq-item">
+    <h4>❓ Como exportar os dados para Excel?</h4>
+    <p>Na tela de listagem de Contas a Receber, use o botao <strong>"Exportar"</strong> no topo da tabela. O arquivo .xlsx gerado contem todos os registros aplicando os filtros ativos (BU, status, cliente, busca).</p>
+  </div>
+
+  <div class="faq-item">
+    <h4>❓ Posso criar uma conta a receber com data retroativa?</h4>
+    <p><strong>Nao.</strong> O sistema bloqueia datas previstas no passado para manter a integridade do fluxo de caixa. Se precisar registrar uma receita retroativa, converse com a gerencia para avaliar a melhor abordagem.</p>
+  </div>
+
+  <div class="divider"></div>
+
+  <div style="text-align: center; padding: 40px 0; color: var(--gray-500); font-size: 14px;">
+    <strong>ERP naSala</strong> &mdash; Guia Contas a Receber v1.0 &mdash; Marco 2026
+    <br>
+    Grupo naSala &bull; BH &bull; SP
+  </div>
+</div>
+
+</body>
+</html>

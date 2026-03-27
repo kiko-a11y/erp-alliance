@@ -1486,3 +1486,82 @@ export interface OperacaoTarefa {
   // joins
   responsavel?: { raw_user_meta_data: { nome?: string } } | null
 }
+
+// ---------- Contratos ----------
+
+// Tipo de contrato (documento) — diferente de TipoContrato de funcionário
+export type TipoContratoDoc = 'fornecedor' | 'cliente' | 'prestacao_servico' | 'outro'
+
+// Status de contrato
+export type StatusContratoDoc = 'rascunho' | 'enviado' | 'assinado' | 'cancelado'
+
+// Tipo de signatário
+export type TipoSignatario = 'contratante' | 'contratada' | 'testemunha'
+
+// Status de assinatura
+export type StatusAssinatura = 'pendente' | 'assinado' | 'recusado'
+
+// Campo variável de template
+export interface CampoVariavel {
+  nome: string
+  label: string
+  tipo: 'text' | 'date' | 'number' | 'cpf_cnpj' | 'currency' | 'textarea'
+  obrigatorio: boolean
+}
+
+// Modelo de contrato (template)
+export interface ContratoModelo extends BaseEntity {
+  nome: string
+  descricao?: string
+  tipo: TipoContratoDoc
+  conteudo_html?: string
+  arquivo_docx_url?: string
+  campos_variaveis: CampoVariavel[]
+  bu_id?: string
+  ativo: boolean
+  created_by?: string
+  // joins
+  business_unit?: { nome: string } | null
+}
+
+// Contrato (gerado a partir de modelo)
+export interface Contrato extends BaseEntity {
+  numero: string
+  modelo_id?: string
+  bu_id: string
+  projeto_id?: string
+  cliente_id?: string
+  fornecedor_id?: string
+  assunto: string
+  dados_preenchidos: Record<string, string>
+  conteudo_final_html?: string
+  arquivo_pdf_url?: string
+  valor_centavos: number
+  data_inicio?: string
+  data_fim?: string
+  status: StatusContratoDoc
+  observacoes?: string
+  created_by?: string
+  // joins
+  business_unit?: { nome: string } | null
+  projeto?: { nome: string } | null
+  cliente?: { razao_social: string; nome_fantasia?: string } | null
+  fornecedor?: { razao_social: string; nome_fantasia?: string } | null
+  modelo?: { nome: string } | null
+  assinaturas?: ContratoAssinatura[]
+}
+
+// Assinatura de contrato
+export interface ContratoAssinatura extends BaseEntity {
+  contrato_id: string
+  nome_signatario: string
+  email_signatario?: string
+  cpf_signatario?: string
+  tipo: TipoSignatario
+  token: string
+  assinatura_img_url?: string
+  ip_address?: string
+  user_agent?: string
+  assinado_em?: string
+  status: StatusAssinatura
+}

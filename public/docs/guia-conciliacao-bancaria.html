@@ -1,0 +1,1533 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guia Conciliação Bancária - ERP naSala</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+    :root {
+      --primary: #1e293b;
+      --accent: #2563eb;
+      --accent-light: #dbeafe;
+      --success: #059669;
+      --success-light: #d1fae5;
+      --warning: #d97706;
+      --warning-light: #fef3c7;
+      --danger: #dc2626;
+      --danger-light: #fee2e2;
+      --purple: #7c3aed;
+      --purple-light: #ede9fe;
+      --gray-50: #f8fafc;
+      --gray-100: #f1f5f9;
+      --gray-200: #e2e8f0;
+      --gray-300: #cbd5e1;
+      --gray-500: #64748b;
+      --gray-700: #334155;
+      --gray-800: #1e293b;
+      --gray-900: #0f172a;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      color: var(--gray-800);
+      line-height: 1.6;
+      background: #fff;
+    }
+
+    /* ===== PRINT ===== */
+    @media print {
+      body { font-size: 11pt; }
+      .page-break { page-break-before: always; }
+      .no-print { display: none !important; }
+      .cover { min-height: 100vh; }
+      section { page-break-inside: avoid; }
+      .step-card { page-break-inside: avoid; }
+    }
+
+    /* ===== COVER ===== */
+    .cover {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1e293b 0%, #334155 50%, #475569 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      text-align: center;
+      padding: 60px 40px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cover::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -30%;
+      width: 80%;
+      height: 200%;
+      background: radial-gradient(ellipse, rgba(37,99,235,0.15) 0%, transparent 70%);
+    }
+
+    .cover-logo {
+      width: 120px;
+      height: 120px;
+      background: rgba(255,255,255,0.1);
+      border: 3px solid rgba(255,255,255,0.2);
+      border-radius: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+      font-weight: 800;
+      margin-bottom: 40px;
+      backdrop-filter: blur(10px);
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover h1 {
+      font-size: 56px;
+      font-weight: 800;
+      letter-spacing: -2px;
+      margin-bottom: 12px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover h1 span { color: #60a5fa; }
+
+    .cover .subtitle {
+      font-size: 22px;
+      font-weight: 300;
+      color: #94a3b8;
+      margin-bottom: 60px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover-info {
+      display: flex;
+      gap: 40px;
+      font-size: 14px;
+      color: #94a3b8;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover-info strong { color: #e2e8f0; }
+
+    /* ===== LAYOUT ===== */
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 40px 32px;
+    }
+
+    /* ===== TOC ===== */
+    .toc {
+      padding: 60px 32px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .toc h2 {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--gray-900);
+      margin-bottom: 32px;
+      padding-bottom: 16px;
+      border-bottom: 3px solid var(--accent);
+    }
+
+    .toc-section {
+      margin-bottom: 24px;
+    }
+
+    .toc-section-title {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .toc-items {
+      list-style: none;
+    }
+
+    .toc-items li {
+      padding: 6px 0;
+      border-bottom: 1px solid var(--gray-100);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .toc-items li a {
+      text-decoration: none;
+      color: var(--gray-700);
+      font-size: 15px;
+    }
+
+    .toc-items li a:hover { color: var(--accent); }
+
+    .toc-page {
+      font-size: 13px;
+      color: var(--gray-500);
+      font-weight: 500;
+    }
+
+    /* ===== SECTION HEADERS ===== */
+    .section-header {
+      padding: 40px 0 24px;
+      margin-bottom: 32px;
+      border-bottom: 2px solid var(--gray-200);
+    }
+
+    .section-header .badge {
+      display: inline-block;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+    }
+
+    .badge-blue { background: var(--accent-light); color: var(--accent); }
+    .badge-green { background: var(--success-light); color: var(--success); }
+    .badge-purple { background: var(--purple-light); color: var(--purple); }
+    .badge-amber { background: var(--warning-light); color: var(--warning); }
+    .badge-red { background: var(--danger-light); color: var(--danger); }
+
+    .section-header h2 {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--gray-900);
+      letter-spacing: -0.5px;
+    }
+
+    .section-header p {
+      font-size: 16px;
+      color: var(--gray-500);
+      margin-top: 4px;
+    }
+
+    /* ===== ROLE BANNER ===== */
+    .role-banner {
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 32px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .role-banner .role-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .role-banner .role-text h4 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--gray-800);
+    }
+
+    .role-banner .role-text p {
+      font-size: 13px;
+      color: var(--gray-500);
+    }
+
+    /* ===== MODULE CARD ===== */
+    .module-card {
+      background: white;
+      border: 1px solid var(--gray-200);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 28px;
+    }
+
+    .module-card h3 {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--gray-900);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .module-card h3 .module-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .module-card .module-path {
+      font-size: 12px;
+      color: var(--gray-500);
+      margin-bottom: 16px;
+      font-family: monospace;
+    }
+
+    .module-card .module-desc {
+      font-size: 15px;
+      color: var(--gray-700);
+      margin-bottom: 20px;
+      line-height: 1.7;
+    }
+
+    /* ===== STEPS ===== */
+    .steps {
+      margin-bottom: 20px;
+    }
+
+    .steps-title {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+
+    .step-card {
+      display: flex;
+      gap: 14px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--gray-100);
+    }
+
+    .step-card:last-child { border-bottom: none; }
+
+    .step-number {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .step-content h4 {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--gray-800);
+    }
+
+    .step-content p {
+      font-size: 13px;
+      color: var(--gray-500);
+      margin-top: 2px;
+    }
+
+    /* ===== TIP BOX ===== */
+    .tip-box {
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin: 16px 0;
+      font-size: 13px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .tip-box .tip-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+
+    .tip-info { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+    .tip-warning { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+    .tip-success { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+    .tip-danger { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+
+    /* ===== FIELD TABLE ===== */
+    .field-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+      font-size: 13px;
+    }
+
+    .field-table th {
+      text-align: left;
+      padding: 10px 14px;
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      font-weight: 600;
+      color: var(--gray-700);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .field-table td {
+      padding: 8px 14px;
+      border: 1px solid var(--gray-200);
+      color: var(--gray-700);
+    }
+
+    .field-table tr:nth-child(even) td {
+      background: var(--gray-50);
+    }
+
+    /* ===== STATUS FLOW ===== */
+    .flow-diagram {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin: 16px 0;
+      padding: 16px;
+      background: var(--gray-50);
+      border-radius: 10px;
+    }
+
+    .flow-step {
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .flow-arrow {
+      color: var(--gray-300);
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .flow-pending { background: #e2e8f0; color: #475569; }
+    .flow-progress { background: #fef3c7; color: #92400e; }
+    .flow-approved { background: #dbeafe; color: #1d4ed8; }
+    .flow-done { background: #d1fae5; color: #065f46; }
+    .flow-error { background: #fee2e2; color: #991b1b; }
+
+    /* ===== DIVIDER ===== */
+    .divider {
+      height: 1px;
+      background: var(--gray-200);
+      margin: 48px 0;
+    }
+
+    /* ===== GLOSSARY TABLE ===== */
+    .glossary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    .glossary-item {
+      padding: 12px 16px;
+      background: var(--gray-50);
+      border-radius: 8px;
+      border: 1px solid var(--gray-100);
+    }
+
+    .glossary-item strong {
+      display: block;
+      font-size: 13px;
+      color: var(--gray-800);
+      margin-bottom: 2px;
+    }
+
+    .glossary-item span {
+      font-size: 12px;
+      color: var(--gray-500);
+    }
+
+    /* ===== WORKFLOW DIAGRAM ===== */
+    .workflow-box {
+      border: 2px solid var(--gray-200);
+      border-radius: 12px;
+      padding: 24px;
+      margin: 20px 0;
+      background: var(--gray-50);
+    }
+
+    .workflow-box h4 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gray-800);
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .workflow-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .workflow-step-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      background: white;
+      border-radius: 8px;
+      border: 1px solid var(--gray-200);
+    }
+
+    .workflow-step-item .ws-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .workflow-step-item .ws-module {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+
+    .workflow-step-item .ws-text {
+      font-size: 13px;
+      color: var(--gray-700);
+    }
+
+    /* ===== FAQ ===== */
+    .faq-item {
+      margin-bottom: 20px;
+      padding: 20px 24px;
+      background: var(--gray-50);
+      border-radius: 12px;
+      border: 1px solid var(--gray-100);
+    }
+
+    .faq-item h4 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gray-900);
+      margin-bottom: 8px;
+    }
+
+    .faq-item p {
+      font-size: 14px;
+      color: var(--gray-700);
+      line-height: 1.7;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ========== CAPA ========== -->
+<div class="cover">
+  <div class="cover-logo">nS</div>
+  <h1>Guia <span>Conciliação Bancária</span></h1>
+  <div class="subtitle">Como conciliar extratos com o sistema financeiro</div>
+  <div class="cover-info">
+    <div><strong>ERP naSala</strong></div>
+    <div>Versão 1.0</div>
+    <div>Março 2026</div>
+  </div>
+</div>
+
+<!-- ========== SUMÁRIO ========== -->
+<div class="toc page-break">
+  <h2>Sumário</h2>
+
+  <div class="toc-section">
+    <div class="toc-section-title">Conceitos</div>
+    <ul class="toc-items">
+      <li><a href="#o-que-e">O que é Conciliação Bancária</a></li>
+    </ul>
+  </div>
+
+  <div class="toc-section">
+    <div class="toc-section-title">Passo a Passo</div>
+    <ul class="toc-items">
+      <li><a href="#importar-extrato">Importar Extrato</a></li>
+      <li><a href="#conciliar-lancamentos">Conciliar Lançamentos</a></li>
+      <li><a href="#match-manual">Match Manual (MatchDialog)</a></li>
+      <li><a href="#auto-match">Auto-Match</a></li>
+    </ul>
+  </div>
+
+  <div class="toc-section">
+    <div class="toc-section-title">Funcionamento</div>
+    <ul class="toc-items">
+      <li><a href="#o-que-acontece">O que acontece ao conciliar</a></li>
+      <li><a href="#historico">Histórico de Extratos</a></li>
+      <li><a href="#conta-empresa">Conciliar por Conta e por Empresa</a></li>
+      <li><a href="#saldo-inicial">Saldo Inicial das Contas Bancárias</a></li>
+    </ul>
+  </div>
+
+  <div class="toc-section">
+    <div class="toc-section-title">Referência</div>
+    <ul class="toc-items">
+      <li><a href="#faq">Perguntas Frequentes</a></li>
+    </ul>
+  </div>
+</div>
+
+<!-- ========== 1. O QUE É CONCILIAÇÃO BANCÁRIA ========== -->
+<div class="container page-break" id="o-que-e">
+  <div class="section-header">
+    <span class="badge badge-blue">Conceitos</span>
+    <h2>O que é Conciliação Bancária</h2>
+    <p>Entenda o processo de "casar" extrato bancário com o ERP</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">🏦</span>
+      Conciliação em poucas palavras
+    </h3>
+    <div class="module-desc">
+      Conciliação bancária é o processo de <strong>vincular cada lançamento do extrato do banco</strong> com o registro correspondente dentro do ERP naSala. Em outras palavras: é "casar" o que aparece na sua conta com o que está registrado no sistema.
+    </div>
+
+    <div class="steps">
+      <div class="steps-title">Como funciona</div>
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Cada débito no extrato = uma Conta a Pagar no ERP</h4>
+          <p>Todo dinheiro que saiu da conta precisa estar vinculado a um pagamento registrado no sistema.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Cada crédito no extrato = uma Conta a Receber no ERP</h4>
+          <p>Todo dinheiro que entrou na conta precisa estar vinculado a um recebimento registrado no sistema.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h4>Garantia de integridade</h4>
+          <p>Ao final, tudo que saiu e entrou na conta bancária estará devidamente registrado e rastreável no ERP.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tip-info tip-box">
+      <span class="tip-icon">ℹ️</span>
+      <div>A conciliação pode ser feita de duas formas: <strong>automaticamente</strong> (Auto-Match, que tenta casar sozinho) ou <strong>manualmente</strong> (você escolhe o registro correspondente). O ideal é usar o Auto-Match primeiro e depois resolver os pendentes manualmente.</div>
+    </div>
+
+    <div class="tip-warning tip-box">
+      <span class="tip-icon">⚠️</span>
+      <div>Sempre concilie por <strong>conta bancária</strong> e por <strong>empresa</strong> separadamente. Cada conta pertence a um CNPJ específico, e os extratos são importados por conta.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 2. IMPORTAR EXTRATO ========== -->
+<div class="container page-break" id="importar-extrato">
+  <div class="section-header">
+    <span class="badge badge-green">Passo a Passo</span>
+    <h2>Importar Extrato</h2>
+    <p>Como trazer o extrato do banco para dentro do ERP</p>
+  </div>
+
+  <div class="role-banner">
+    <div class="role-icon" style="background: var(--accent-light); color: var(--accent);">📂</div>
+    <div class="role-text">
+      <h4>Financeiro &gt; Conciliação Bancária &gt; aba "Importar Extrato"</h4>
+      <p>Acesse este caminho no menu lateral para iniciar a importação</p>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">📥</span>
+      Importação do Extrato
+    </h3>
+
+    <div class="steps">
+      <div class="steps-title">Etapas da importação</div>
+
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Selecionar Conta Bancária</h4>
+          <p>Escolha a conta bancária de onde veio o extrato. Cada extrato fica vinculado a uma conta específica.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Selecionar Formato: OFX ou CSV</h4>
+          <p>Escolha o formato do arquivo que você baixou do internet banking. OFX é o mais recomendado.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h4>Selecionar o arquivo</h4>
+          <p>Clique para fazer upload do arquivo de extrato salvo no seu computador.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="divider" style="margin: 24px 0;"></div>
+
+    <h3 style="margin-bottom: 16px;">
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">📄</span>
+      Se o formato for OFX
+    </h3>
+    <div class="module-desc">
+      O sistema faz o <strong>parse automático</strong> do arquivo OFX. Todos os lançamentos são lidos automaticamente e exibidos em uma tela de preview para conferência. Nenhum mapeamento manual é necessário.
+    </div>
+
+    <div class="divider" style="margin: 24px 0;"></div>
+
+    <h3 style="margin-bottom: 16px;">
+      <span class="module-icon" style="background: var(--warning-light); color: var(--warning);">📊</span>
+      Se o formato for CSV
+    </h3>
+    <div class="module-desc">
+      Arquivos CSV precisam de uma etapa extra: o <strong>mapeamento de colunas</strong>. O sistema mostra as colunas do seu CSV e você precisa indicar o que cada uma representa:
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Campo</th>
+          <th>O que mapear</th>
+          <th>Obrigatório</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Data</strong></td>
+          <td>Selecione qual coluna do CSV contém a data da transação</td>
+          <td>Sim</td>
+        </tr>
+        <tr>
+          <td><strong>Descrição</strong></td>
+          <td>Selecione qual coluna contém a descrição/histórico</td>
+          <td>Sim</td>
+        </tr>
+        <tr>
+          <td><strong>Valor</strong></td>
+          <td>Selecione qual coluna contém o valor da transação</td>
+          <td>Sim</td>
+        </tr>
+        <tr>
+          <td><strong>Tipo</strong></td>
+          <td>Selecione a coluna que indica crédito/débito (opcional: o sistema pode inferir pelo sinal do valor)</td>
+          <td>Não</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="module-desc">
+      Após o mapeamento, o sistema exibe um <strong>preview com os primeiros registros</strong> para que você confira se está tudo correto.
+    </div>
+
+    <div class="divider" style="margin: 24px 0;"></div>
+
+    <div class="steps">
+      <div class="steps-title">Conferência e importação</div>
+
+      <div class="step-card">
+        <div class="step-number">4</div>
+        <div class="step-content">
+          <h4>Conferir preview</h4>
+          <p>O sistema exibe 4 cards resumo para conferência:</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="glossary-grid" style="margin-bottom: 20px;">
+      <div class="glossary-item">
+        <strong>Período</strong>
+        <span>Data inicial e final dos lançamentos</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Lançamentos</strong>
+        <span>Quantidade total de transações no extrato</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Total Créditos</strong>
+        <span>Soma de todos os créditos (entradas)</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Total Débitos</strong>
+        <span>Soma de todos os débitos (saídas)</span>
+      </div>
+    </div>
+
+    <div class="steps">
+      <div class="step-card">
+        <div class="step-number">5</div>
+        <div class="step-content">
+          <h4>"Importar X lançamentos"</h4>
+          <p>Clique no botão para gravar todos os lançamentos do extrato no sistema. A partir desse momento, eles ficam disponíveis para conciliação.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tip-info tip-box">
+      <span class="tip-icon">ℹ️</span>
+      <div><strong>OFX é o formato mais comum.</strong> Baixe direto do internet banking na seção "Exportar Extrato" ou "Extrato para Software de Gestão".</div>
+    </div>
+
+    <div class="tip-warning tip-box">
+      <span class="tip-icon">⚠️</span>
+      <div><strong>Cuidado com CSV:</strong> confira o mapeamento de colunas antes de importar! Um mapeamento errado pode gerar lançamentos com valores ou datas trocados.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 3. CONCILIAR LANÇAMENTOS ========== -->
+<div class="container page-break" id="conciliar-lancamentos">
+  <div class="section-header">
+    <span class="badge badge-green">Passo a Passo</span>
+    <h2>Conciliar Lançamentos</h2>
+    <p>Como vincular os lançamentos do extrato com registros do ERP</p>
+  </div>
+
+  <div class="role-banner">
+    <div class="role-icon" style="background: var(--accent-light); color: var(--accent);">🔗</div>
+    <div class="role-text">
+      <h4>Financeiro &gt; Conciliação Bancária &gt; aba "Conciliar"</h4>
+      <p>Acesse este caminho para iniciar a conciliação dos lançamentos importados</p>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">🔍</span>
+      Tela de Conciliação
+    </h3>
+
+    <div class="steps">
+      <div class="steps-title">Selecionar extrato</div>
+
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Selecionar Conta Bancária</h4>
+          <p>Escolha a conta que deseja conciliar.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Selecionar Extrato</h4>
+          <p>No dropdown, escolha o extrato importado que deseja conciliar (aparece com data do período).</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="divider" style="margin: 24px 0;"></div>
+
+    <h3 style="margin-bottom: 16px;">
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">📊</span>
+      Cards Resumo
+    </h3>
+    <div class="module-desc">
+      No topo da tela, 5 cards mostram o status geral da conciliação:
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Card</th>
+          <th>Cor</th>
+          <th>O que mostra</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Total</strong></td>
+          <td>-</td>
+          <td>Quantidade total de lançamentos no extrato</td>
+        </tr>
+        <tr>
+          <td><strong>Conciliados</strong></td>
+          <td style="color: var(--success);">Verde</td>
+          <td>Quantos já foram vinculados a registros do ERP</td>
+        </tr>
+        <tr>
+          <td><strong>Pendentes</strong></td>
+          <td style="color: var(--warning);">Âmbar</td>
+          <td>Quantos ainda precisam ser conciliados</td>
+        </tr>
+        <tr>
+          <td><strong>Créditos</strong></td>
+          <td style="color: var(--success);">Verde</td>
+          <td>Soma dos valores de crédito (entradas)</td>
+        </tr>
+        <tr>
+          <td><strong>Débitos</strong></td>
+          <td style="color: var(--danger);">Vermelho</td>
+          <td>Soma dos valores de débito (saídas)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="divider" style="margin: 24px 0;"></div>
+
+    <h3 style="margin-bottom: 16px;">
+      <span class="module-icon" style="background: var(--purple-light); color: var(--purple);">🔎</span>
+      Filtros
+    </h3>
+    <div class="module-desc">
+      Use os filtros para encontrar lançamentos específicos:
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Filtro</th>
+          <th>Opções</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Busca</strong></td>
+          <td>Pesquisa por texto na descrição do lançamento</td>
+        </tr>
+        <tr>
+          <td><strong>Status</strong></td>
+          <td>Todos / Pendentes / Conciliados / Ignorados</td>
+        </tr>
+        <tr>
+          <td><strong>Tipo</strong></td>
+          <td>Todos / Créditos / Débitos</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="divider" style="margin: 24px 0;"></div>
+
+    <h3 style="margin-bottom: 16px;">
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">📋</span>
+      Tabela de Lançamentos
+    </h3>
+    <div class="module-desc">
+      A tabela principal exibe cada lançamento do extrato com as seguintes colunas:
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Coluna</th>
+          <th>Descrição</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Data</strong></td><td>Data da transação no extrato</td></tr>
+        <tr><td><strong>Descrição</strong></td><td>Histórico/descrição do lançamento bancário</td></tr>
+        <tr><td><strong>Tipo</strong></td><td>Ícone verde = crédito (entrada), ícone vermelho = débito (saída)</td></tr>
+        <tr><td><strong>Valor</strong></td><td>Valor da transação em R$</td></tr>
+        <tr><td><strong>Status</strong></td><td>Pendente, Conciliado ou Ignorado</td></tr>
+        <tr><td><strong>Vinculado a</strong></td><td>Registro do ERP ao qual foi vinculado (quando conciliado)</td></tr>
+        <tr><td><strong>Ações</strong></td><td>Botões de ação para cada lançamento</td></tr>
+      </tbody>
+    </table>
+
+    <div class="divider" style="margin: 24px 0;"></div>
+
+    <h3 style="margin-bottom: 16px;">
+      <span class="module-icon" style="background: var(--warning-light); color: var(--warning);">⚡</span>
+      Ações por Lançamento
+    </h3>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Ação</th>
+          <th>O que faz</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Link (vincular)</strong></td>
+          <td>Abre o MatchDialog para buscar e vincular o lançamento a uma Conta a Pagar ou Conta a Receber</td>
+        </tr>
+        <tr>
+          <td><strong>Ignorar</strong></td>
+          <td>Marca o lançamento como irrelevante. Use para transferências entre contas próprias, taxas bancárias ou outros lançamentos que não precisam de vínculo no ERP.</td>
+        </tr>
+        <tr>
+          <td><strong>Desfazer</strong></td>
+          <td>Reverte uma conciliação ou uma marcação de ignorado, voltando o lançamento para "Pendente".</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ========== 4. MATCH MANUAL ========== -->
+<div class="container page-break" id="match-manual">
+  <div class="section-header">
+    <span class="badge badge-purple">Passo a Passo</span>
+    <h2>Match Manual (MatchDialog)</h2>
+    <p>Como vincular manualmente um lançamento a um registro do ERP</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--purple-light); color: var(--purple);">🔗</span>
+      Janela de Match Manual
+    </h3>
+    <div class="module-desc">
+      Ao clicar em <strong>"Link"</strong> em um lançamento pendente, abre-se o MatchDialog. Nessa janela, você vê os dados do lançamento do extrato e pode buscar candidatos no ERP para fazer o vínculo.
+    </div>
+
+    <div class="divider" style="margin: 24px 0;"></div>
+
+    <h3 style="margin-bottom: 16px;">
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">ℹ️</span>
+      Informações do Lançamento
+    </h3>
+    <div class="module-desc">
+      No topo do dialog, são exibidos os dados do lançamento do extrato: <strong>data</strong>, <strong>descrição</strong> e <strong>valor</strong>. Isso ajuda a identificar qual registro do ERP corresponde.
+    </div>
+
+    <div class="divider" style="margin: 24px 0;"></div>
+
+    <h3 style="margin-bottom: 16px;">
+      <span class="module-icon" style="background: var(--warning-light); color: var(--warning);">⚙️</span>
+      Tolerâncias Configuráveis
+    </h3>
+    <div class="module-desc">
+      Você pode ajustar as tolerâncias de busca para encontrar candidatos com pequenas diferenças:
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Tolerância</th>
+          <th>Opções disponíveis</th>
+          <th>Quando usar</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Dias</strong></td>
+          <td>±3, ±7, ±15, ±30</td>
+          <td>Quando a data do banco difere da data registrada no ERP (compensação, fins de semana, etc.)</td>
+        </tr>
+        <tr>
+          <td><strong>Valor</strong></td>
+          <td>Exato, ±5%, ±10%, ±20%</td>
+          <td>Quando há pequenas diferenças de valor (taxas, arredondamentos, descontos)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="divider" style="margin: 24px 0;"></div>
+
+    <h3 style="margin-bottom: 16px;">
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">📋</span>
+      Lista de Candidatos
+    </h3>
+    <div class="module-desc">
+      O sistema exibe até <strong>20 candidatos</strong> que se encaixam nas tolerâncias definidas. Cada candidato mostra:
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Elemento</th>
+          <th>Significado</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Ícone de prédio</strong></td>
+          <td>Candidato é uma Conta a Pagar (débito)</td>
+        </tr>
+        <tr>
+          <td><strong>Ícone de pessoa</strong></td>
+          <td>Candidato é uma Conta a Receber (crédito)</td>
+        </tr>
+        <tr>
+          <td><strong>Nome</strong></td>
+          <td>Fornecedor (se conta a pagar) ou Cliente (se conta a receber)</td>
+        </tr>
+        <tr>
+          <td><strong>Check verde</strong></td>
+          <td>Indica que o valor é exatamente igual ao do extrato</td>
+        </tr>
+        <tr>
+          <td><strong>Detalhes</strong></td>
+          <td>Descrição, data, projeto associado e valor do registro</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="module-desc" style="margin-top: 16px;">
+      Para conciliar, basta <strong>clicar no candidato desejado</strong>. O lançamento será automaticamente vinculado e marcado como "Conciliado".
+    </div>
+
+    <div class="tip-info tip-box">
+      <span class="tip-icon">ℹ️</span>
+      <div>Se não encontrar candidatos, tente <strong>aumentar as tolerâncias</strong> (mais dias ou porcentagem de valor). Se ainda assim não aparecer nada, pode ser que a conta a pagar/receber ainda não foi registrada no sistema.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 5. AUTO-MATCH ========== -->
+<div class="container page-break" id="auto-match">
+  <div class="section-header">
+    <span class="badge badge-purple">Passo a Passo</span>
+    <h2>Auto-Match</h2>
+    <p>Conciliação automática para os casos mais simples</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--purple-light); color: var(--purple);">🤖</span>
+      Como funciona o Auto-Match
+    </h3>
+    <div class="module-desc">
+      Na tela de conciliação, há um botão roxo <strong>"Auto-Match"</strong>. Ao clicar, o sistema tenta conciliar automaticamente todos os lançamentos pendentes.
+    </div>
+
+    <div class="steps">
+      <div class="steps-title">Regras do Auto-Match</div>
+
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Processa todos os pendentes</h4>
+          <p>O Auto-Match percorre cada lançamento que ainda está pendente no extrato.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Busca candidatos com ±3 dias e valor exato</h4>
+          <p>Para cada lançamento, busca no ERP registros com no máximo 3 dias de diferença e valor exatamente igual.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h4>Concilia somente se houver 1 único match</h4>
+          <p>Só faz a conciliação automática quando encontra <strong>exatamente 1 candidato</strong> com valor exato. Se houver 0 ou 2+ candidatos, o lançamento fica pendente para match manual.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">4</div>
+        <div class="step-content">
+          <h4>Resultado</h4>
+          <p>Ao terminar, o sistema informa quantos lançamentos foram conciliados automaticamente e quantos ficaram pendentes.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tip-success tip-box">
+      <span class="tip-icon">✅</span>
+      <div><strong>Use o Auto-Match primeiro!</strong> Ele resolve os casos óbvios (valor exato, data próxima, candidato único). Depois, faça o match manual dos que sobraram.</div>
+    </div>
+
+    <div class="workflow-box">
+      <h4>Fluxo Recomendado de Conciliação</h4>
+      <div class="workflow-steps">
+        <div class="workflow-step-item">
+          <div class="ws-num">1</div>
+          <div>
+            <div class="ws-module">Importação</div>
+            <div class="ws-text">Importe o extrato (OFX ou CSV)</div>
+          </div>
+        </div>
+        <div class="workflow-step-item">
+          <div class="ws-num">2</div>
+          <div>
+            <div class="ws-module">Auto-Match</div>
+            <div class="ws-text">Rode o Auto-Match para resolver os casos simples</div>
+          </div>
+        </div>
+        <div class="workflow-step-item">
+          <div class="ws-num">3</div>
+          <div>
+            <div class="ws-module">Match Manual</div>
+            <div class="ws-text">Resolva os pendentes manualmente (ajustando tolerâncias se necessário)</div>
+          </div>
+        </div>
+        <div class="workflow-step-item">
+          <div class="ws-num">4</div>
+          <div>
+            <div class="ws-module">Ignorar</div>
+            <div class="ws-text">Marque como "Ignorado" os lançamentos irrelevantes (taxas, transferências internas)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 6. O QUE ACONTECE AO CONCILIAR ========== -->
+<div class="container page-break" id="o-que-acontece">
+  <div class="section-header">
+    <span class="badge badge-blue">Funcionamento</span>
+    <h2>O que acontece ao conciliar</h2>
+    <p>Efeitos da conciliação nos registros do ERP</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">⚡</span>
+      Efeitos da conciliação
+    </h3>
+    <div class="module-desc">
+      Quando você vincula um lançamento do extrato a um registro do ERP, várias coisas acontecem automaticamente:
+    </div>
+
+    <div class="divider" style="margin: 24px 0;"></div>
+
+    <h3 style="margin-bottom: 12px;">Lançamento do Extrato</h3>
+    <div class="flow-diagram">
+      <span class="flow-step flow-pending">Pendente</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step flow-done">Conciliado</span>
+    </div>
+    <div class="module-desc">O status do lançamento muda de "Pendente" para "Conciliado".</div>
+
+    <div class="divider" style="margin: 24px 0;"></div>
+
+    <h3 style="margin-bottom: 12px;">Se vinculou a uma Conta a Pagar (débito)</h3>
+    <div class="flow-diagram">
+      <span class="flow-step flow-approved">Pago</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step flow-done">Conciliado</span>
+    </div>
+    <div class="module-desc">A conta a pagar muda para o status "Conciliado", confirmando que o pagamento foi verificado no extrato bancário.</div>
+
+    <div class="divider" style="margin: 24px 0;"></div>
+
+    <h3 style="margin-bottom: 12px;">Se vinculou a uma Conta a Receber (crédito)</h3>
+    <div class="flow-diagram">
+      <span class="flow-step flow-pending">A Receber</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step flow-progress">Cria recebimento</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step flow-done">Conciliado</span>
+    </div>
+    <div class="module-desc">Se a conta estava com status "A Receber", o sistema <strong>cria um recebimento automaticamente</strong> e muda o status para "Conciliado". Ou seja, a conciliação bancária funciona como comprovação de que o dinheiro realmente entrou.</div>
+
+    <div class="tip-warning tip-box">
+      <span class="tip-icon">⚠️</span>
+      <div><strong>Ao desfazer uma conciliação</strong>, a conta volta ao status anterior: "Pago" (para contas a pagar) ou "Recebido" (para contas a receber). O vínculo é desfeito e o lançamento volta para "Pendente".</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 7. HISTÓRICO DE EXTRATOS ========== -->
+<div class="container page-break" id="historico">
+  <div class="section-header">
+    <span class="badge badge-blue">Funcionamento</span>
+    <h2>Histórico de Extratos</h2>
+    <p>Consulte e gerencie os extratos já importados</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">📚</span>
+      Aba "Histórico"
+    </h3>
+    <div class="module-desc">
+      A aba "Histórico" mostra todos os extratos que já foram importados no sistema. Cada extrato é exibido em um card com as seguintes informações:
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Informação</th>
+          <th>Descrição</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Arquivo</strong></td><td>Nome do arquivo importado (ex: extrato_jan2026.ofx)</td></tr>
+        <tr><td><strong>Período</strong></td><td>Data inicial e final dos lançamentos do extrato</td></tr>
+        <tr><td><strong>Total de lançamentos</strong></td><td>Quantidade de transações no extrato</td></tr>
+        <tr><td><strong>Saldo</strong></td><td>Saldo do período (créditos - débitos)</td></tr>
+        <tr><td><strong>Importado por</strong></td><td>Nome do usuário que fez a importação</td></tr>
+      </tbody>
+    </table>
+
+    <div class="module-desc" style="margin-top: 16px;">
+      Você pode <strong>excluir um extrato</strong> caso tenha importado o arquivo errado. O sistema pede confirmação antes de excluir.
+    </div>
+
+    <div class="tip-warning tip-box">
+      <span class="tip-icon">⚠️</span>
+      <div>Ao excluir um extrato, todos os lançamentos e conciliações vinculadas a ele também são removidos. Use com cautela.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 8. CONCILIAR POR CONTA E POR EMPRESA ========== -->
+<div class="container page-break" id="conta-empresa">
+  <div class="section-header">
+    <span class="badge badge-blue">Funcionamento</span>
+    <h2>Conciliar por Conta e por Empresa</h2>
+    <p>Como organizar a conciliação quando há múltiplas contas e CNPJs</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">🏢</span>
+      Organização por Conta Bancária
+    </h3>
+    <div class="module-desc">
+      No ERP naSala, cada conta bancária pertence a uma <strong>empresa (CNPJ)</strong>. Quando você importa um extrato, ele fica vinculado a uma conta específica. Portanto, a conciliação é <strong>naturalmente separada por conta e por empresa</strong>.
+    </div>
+
+    <div class="steps">
+      <div class="steps-title">Regras importantes</div>
+
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Sempre selecione a conta bancária correta</h4>
+          <p>Ao importar o extrato, escolha exatamente a conta de onde veio o arquivo. Isso garante que o sistema busque candidatos corretos.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Separação automática por empresa</h4>
+          <p>Como cada conta pertence a um CNPJ, ao conciliar uma conta você está automaticamente conciliando aquela empresa.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h4>Mantenha uma frequência regular</h4>
+          <p>Importe os extratos de todas as contas na mesma frequência: semanal ou quinzenal. Isso mantém a conciliação em dia e evita acúmulo.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tip-success tip-box">
+      <span class="tip-icon">✅</span>
+      <div><strong>Dica de organização:</strong> defina um dia fixo (ex: toda segunda-feira) para importar os extratos de todas as contas bancárias e fazer a conciliação. Assim, nada fica acumulado.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== SALDO INICIAL DAS CONTAS BANCÁRIAS ========== -->
+<div class="container page-break" id="saldo-inicial">
+  <div class="section-header">
+    <span class="badge badge-green">Funcionamento</span>
+    <h2>Saldo Inicial das Contas Bancárias</h2>
+    <p>Como registrar o saldo que já existia nas contas antes de usar o ERP</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">💰</span>
+      Por que cadastrar o saldo inicial?
+    </h3>
+    <div class="module-desc">
+      Quando a empresa começa a usar o ERP, as contas bancárias já possuem saldos. Para que o <strong>Fluxo de Caixa</strong> e os relatórios financeiros reflitam a realidade, é necessário informar ao sistema qual era o saldo de cada conta no momento em que vocês começaram a operar.
+    </div>
+
+    <div class="module-desc">
+      Sem o saldo inicial, o sistema considera que todas as contas começaram do zero — o que faria os relatórios mostrarem valores incorretos.
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">📝</span>
+      Como cadastrar o saldo inicial
+    </h3>
+
+    <div class="steps">
+      <div class="steps-title">Passo a passo</div>
+
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Acesse Cadastros → Contas Bancárias</h4>
+          <p>No menu lateral, clique em Cadastros e depois em Contas Bancárias.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Edite a conta desejada</h4>
+          <p>Clique no ícone de lápis (editar) na linha da conta bancária que você quer atualizar. Se a conta ainda não existe, clique em "Nova Conta" para criar.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h4>Preencha o campo "Saldo Inicial (R$)"</h4>
+          <p>Role até a seção de saldo. Informe o valor que a conta tinha. Exemplo: se a conta tinha R$ 15.000,00, digite <strong>15000,00</strong> ou <strong>15.000,00</strong>.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">4</div>
+        <div class="step-content">
+          <h4>Preencha a "Data de Referência"</h4>
+          <p>Informe a data em que aquele saldo era válido. Use a data do extrato bancário mais recente. Exemplo: se você consultou o saldo em 01/03/2026, coloque essa data.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">5</div>
+        <div class="step-content">
+          <h4>Salve</h4>
+          <p>Clique em Salvar. O saldo inicial será considerado nos cálculos de fluxo de caixa e relatórios a partir da data informada.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--warning-light); color: var(--warning);">📋</span>
+      Campos do formulário
+    </h3>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Campo</th>
+          <th>O que preencher</th>
+          <th>Exemplo</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Saldo Inicial (R$)</strong></td>
+          <td>O valor em reais que a conta possuía. Aceita decimais com vírgula.</td>
+          <td>15.000,00</td>
+        </tr>
+        <tr>
+          <td><strong>Data de Referência</strong></td>
+          <td>A data em que esse saldo era correto. Geralmente a data do extrato consultado.</td>
+          <td>01/03/2026</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tip-box tip-warning">
+    <span class="tip-icon">⚠️</span>
+    <div>
+      <strong>Atenção:</strong> O saldo inicial deve refletir o valor REAL da conta na data informada. Consulte o extrato bancário para ter certeza do valor exato. Se houver centavos, inclua-os (ex: 15.342,87).
+    </div>
+  </div>
+
+  <div class="tip-box tip-info">
+    <span class="tip-icon">💡</span>
+    <div>
+      <strong>Dica:</strong> Faça isso para TODAS as contas bancárias da empresa de uma vez. Acesse cada conta, informe o saldo e a data. Assim, o Fluxo de Caixa já começa correto desde o primeiro dia de uso do sistema.
+    </div>
+  </div>
+
+  <div class="tip-box tip-success">
+    <span class="tip-icon">✅</span>
+    <div>
+      <strong>Quando atualizar?</strong> O saldo inicial só precisa ser cadastrado UMA VEZ — quando a empresa começa a usar o ERP. Depois disso, o sistema calcula o saldo automaticamente com base nas movimentações (contas a pagar, contas a receber e conciliação bancária).
+    </div>
+  </div>
+
+  <div class="module-card" style="margin-top: 24px;">
+    <h3>
+      <span class="module-icon" style="background: var(--purple-light); color: var(--purple);">🔄</span>
+      E se o saldo mudou depois?
+    </h3>
+    <div class="module-desc">
+      Se você percebeu que o saldo inicial estava errado, basta <strong>editar a conta bancária novamente</strong> e corrigir o valor. O sistema recalcula tudo automaticamente.
+    </div>
+    <div class="module-desc">
+      Se a empresa já estava usando o sistema há algum tempo e quer "zerar" e recomeçar com o saldo atualizado, atualize o saldo inicial com o valor atual e a data de hoje.
+    </div>
+  </div>
+</div>
+
+<!-- ========== 9. PERGUNTAS FREQUENTES ========== -->
+<div class="container page-break" id="faq">
+  <div class="section-header">
+    <span class="badge badge-amber">Referência</span>
+    <h2>Perguntas Frequentes</h2>
+    <p>Dúvidas comuns sobre a conciliação bancária</p>
+  </div>
+
+  <div class="faq-item">
+    <h4>"O Auto-Match não encontrou nada"</h4>
+    <p>Isso pode acontecer por diferença de data (mais de 3 dias entre o extrato e o registro no ERP) ou por diferença de valor (centavos, taxas, descontos). Nesse caso, use o <strong>match manual</strong> e aumente as tolerâncias: tente ±7 ou ±15 dias, e ±5% ou ±10% de valor.</p>
+  </div>
+
+  <div class="faq-item">
+    <h4>"O lançamento não tem nenhum candidato"</h4>
+    <p>Provavelmente a despesa ou receita ainda <strong>não foi cadastrada no sistema</strong>. Crie primeiro a Conta a Pagar (para débitos) ou a Conta a Receber (para créditos) no módulo correspondente. Depois volte à conciliação e tente novamente.</p>
+  </div>
+
+  <div class="faq-item">
+    <h4>"Posso importar o mesmo extrato duas vezes?"</h4>
+    <p>Sim, tecnicamente é possível, mas isso vai gerar <strong>lançamentos duplicados</strong>. Se importou por engano, vá ao Histórico, exclua o extrato duplicado e mantenha apenas o correto.</p>
+  </div>
+
+  <div class="faq-item">
+    <h4>"O que são lançamentos ignorados?"</h4>
+    <p>São movimentações do extrato que <strong>não precisam de vínculo</strong> com registros do ERP. Exemplos: transferências entre contas próprias da empresa, taxas bancárias que não foram registradas como despesa, ou ajustes do banco. Marcar como "Ignorado" indica que você revisou o lançamento e decidiu que não precisa de conciliação.</p>
+  </div>
+
+  <div class="faq-item">
+    <h4>"Como desfazer tudo?"</h4>
+    <p>Não existe um botão para desfazer tudo de uma vez. Você precisa clicar no <strong>ícone de desfazer</strong> em cada lançamento individualmente. Isso é proposital para evitar desfazer conciliações corretas por acidente.</p>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="tip-info tip-box">
+    <span class="tip-icon">ℹ️</span>
+    <div>Ficou com alguma dúvida que não está aqui? Fale com o time de suporte ou consulte o <strong>Assistente IA</strong> dentro do ERP (menu lateral, ícone de chat).</div>
+  </div>
+</div>
+
+</body>
+</html>

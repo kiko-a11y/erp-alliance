@@ -29,6 +29,7 @@ import type { NFData } from '@/lib/parseNFeXML'
 import { useAuth } from '@/contexts/AuthContext'
 import { useEmpresasSelect } from '@/modules/empresas/useEmpresas'
 import { useBusinessUnitsSelect, useProjetosFiltered, useClientesByBU } from '@/modules/contas-a-pagar/useContasPagar'
+import { usePlanoContasAdmin } from '@/modules/configuracoes/useConfiguracoes'
 import {
   useContaReceber,
   useCreateContaReceber,
@@ -71,10 +72,12 @@ const TIPOS_RECEITA_PADRAO = [
 // ---------- Form ----------
 
 interface FormData {
+  tipo_lancamento: 'projeto' | 'administrativa'
   empresa_id: string
   bu_id: string
   projeto_id: string
   cliente_id: string
+  plano_contas_admin_id: string
   tipo_receita: string
   tipo_receita_detalhe: string
   descricao: string
@@ -100,10 +103,12 @@ interface FormData {
 }
 
 const INITIAL_FORM: FormData = {
+  tipo_lancamento: 'projeto',
   empresa_id: '',
   bu_id: '',
   projeto_id: '',
   cliente_id: '',
+  plano_contas_admin_id: '',
   tipo_receita: '',
   tipo_receita_detalhe: '',
   descricao: '',
@@ -149,6 +154,8 @@ export default function ContaReceberForm() {
   const { data: empresas } = useEmpresasSelect()
   const { data: projetos } = useProjetosFiltered(form.bu_id || undefined, form.cliente_id || undefined)
   const { data: receitaTipos } = useReceitaTipos(form.projeto_id || undefined)
+  const { data: planoContas } = usePlanoContasAdmin()
+  const planoContasReceita = (planoContas ?? []).filter((p: any) => p.tipo === 'receita')
 
   // Carregar dados da conta existente
   useEffect(() => {
@@ -157,10 +164,12 @@ export default function ContaReceberForm() {
         (t) => t.toLowerCase() === (contaExistente.tipo_receita || '').toLowerCase()
       )
       setForm({
+        tipo_lancamento: (contaExistente as any).tipo_lancamento || (contaExistente.projeto_id ? 'projeto' : 'administrativa'),
         empresa_id: (contaExistente as any).empresa_id || '',
         bu_id: contaExistente.bu_id || '',
         projeto_id: contaExistente.projeto_id || '',
         cliente_id: contaExistente.cliente_id || '',
+        plano_contas_admin_id: (contaExistente as any).plano_contas_admin_id || '',
         tipo_receita: tipoConhecido ? contaExistente.tipo_receita : 'Outras receitas',
         tipo_receita_detalhe: tipoConhecido ? '' : contaExistente.tipo_receita || '',
         descricao: contaExistente.descricao || '',
@@ -292,7 +301,10 @@ export default function ContaReceberForm() {
     setErro('')
 
     if (!form.bu_id) { setErro('Selecione a BU.'); return }
-    if (!form.tipo_receita) { setErro('Selecione o tipo de receita.'); return }
+    if (form.tipo_lancamento === 'administrativa' && !form.plano_contas_admin_id) {
+      setErro('Selecione o plano de contas.'); return
+    }
+    if (form.tipo_lancamento === 'projeto' && !form.tipo_receita) { setErro('Selecione o tipo de receita.'); return }
     if (form.tipo_receita === 'Outras receitas' && !form.tipo_receita_detalhe.trim()) {
       setErro('Descreva o tipo de receita em "Outras receitas".'); return
     }
@@ -316,8 +328,10 @@ export default function ContaReceberForm() {
           id: id!,
           empresa_id: form.empresa_id || undefined,
           bu_id: form.bu_id,
-          projeto_id: form.projeto_id || undefined,
-          cliente_id: form.cliente_id && form.cliente_id !== 'interno' ? form.cliente_id : undefined,
+          tipo_lancamento: form.tipo_lancamento,
+          projeto_id: form.tipo_lancamento === 'projeto' ? form.projeto_id || undefined : undefined,
+          cliente_id: form.tipo_lancamento === 'projeto' && form.cliente_id && form.cliente_id !== 'interno' ? form.cliente_id : undefined,
+          plano_contas_admin_id: form.tipo_lancamento === 'administrativa' ? form.plano_contas_admin_id || undefined : undefined,
           tipo_receita: tipoReceitaFinal,
           descricao: form.descricao,
           valor: valorCentavos,
@@ -334,8 +348,10 @@ export default function ContaReceberForm() {
         const inputs: ContaReceberInsert[] = parcelasPreview.map((p) => ({
           empresa_id: form.empresa_id || undefined,
           bu_id: form.bu_id,
-          projeto_id: form.projeto_id || undefined,
-          cliente_id: form.cliente_id && form.cliente_id !== 'interno' ? form.cliente_id : undefined,
+          tipo_lancamento: form.tipo_lancamento,
+          projeto_id: form.tipo_lancamento === 'projeto' ? form.projeto_id || undefined : undefined,
+          cliente_id: form.tipo_lancamento === 'projeto' && form.cliente_id && form.cliente_id !== 'interno' ? form.cliente_id : undefined,
+          plano_contas_admin_id: form.tipo_lancamento === 'administrativa' ? form.plano_contas_admin_id || undefined : undefined,
           tipo_receita: tipoReceitaFinal,
           descricao: form.descricao,
           valor: p.valor,
@@ -369,8 +385,10 @@ export default function ContaReceberForm() {
         const input: ContaReceberInsert = {
           empresa_id: form.empresa_id || undefined,
           bu_id: form.bu_id,
-          projeto_id: form.projeto_id || undefined,
-          cliente_id: form.cliente_id && form.cliente_id !== 'interno' ? form.cliente_id : undefined,
+          tipo_lancamento: form.tipo_lancamento,
+          projeto_id: form.tipo_lancamento === 'projeto' ? form.projeto_id || undefined : undefined,
+          cliente_id: form.tipo_lancamento === 'projeto' && form.cliente_id && form.cliente_id !== 'interno' ? form.cliente_id : undefined,
+          plano_contas_admin_id: form.tipo_lancamento === 'administrativa' ? form.plano_contas_admin_id || undefined : undefined,
           tipo_receita: tipoReceitaFinal,
           descricao: form.descricao,
           valor: valorCentavos,
@@ -488,7 +506,37 @@ export default function ContaReceberForm() {
             </Select>
           </div>
 
-          {/* BU + Cliente + Projeto (cascading) */}
+          {/* Tipo de lançamento */}
+          <div className="flex gap-4">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="radio"
+                name="tipo_lancamento"
+                checked={form.tipo_lancamento === 'projeto'}
+                onChange={() => {
+                  updateField('tipo_lancamento', 'projeto')
+                  setForm((prev) => ({ ...prev, plano_contas_admin_id: '' }))
+                }}
+                className="accent-slate-800"
+              />
+              <span className="text-sm">Receita de Projeto</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="radio"
+                name="tipo_lancamento"
+                checked={form.tipo_lancamento === 'administrativa'}
+                onChange={() => {
+                  updateField('tipo_lancamento', 'administrativa')
+                  setForm((prev) => ({ ...prev, projeto_id: '', cliente_id: '' }))
+                }}
+                className="accent-slate-800"
+              />
+              <span className="text-sm">Receita Administrativa</span>
+            </label>
+          </div>
+
+          {/* BU + Cliente + Projeto (cascading) — só pra receita de projeto */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
               <Label>BU *</Label>
@@ -504,44 +552,64 @@ export default function ContaReceberForm() {
               </Select>
             </div>
 
-            <div className="space-y-1.5">
-              <Label>Cliente</Label>
-              <Select
-                value={form.cliente_id}
-                onValueChange={(v) => updateField('cliente_id', v)}
-                disabled={!form.bu_id}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecionar..." />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="interno">Cliente Interno</SelectItem>
-                  {clientes?.map((c) => (
-                    <SelectItem key={c.id} value={c.id}>{c.razao_social}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label>Projeto</Label>
-              <Select
-                value={form.projeto_id || 'nenhum'}
-                onValueChange={(v) => updateField('projeto_id', v === 'nenhum' ? '' : v)}
-                disabled={!form.bu_id}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecionar..." />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="nenhum">Sem projeto (receita geral)</SelectItem>
-                  {projetos?.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>{p.nome}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <p className="text-xs text-slate-400">Opcional. Deixe vazio para receitas da propria naSala.</p>
-            </div>
+            {form.tipo_lancamento === 'projeto' ? (
+              <>
+                <div className="space-y-1.5">
+                  <Label>Cliente</Label>
+                  <Select
+                    value={form.cliente_id}
+                    onValueChange={(v) => updateField('cliente_id', v)}
+                    disabled={!form.bu_id}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecionar..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="interno">Cliente Interno</SelectItem>
+                      {clientes?.map((c) => (
+                        <SelectItem key={c.id} value={c.id}>{c.razao_social}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Projeto</Label>
+                  <Select
+                    value={form.projeto_id || 'nenhum'}
+                    onValueChange={(v) => updateField('projeto_id', v === 'nenhum' ? '' : v)}
+                    disabled={!form.bu_id}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecionar..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="nenhum">Sem projeto (receita geral)</SelectItem>
+                      {projetos?.map((p) => (
+                        <SelectItem key={p.id} value={p.id}>{p.nome}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </>
+            ) : (
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label>Plano de Contas *</Label>
+                <Select
+                  value={form.plano_contas_admin_id}
+                  onValueChange={(v) => updateField('plano_contas_admin_id', v)}
+                  disabled={!form.bu_id}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecionar categoria..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {planoContasReceita.map((p: any) => (
+                      <SelectItem key={p.id} value={p.id}>{p.codigo} — {p.nome}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
           </div>
 
           {/* Tipo receita */}

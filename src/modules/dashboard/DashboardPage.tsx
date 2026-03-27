@@ -22,8 +22,11 @@ import EvolucaoFaturamento from './components/EvolucaoFaturamento'
 import ProximosVencimentos from './components/ProximosVencimentos'
 import ProximosRecebimentos from './components/ProximosRecebimentos'
 import ProjetosAtivos from './components/ProjetosAtivos'
+import InsightsIA from './components/InsightsIA'
+import { useInsightsIA } from './useInsightsIA'
 
 const ROLES_FINANCEIRO_UP = ['financeiro', 'gerente', 'diretoria']
+const ROLES_DIRETORIA = ['diretoria']
 
 export default function DashboardPage() {
   const { user } = useAuth()
@@ -47,6 +50,21 @@ export default function DashboardPage() {
   const buNome = buSelecionada
     ? bus.data?.find((b) => b.id === buSelecionada)?.nome ?? 'BU'
     : null
+
+  const podeVerIA = user ? ROLES_DIRETORIA.includes(user.role) : false
+
+  const insightsIA = useInsightsIA(
+    {
+      kpis: kpisComparativo.data ?? undefined,
+      margemMedia,
+      vencimentos: vencimentos.data,
+      recebimentos: recebimentos.data,
+      projetosAtivos: projetosAtivos.data?.projetos,
+      fluxoResumo: undefined, // fluxo returns periodos, not resumo — skip for now
+      buNome,
+    },
+    podeVerIA && !kpisComparativo.isLoading
+  )
 
   return (
     <div className="space-y-6">
@@ -92,6 +110,17 @@ export default function DashboardPage() {
       {/* Seções financeiras — visíveis apenas para financeiro, gerente, diretoria */}
       {podeVerFinanceiro && (
         <>
+          {/* Insights IA — somente diretoria */}
+          {podeVerIA && (
+            <InsightsIA
+              insights={insightsIA.data}
+              isLoading={insightsIA.isLoading}
+              isError={insightsIA.isError}
+              onRefresh={() => insightsIA.refetch()}
+              isRefreshing={insightsIA.isFetching && !insightsIA.isLoading}
+            />
+          )}
+
           {/* KPI Cards com comparativo mês anterior */}
           <KPICards data={kpisComparativo.data} margemMedia={margemMedia} isLoading={kpisComparativo.isLoading} />
 

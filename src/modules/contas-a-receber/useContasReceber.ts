@@ -9,6 +9,8 @@ export interface ContaReceberInsert {
   cliente_id?: string
   projeto_id?: string
   bu_id: string
+  tipo_lancamento?: string
+  plano_contas_admin_id?: string
   tipo_receita: string
   descricao: string
   valor: number // centavos

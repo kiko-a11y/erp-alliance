@@ -1,0 +1,1695 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guia Fluxos — ERP naSala</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+    :root {
+      --primary: #1e293b;
+      --accent: #2563eb;
+      --accent-light: #dbeafe;
+      --success: #059669;
+      --success-light: #d1fae5;
+      --warning: #d97706;
+      --warning-light: #fef3c7;
+      --danger: #dc2626;
+      --danger-light: #fee2e2;
+      --purple: #7c3aed;
+      --purple-light: #ede9fe;
+      --cyan: #0891b2;
+      --cyan-light: #cffafe;
+      --gray-50: #f8fafc;
+      --gray-100: #f1f5f9;
+      --gray-200: #e2e8f0;
+      --gray-300: #cbd5e1;
+      --gray-500: #64748b;
+      --gray-700: #334155;
+      --gray-800: #1e293b;
+      --gray-900: #0f172a;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      color: var(--gray-800);
+      line-height: 1.6;
+      background: #fff;
+    }
+
+    /* ===== PRINT ===== */
+    @media print {
+      body { font-size: 11pt; }
+      .page-break { page-break-before: always; }
+      .no-print { display: none !important; }
+      .cover { min-height: 100vh; }
+      section { page-break-inside: avoid; }
+      .step-card { page-break-inside: avoid; }
+    }
+
+    /* ===== COVER ===== */
+    .cover {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1e293b 0%, #334155 50%, #475569 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      text-align: center;
+      padding: 60px 40px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cover::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -30%;
+      width: 80%;
+      height: 200%;
+      background: radial-gradient(ellipse, rgba(37,99,235,0.15) 0%, transparent 70%);
+    }
+
+    .cover-logo {
+      width: 120px;
+      height: 120px;
+      background: rgba(255,255,255,0.1);
+      border: 3px solid rgba(255,255,255,0.2);
+      border-radius: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+      font-weight: 800;
+      margin-bottom: 40px;
+      backdrop-filter: blur(10px);
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover h1 {
+      font-size: 56px;
+      font-weight: 800;
+      letter-spacing: -2px;
+      margin-bottom: 12px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover h1 span { color: #60a5fa; }
+
+    .cover .subtitle {
+      font-size: 22px;
+      font-weight: 300;
+      color: #94a3b8;
+      margin-bottom: 60px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover-info {
+      display: flex;
+      gap: 40px;
+      font-size: 14px;
+      color: #94a3b8;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover-info strong { color: #e2e8f0; }
+
+    /* ===== LAYOUT ===== */
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 40px 32px;
+    }
+
+    /* ===== TOC ===== */
+    .toc {
+      padding: 60px 32px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .toc h2 {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--gray-900);
+      margin-bottom: 32px;
+      padding-bottom: 16px;
+      border-bottom: 3px solid var(--accent);
+    }
+
+    .toc-section {
+      margin-bottom: 24px;
+    }
+
+    .toc-section-title {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .toc-items {
+      list-style: none;
+    }
+
+    .toc-items li {
+      padding: 6px 0;
+      border-bottom: 1px solid var(--gray-100);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .toc-items li a {
+      text-decoration: none;
+      color: var(--gray-700);
+      font-size: 15px;
+    }
+
+    .toc-items li a:hover { color: var(--accent); }
+
+    .toc-page {
+      font-size: 13px;
+      color: var(--gray-500);
+      font-weight: 500;
+    }
+
+    /* ===== SECTION HEADERS ===== */
+    .section-header {
+      padding: 40px 0 24px;
+      margin-bottom: 32px;
+      border-bottom: 2px solid var(--gray-200);
+    }
+
+    .section-header .badge {
+      display: inline-block;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+    }
+
+    .badge-blue { background: var(--accent-light); color: var(--accent); }
+    .badge-green { background: var(--success-light); color: var(--success); }
+    .badge-purple { background: var(--purple-light); color: var(--purple); }
+    .badge-amber { background: var(--warning-light); color: var(--warning); }
+    .badge-red { background: var(--danger-light); color: var(--danger); }
+    .badge-cyan { background: var(--cyan-light); color: var(--cyan); }
+
+    .section-header h2 {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--gray-900);
+      letter-spacing: -0.5px;
+    }
+
+    .section-header p {
+      font-size: 16px;
+      color: var(--gray-500);
+      margin-top: 4px;
+    }
+
+    /* ===== ROLE BANNER ===== */
+    .role-banner {
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 32px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .role-banner .role-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .role-banner .role-text h4 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--gray-800);
+    }
+
+    .role-banner .role-text p {
+      font-size: 13px;
+      color: var(--gray-500);
+    }
+
+    /* ===== MODULE CARD ===== */
+    .module-card {
+      background: white;
+      border: 1px solid var(--gray-200);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 28px;
+    }
+
+    .module-card h3 {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--gray-900);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .module-card h3 .module-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .module-card .module-path {
+      font-size: 12px;
+      color: var(--gray-500);
+      margin-bottom: 16px;
+      font-family: monospace;
+    }
+
+    .module-card .module-desc {
+      font-size: 15px;
+      color: var(--gray-700);
+      margin-bottom: 20px;
+      line-height: 1.7;
+    }
+
+    /* ===== STEPS ===== */
+    .steps {
+      margin-bottom: 20px;
+    }
+
+    .steps-title {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+
+    .step-card {
+      display: flex;
+      gap: 14px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--gray-100);
+    }
+
+    .step-card:last-child { border-bottom: none; }
+
+    .step-number {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .step-content h4 {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--gray-800);
+    }
+
+    .step-content p {
+      font-size: 13px;
+      color: var(--gray-500);
+      margin-top: 2px;
+    }
+
+    /* ===== TIP BOX ===== */
+    .tip-box {
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin: 16px 0;
+      font-size: 13px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .tip-box .tip-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+
+    .tip-info { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+    .tip-warning { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+    .tip-success { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+    .tip-danger { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+
+    /* ===== FIELD TABLE ===== */
+    .field-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+      font-size: 13px;
+    }
+
+    .field-table th {
+      text-align: left;
+      padding: 10px 14px;
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      font-weight: 600;
+      color: var(--gray-700);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .field-table td {
+      padding: 8px 14px;
+      border: 1px solid var(--gray-200);
+      color: var(--gray-700);
+    }
+
+    .field-table tr:nth-child(even) td {
+      background: var(--gray-50);
+    }
+
+    /* ===== STATUS FLOW ===== */
+    .flow-diagram {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin: 16px 0;
+      padding: 16px;
+      background: var(--gray-50);
+      border-radius: 10px;
+    }
+
+    .flow-step {
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .flow-arrow {
+      color: var(--gray-300);
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .flow-pending { background: #e2e8f0; color: #475569; }
+    .flow-progress { background: #fef3c7; color: #92400e; }
+    .flow-approved { background: #dbeafe; color: #1d4ed8; }
+    .flow-done { background: #d1fae5; color: #065f46; }
+    .flow-error { background: #fee2e2; color: #991b1b; }
+
+    /* ===== DIVIDER ===== */
+    .divider {
+      height: 1px;
+      background: var(--gray-200);
+      margin: 48px 0;
+    }
+
+    /* ===== GLOSSARY TABLE ===== */
+    .glossary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    .glossary-item {
+      padding: 12px 16px;
+      background: var(--gray-50);
+      border-radius: 8px;
+      border: 1px solid var(--gray-100);
+    }
+
+    .glossary-item strong {
+      display: block;
+      font-size: 13px;
+      color: var(--gray-800);
+      margin-bottom: 2px;
+    }
+
+    .glossary-item span {
+      font-size: 12px;
+      color: var(--gray-500);
+    }
+
+    /* ===== WORKFLOW DIAGRAM ===== */
+    .workflow-box {
+      border: 2px solid var(--gray-200);
+      border-radius: 12px;
+      padding: 24px;
+      margin: 20px 0;
+      background: var(--gray-50);
+    }
+
+    .workflow-box h4 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gray-800);
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .workflow-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .workflow-step-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      background: white;
+      border-radius: 8px;
+      border: 1px solid var(--gray-200);
+    }
+
+    .workflow-step-item .ws-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .workflow-step-item .ws-module {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+
+    .workflow-step-item .ws-text {
+      font-size: 13px;
+      color: var(--gray-700);
+    }
+
+    /* ===== FAQ ===== */
+    .faq-item {
+      padding: 16px 0;
+      border-bottom: 1px solid var(--gray-100);
+    }
+
+    .faq-item:last-child { border-bottom: none; }
+
+    .faq-question {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gray-800);
+      margin-bottom: 6px;
+    }
+
+    .faq-answer {
+      font-size: 14px;
+      color: var(--gray-500);
+      line-height: 1.7;
+    }
+
+    /* ===== KANBAN PREVIEW ===== */
+    .kanban-preview {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding: 16px 0;
+      margin: 16px 0;
+    }
+
+    .kanban-col {
+      min-width: 160px;
+      border-radius: 10px;
+      padding: 12px;
+      flex-shrink: 0;
+    }
+
+    .kanban-col-header {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+
+    .kanban-card-mini {
+      background: white;
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-bottom: 6px;
+      font-size: 11px;
+      color: var(--gray-700);
+      border: 1px solid rgba(0,0,0,0.06);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+
+    /* ===== STAT CARDS PREVIEW ===== */
+    .stat-cards {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    .stat-card {
+      padding: 14px;
+      border-radius: 10px;
+      text-align: center;
+      border: 1px solid;
+    }
+
+    .stat-card .stat-value {
+      font-size: 22px;
+      font-weight: 800;
+      margin-bottom: 2px;
+    }
+
+    .stat-card .stat-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ========== CAPA ========== -->
+<div class="cover">
+  <div class="cover-logo">nS</div>
+  <h1>Guia <span>Fluxos</span></h1>
+  <p class="subtitle">Gestao de operacoes e tarefas com kanban</p>
+  <div class="cover-info">
+    <div><strong>ERP naSala</strong></div>
+    <div>Versao 1.0</div>
+    <div>Marco 2026</div>
+  </div>
+</div>
+
+<!-- ========== SUMARIO ========== -->
+<div class="toc page-break">
+  <h2>Sumario</h2>
+
+  <div class="toc-section">
+    <div class="toc-section-title">Conceitos</div>
+    <ul class="toc-items">
+      <li><a href="#o-que-sao">O que sao os Fluxos</a></li>
+      <li><a href="#visualizacoes">Visualizacoes (Board e Lista)</a></li>
+      <li><a href="#estatisticas">Cards de Estatisticas</a></li>
+      <li><a href="#filtros">Filtros e Ordenacao</a></li>
+    </ul>
+  </div>
+
+  <div class="toc-section">
+    <div class="toc-section-title">Estrutura</div>
+    <ul class="toc-items">
+      <li><a href="#grupos">Grupos do Kanban</a></li>
+      <li><a href="#card-operacao">Card da Operacao</a></li>
+      <li><a href="#status-operacao">Status da Operacao</a></li>
+    </ul>
+  </div>
+
+  <div class="toc-section">
+    <div class="toc-section-title">Operacoes</div>
+    <ul class="toc-items">
+      <li><a href="#criar-operacao">Criar Nova Operacao</a></li>
+      <li><a href="#detalhes">Pagina de Detalhes</a></li>
+      <li><a href="#tarefas">Tarefas</a></li>
+      <li><a href="#chat">Chat da Operacao</a></li>
+      <li><a href="#importar">Importar do Excel</a></li>
+    </ul>
+  </div>
+
+  <div class="toc-section">
+    <div class="toc-section-title">Referencia</div>
+    <ul class="toc-items">
+      <li><a href="#faq">Perguntas Frequentes</a></li>
+    </ul>
+  </div>
+</div>
+
+<!-- ========== 1. O QUE SAO OS FLUXOS ========== -->
+<div class="container page-break" id="o-que-sao">
+  <div class="section-header">
+    <span class="badge badge-blue">Conceito</span>
+    <h2>O que sao os Fluxos</h2>
+    <p>Quadros Kanban para gerenciar as operacoes da empresa</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">&#9776;</span>
+      Fluxos (Operacoes)
+    </h3>
+    <div class="module-path">Menu: Principal &gt; Operacoes</div>
+    <div class="module-desc">
+      Os Fluxos sao quadros estilo Kanban para gerenciar as operacoes (eventos e projetos) da empresa.
+      Cada BU (Business Unit) tem seu proprio fluxo independente, organizando as operacoes por grupos (colunas).
+    </div>
+
+    <div class="glossary-grid">
+      <div class="glossary-item">
+        <strong>Fluxo nSco</strong>
+        <span>Operacoes de eventos corporativos (BH e SP)</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Fluxo nS Eventos</strong>
+        <span>Operacoes de eventos proprios</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Fluxo Cidade</strong>
+        <span>Operacoes de eventos urbanos e festivais</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Fluxo Complex</strong>
+        <span>Operacoes da vertical Complex</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>O que cada operacao pode ter</h3>
+    <div class="module-desc">
+      Dentro de cada operacao voce encontra tudo que precisa para gerenciar o evento ou projeto:
+    </div>
+    <div class="glossary-grid">
+      <div class="glossary-item">
+        <strong>Equipe (Squad)</strong>
+        <span>Pessoas distribuidas por funcao</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Tarefas</strong>
+        <span>Checklist por categoria com responsaveis</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Chat</strong>
+        <span>Comentarios em tempo real com @mencoes</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Briefing</strong>
+        <span>Texto editavel com detalhes da operacao</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Arquivos</strong>
+        <span>Link do Google Drive vinculado</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Projeto</strong>
+        <span>Vinculo automatico com modulo Projetos</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="tip-box tip-info">
+    <span class="tip-icon">&#128161;</span>
+    <div>Quando voce cria um projeto no ERP, uma operacao e criada automaticamente no fluxo da BU correspondente. Da mesma forma, ao criar uma operacao com BU selecionada, o projeto e criado automaticamente.</div>
+  </div>
+</div>
+
+<!-- ========== 2. VISUALIZACOES ========== -->
+<div class="container page-break" id="visualizacoes">
+  <div class="section-header">
+    <span class="badge badge-blue">Navegacao</span>
+    <h2>Visualizacoes</h2>
+    <p>Board (Kanban) e Lista — escolha a que preferir</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">&#9638;</span>
+      Board (Kanban)
+    </h3>
+    <div class="module-desc">
+      Visao padrao. Os cards das operacoes sao organizados em colunas por grupo (Validacao, Proximos Eventos, etc.).
+      Ideal para ter uma visao geral rapida do status de todas as operacoes.
+    </div>
+
+    <!-- Kanban preview -->
+    <div class="kanban-preview">
+      <div class="kanban-col" style="background: #f3f0ff;">
+        <div class="kanban-col-header" style="color: #7c3aed;">Validacao</div>
+        <div class="kanban-card-mini">Empresa X | Evento Y</div>
+        <div class="kanban-card-mini">Empresa Z | Lancamento</div>
+      </div>
+      <div class="kanban-col" style="background: #ecfeff;">
+        <div class="kanban-col-header" style="color: #0891b2;">Proximos Eventos</div>
+        <div class="kanban-card-mini">Cliente A | Festival</div>
+        <div class="kanban-card-mini">Cliente B | Conferencia</div>
+        <div class="kanban-card-mini">Cliente C | Workshop</div>
+      </div>
+      <div class="kanban-col" style="background: #ecfdf5;">
+        <div class="kanban-col-header" style="color: #059669;">Entregues</div>
+        <div class="kanban-card-mini">Empresa D | Gala</div>
+      </div>
+      <div class="kanban-col" style="background: #fffbeb;">
+        <div class="kanban-col-header" style="color: #d97706;">Stand By</div>
+        <div class="kanban-card-mini">Empresa E | Parado</div>
+      </div>
+      <div class="kanban-col" style="background: #fef2f2;">
+        <div class="kanban-col-header" style="color: #dc2626;">Cancelados</div>
+        <div class="kanban-card-mini">Empresa F | Cancelou</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--gray-100); color: var(--gray-700);">&#9776;</span>
+      Lista
+    </h3>
+    <div class="module-desc">
+      Visao em tabela com colunas ordenaveis. Mostra: Nome, Cliente, Responsavel, Status, Data e Tarefas (progresso).
+      Ideal para filtrar e ordenar grandes quantidades de operacoes.
+    </div>
+  </div>
+
+  <div class="tip-box tip-info">
+    <span class="tip-icon">&#128260;</span>
+    <div>Para alternar entre Board e Lista, use o botao no canto superior direito da tela de Fluxos.</div>
+  </div>
+</div>
+
+<!-- ========== 3. CARDS DE ESTATISTICAS ========== -->
+<div class="container page-break" id="estatisticas">
+  <div class="section-header">
+    <span class="badge badge-purple">Dashboard</span>
+    <h2>Cards de Estatisticas</h2>
+    <p>Resumo rapido no topo da pagina</p>
+  </div>
+
+  <div class="module-card">
+    <div class="module-desc">
+      No topo do fluxo, voce encontra 5 cards com os totais das operacoes. Eles mostram um panorama instantaneo do seu fluxo:
+    </div>
+
+    <div class="stat-cards">
+      <div class="stat-card" style="background: var(--gray-50); border-color: var(--gray-200);">
+        <div class="stat-value" style="color: var(--gray-800);">24</div>
+        <div class="stat-label" style="color: var(--gray-500);">Total</div>
+      </div>
+      <div class="stat-card" style="background: var(--purple-light); border-color: #c4b5fd;">
+        <div class="stat-value" style="color: var(--purple);">5</div>
+        <div class="stat-label" style="color: var(--purple);">Validacao</div>
+      </div>
+      <div class="stat-card" style="background: var(--cyan-light); border-color: #67e8f9;">
+        <div class="stat-value" style="color: var(--cyan);">12</div>
+        <div class="stat-label" style="color: var(--cyan);">Proximos</div>
+      </div>
+      <div class="stat-card" style="background: var(--success-light); border-color: #6ee7b7;">
+        <div class="stat-value" style="color: var(--success);">5</div>
+        <div class="stat-label" style="color: var(--success);">Entregues</div>
+      </div>
+      <div class="stat-card" style="background: var(--danger-light); border-color: #fca5a5;">
+        <div class="stat-value" style="color: var(--danger);">2</div>
+        <div class="stat-label" style="color: var(--danger);">Atrasados</div>
+      </div>
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Card</th>
+          <th>Cor</th>
+          <th>O que mostra</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Total</strong></td>
+          <td>Cinza</td>
+          <td>Todas as operacoes do fluxo</td>
+        </tr>
+        <tr>
+          <td><strong>Validacao</strong></td>
+          <td>Roxo</td>
+          <td>Operacoes em fase de analise/aprovacao</td>
+        </tr>
+        <tr>
+          <td><strong>Proximos</strong></td>
+          <td>Ciano</td>
+          <td>Proximos eventos confirmados</td>
+        </tr>
+        <tr>
+          <td><strong>Entregues</strong></td>
+          <td>Verde</td>
+          <td>Eventos ja realizados</td>
+        </tr>
+        <tr>
+          <td><strong>Atrasados</strong></td>
+          <td>Vermelho</td>
+          <td>Deadline passou e nao foram entregues</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ========== 4. FILTROS ========== -->
+<div class="container page-break" id="filtros">
+  <div class="section-header">
+    <span class="badge badge-blue">Navegacao</span>
+    <h2>Filtros e Ordenacao</h2>
+    <p>Encontre rapidamente o que precisa</p>
+  </div>
+
+  <div class="module-card">
+    <h3>Filtros disponiveis</h3>
+    <div class="module-desc">
+      Use os filtros para encontrar operacoes especificas dentro do fluxo. Voce pode combinar varios filtros ao mesmo tempo.
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Filtro</th>
+          <th>Descricao</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Busca por texto</strong></td>
+          <td>Pesquise por nome da operacao, cliente ou projeto</td>
+        </tr>
+        <tr>
+          <td><strong>Status</strong></td>
+          <td>Multi-selecao: Validacao, Proximo Evento, Entregue, Standby, Cancelado</td>
+        </tr>
+        <tr>
+          <td><strong>Responsavel</strong></td>
+          <td>Filtrar por pessoa responsavel pela operacao</td>
+        </tr>
+        <tr>
+          <td><strong>Squad</strong></td>
+          <td>Buscar por membro especifico da equipe</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="module-card">
+    <h3>Ordenacao (somente Board)</h3>
+    <div class="module-desc">
+      Na visualizacao Board, voce pode escolher como os cards sao ordenados dentro de cada grupo:
+    </div>
+    <div class="glossary-grid">
+      <div class="glossary-item">
+        <strong>Ordem padrao</strong>
+        <span>Ordem em que foram criados</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Data do evento</strong>
+        <span>Mais proximo primeiro</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Data adicionada</strong>
+        <span>Mais recente primeiro</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Empresa A-Z</strong>
+        <span>Ordem alfabetica por cliente</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="tip-box tip-info">
+    <span class="tip-icon">&#128161;</span>
+    <div>Quando ha filtros ativos, aparece um botao "Limpar filtros" para remover todos de uma vez.</div>
+  </div>
+</div>
+
+<!-- ========== 5. GRUPOS DO KANBAN ========== -->
+<div class="container page-break" id="grupos">
+  <div class="section-header">
+    <span class="badge badge-purple">Estrutura</span>
+    <h2>Grupos do Kanban</h2>
+    <p>As colunas que organizam suas operacoes</p>
+  </div>
+
+  <div class="module-card">
+    <div class="module-desc">
+      Cada fluxo tem 5 grupos (colunas) que representam os estagios de uma operacao. Os cards se movem entre os grupos conforme o status muda.
+    </div>
+
+    <div class="flow-diagram">
+      <span class="flow-step" style="background: var(--purple-light); color: var(--purple);">Validacao</span>
+      <span class="flow-arrow">&rarr;</span>
+      <span class="flow-step" style="background: var(--cyan-light); color: var(--cyan);">Proximos Eventos</span>
+      <span class="flow-arrow">&rarr;</span>
+      <span class="flow-step flow-done">Eventos Entregues</span>
+    </div>
+
+    <div style="display: flex; gap: 6px; margin-bottom: 16px;">
+      <span class="flow-step flow-progress">Stand By</span>
+      <span class="flow-step flow-error">Cancelados</span>
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Grupo</th>
+          <th>Cor</th>
+          <th>Descricao</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Validacao</strong></td>
+          <td style="color: var(--purple);">Roxo</td>
+          <td>Operacoes em fase de analise e aprovacao inicial</td>
+        </tr>
+        <tr>
+          <td><strong>Proximos Eventos</strong></td>
+          <td style="color: var(--cyan);">Ciano</td>
+          <td>Eventos confirmados que estao se aproximando</td>
+        </tr>
+        <tr>
+          <td><strong>Eventos Entregues</strong></td>
+          <td style="color: var(--success);">Verde</td>
+          <td>Eventos que ja foram realizados com sucesso</td>
+        </tr>
+        <tr>
+          <td><strong>Stand By</strong></td>
+          <td style="color: var(--warning);">Ambar</td>
+          <td>Operacoes pausadas, esperando alguma definicao</td>
+        </tr>
+        <tr>
+          <td><strong>Cancelados</strong></td>
+          <td style="color: var(--danger);">Vermelho</td>
+          <td>Operacoes que foram canceladas</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tip-box tip-info">
+    <span class="tip-icon">&#128161;</span>
+    <div>Cada grupo pode ser expandido ou colapsado clicando no header. O header mostra o nome do grupo e a contagem: "X ativos / Y total".</div>
+  </div>
+</div>
+
+<!-- ========== 6. CARD DA OPERACAO ========== -->
+<div class="container page-break" id="card-operacao">
+  <div class="section-header">
+    <span class="badge badge-blue">Interface</span>
+    <h2>Card da Operacao</h2>
+    <p>O que voce ve em cada card no board</p>
+  </div>
+
+  <div class="module-card">
+    <div class="module-desc">
+      Cada card no board mostra um resumo compacto da operacao. Clique no card para abrir a pagina de detalhes completa.
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Elemento</th>
+          <th>Descricao</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Titulo</strong></td>
+          <td>Cliente | Projeto</td>
+        </tr>
+        <tr>
+          <td><strong>Equipe</strong></td>
+          <td>Membros organizados por funcao (Planejamento, Criacao, Producao, etc.)</td>
+        </tr>
+        <tr>
+          <td><strong>Progresso de tarefas</strong></td>
+          <td>"X/Y feitas" — mostra quantas tarefas ja foram concluidas</td>
+        </tr>
+        <tr>
+          <td><strong>Responsavel</strong></td>
+          <td>Nome da pessoa responsavel pela operacao</td>
+        </tr>
+        <tr>
+          <td><strong>Status</strong></td>
+          <td>Badge colorido com o status atual</td>
+        </tr>
+        <tr>
+          <td><strong>Data</strong></td>
+          <td>Data do evento no formato DD/MM</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tip-box tip-danger">
+    <span class="tip-icon">&#9888;</span>
+    <div>Cards com borda vermelha indicam que o deadline ja passou e a operacao ainda nao foi entregue. Esses sao os "atrasados" que aparecem no card de estatisticas vermelho.</div>
+  </div>
+</div>
+
+<!-- ========== 7. CRIAR NOVA OPERACAO ========== -->
+<div class="container page-break" id="criar-operacao">
+  <div class="section-header">
+    <span class="badge badge-green">Passo a Passo</span>
+    <h2>Criar Nova Operacao</h2>
+    <p>Como adicionar uma operacao ao fluxo</p>
+  </div>
+
+  <div class="role-banner">
+    <div class="role-icon" style="background: var(--accent-light); color: var(--accent);">+</div>
+    <div class="role-text">
+      <h4>Botao "Nova Operacao"</h4>
+      <p>Localizado no header da pagina de Fluxos</p>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>Formulario em etapas</h3>
+    <div class="module-desc">
+      O formulario de criacao e dividido em etapas. Preencha cada uma e avance:
+    </div>
+
+    <div class="steps">
+      <div class="steps-title">Etapas do formulario</div>
+
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Escritorio</h4>
+          <p>Selecione BH ou SP</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Cliente</h4>
+          <p>Digite o nome livremente ou vincule um cliente ja cadastrado no sistema</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h4>Projeto / Evento</h4>
+          <p>Nome do projeto ou vincule um projeto existente</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">4</div>
+        <div class="step-content">
+          <h4>Info Extra</h4>
+          <p>Detalhes adicionais (opcional). O nome final da operacao e montado automaticamente: "Escritorio | Cliente | Projeto | Extra"</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">5</div>
+        <div class="step-content">
+          <h4>Responsavel</h4>
+          <p>Selecione a pessoa responsavel pela operacao (da equipe cadastrada)</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">6</div>
+        <div class="step-content">
+          <h4>Status</h4>
+          <p>Status inicial da operacao (padrao: Validacao)</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">7</div>
+        <div class="step-content">
+          <h4>Business Unit (BU)</h4>
+          <p>Define em qual fluxo a operacao vai aparecer (nSco BH, nSco SP, nS Eventos, Cidade, Complex)</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">8</div>
+        <div class="step-content">
+          <h4>Datas</h4>
+          <p>Deadline (prazo) + Data do Evento</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">9</div>
+        <div class="step-content">
+          <h4>Equipe</h4>
+          <p>Distribua membros da equipe por funcao: Planejamento, Criacao, Arquitetura, Producao, Atendimento, Squad. Para cada funcao, adicione as pessoas responsaveis.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">10</div>
+        <div class="step-content">
+          <h4>Link do Drive</h4>
+          <p>URL do Google Drive (opcional) para vincular arquivos da operacao</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">11</div>
+        <div class="step-content">
+          <h4>Observacao</h4>
+          <p>Texto livre com notas adicionais sobre a operacao</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tip-box tip-success">
+    <span class="tip-icon">&#9989;</span>
+    <div>Ao criar a operacao com uma BU selecionada, o sistema cria automaticamente o projeto correspondente e adiciona o responsavel como membro.</div>
+  </div>
+</div>
+
+<!-- ========== 8. PAGINA DE DETALHES ========== -->
+<div class="container page-break" id="detalhes">
+  <div class="section-header">
+    <span class="badge badge-blue">Interface</span>
+    <h2>Pagina de Detalhes da Operacao</h2>
+    <p>Tudo sobre a operacao em um so lugar</p>
+  </div>
+
+  <div class="module-card">
+    <h3>Header</h3>
+    <div class="module-desc">
+      No topo da pagina de detalhes voce encontra:
+    </div>
+    <div class="glossary-grid">
+      <div class="glossary-item">
+        <strong>Nome da operacao</strong>
+        <span>Titulo completo com escritorio, cliente e projeto</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Status (dropdown)</strong>
+        <span>Clique para mudar o status diretamente</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Botao "Ver Projeto"</strong>
+        <span>Abre o projeto vinculado no modulo Projetos</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Botoes "Editar" e "Excluir"</strong>
+        <span>Editar todos os campos ou remover a operacao</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>Cards de informacao</h3>
+    <div class="module-desc">
+      Abaixo do header, 4 cards com as informacoes mais importantes:
+    </div>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Card</th>
+          <th>Conteudo</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Responsavel</strong></td>
+          <td>Nome da pessoa responsavel pela operacao</td>
+        </tr>
+        <tr>
+          <td><strong>Cliente</strong></td>
+          <td>Nome do cliente vinculado</td>
+        </tr>
+        <tr>
+          <td><strong>Proxima Entrega</strong></td>
+          <td>Data do deadline da operacao</td>
+        </tr>
+        <tr>
+          <td><strong>Data do Evento</strong></td>
+          <td>Quando o evento vai acontecer</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="module-card">
+    <h3>Secoes adicionais</h3>
+    <div class="module-desc">
+      Ainda na pagina de detalhes:
+    </div>
+    <div class="glossary-grid">
+      <div class="glossary-item">
+        <strong>Card Squad</strong>
+        <span>Mostra toda a equipe organizada por funcao</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Link do Drive</strong>
+        <span>Card com link clicavel para o Google Drive</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Briefing</strong>
+        <span>Texto editavel inline (clique "Editar", escreva, "Salvar")</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Barra de progresso</strong>
+        <span>"Tarefas X/Y (Z%)" — progresso geral das tarefas</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 9. TAREFAS ========== -->
+<div class="container page-break" id="tarefas">
+  <div class="section-header">
+    <span class="badge badge-green">Funcionalidade</span>
+    <h2>Tarefas</h2>
+    <p>Checklist detalhado por categoria</p>
+  </div>
+
+  <div class="module-card">
+    <h3>Categorias de tarefas</h3>
+    <div class="module-desc">
+      As tarefas sao organizadas por categoria. Cada categoria funciona como um grupo expansivel que mostra o progresso "X/Y" (feitas/total).
+    </div>
+
+    <div class="glossary-grid">
+      <div class="glossary-item">
+        <strong>Producao</strong>
+        <span>Tarefas de producao do evento</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Atendimento</strong>
+        <span>Tarefas de relacionamento com cliente</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Planejamento</strong>
+        <span>Tarefas de planejamento estrategico</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Criacao</strong>
+        <span>Tarefas criativas e de design</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Arquitetura</strong>
+        <span>Tarefas de cenografia e estrutura</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Financeiro</strong>
+        <span>Tarefas financeiras da operacao</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>Como criar uma tarefa</h3>
+    <div class="steps">
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Escolha a categoria</h4>
+          <p>Expanda a categoria desejada (Producao, Atendimento, etc.)</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Clique em "+ Adicionar em [Categoria]..."</h4>
+          <p>O campo de texto aparece no final da lista</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h4>Digite o nome e pressione Enter</h4>
+          <p>A tarefa e criada automaticamente com status "A Fazer"</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>Controles de cada tarefa</h3>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Elemento</th>
+          <th>Como usar</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Checkbox (circulo)</strong></td>
+          <td>Clique para marcar como "Feito" rapidamente</td>
+        </tr>
+        <tr>
+          <td><strong>Nome</strong></td>
+          <td>Duplo-clique para editar o texto inline</td>
+        </tr>
+        <tr>
+          <td><strong>Status</strong></td>
+          <td>Dropdown com 7 opcoes de status (veja tabela abaixo)</td>
+        </tr>
+        <tr>
+          <td><strong>Responsavel</strong></td>
+          <td>Dropdown para atribuir uma pessoa da equipe</td>
+        </tr>
+        <tr>
+          <td><strong>Data prazo</strong></td>
+          <td>Seletor de data para definir o prazo da tarefa</td>
+        </tr>
+        <tr>
+          <td><strong>Excluir</strong></td>
+          <td>Botao para remover a tarefa</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="module-card">
+    <h3>Status de tarefa</h3>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Status</th>
+          <th>Cor</th>
+          <th>Significado</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>A Fazer</strong></td>
+          <td><span class="flow-step flow-pending">Cinza</span></td>
+          <td>Tarefa ainda nao iniciada</td>
+        </tr>
+        <tr>
+          <td><strong>Em Andamento</strong></td>
+          <td><span class="flow-step flow-approved">Azul</span></td>
+          <td>Tarefa sendo trabalhada</td>
+        </tr>
+        <tr>
+          <td><strong>Feito</strong></td>
+          <td><span class="flow-step flow-done">Verde</span></td>
+          <td>Tarefa concluida</td>
+        </tr>
+        <tr>
+          <td><strong>Aguardando Cliente</strong></td>
+          <td><span class="flow-step" style="background: #fed7aa; color: #c2410c;">Laranja</span></td>
+          <td>Esperando retorno do cliente</td>
+        </tr>
+        <tr>
+          <td><strong>Aguardando Internamente</strong></td>
+          <td><span class="flow-step flow-progress">Amarelo</span></td>
+          <td>Esperando alguem da equipe interna</td>
+        </tr>
+        <tr>
+          <td><strong>Aguardando Fornecedor</strong></td>
+          <td><span class="flow-step" style="background: var(--cyan-light); color: var(--cyan);">Ciano</span></td>
+          <td>Esperando retorno de fornecedor</td>
+        </tr>
+        <tr>
+          <td><strong>Cancelado</strong></td>
+          <td><span class="flow-step flow-error">Vermelho</span></td>
+          <td>Tarefa cancelada</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ========== 10. CHAT DA OPERACAO ========== -->
+<div class="container page-break" id="chat">
+  <div class="section-header">
+    <span class="badge badge-cyan">Comunicacao</span>
+    <h2>Chat da Operacao</h2>
+    <p>Comentarios em tempo real com a equipe</p>
+  </div>
+
+  <div class="module-card">
+    <h3>Como funciona</h3>
+    <div class="module-desc">
+      O chat e uma secao de comentarios em tempo real dentro de cada operacao. Toda a comunicacao da equipe sobre aquela operacao fica centralizada ali.
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Acao</th>
+          <th>Como fazer</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Enviar mensagem</strong></td>
+          <td>Digite e pressione Enter para enviar</td>
+        </tr>
+        <tr>
+          <td><strong>Nova linha</strong></td>
+          <td>Shift + Enter para pular linha sem enviar</td>
+        </tr>
+        <tr>
+          <td><strong>@Mencao</strong></td>
+          <td>Digite @ para mencionar um membro. Dropdown aparece com nomes filtrados.</td>
+        </tr>
+        <tr>
+          <td><strong>Anexar arquivo</strong></td>
+          <td>Botao de clipe. Aceita imagens (jpg, png, gif, webp) e PDF. Max 10MB.</td>
+        </tr>
+        <tr>
+          <td><strong>Excluir mensagem</strong></td>
+          <td>Voce pode excluir suas proprias mensagens. Gerente/Diretoria pode excluir qualquer uma.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tip-box tip-info">
+    <span class="tip-icon">&#128172;</span>
+    <div>Quando alguem te @menciona no chat, voce recebe uma notificacao no "Meu Painel". Fique de olho!</div>
+  </div>
+
+  <div class="tip-box tip-success">
+    <span class="tip-icon">&#9889;</span>
+    <div>O chat atualiza em tempo real usando Supabase Realtime. Nao precisa recarregar a pagina para ver novas mensagens.</div>
+  </div>
+
+  <div class="module-card">
+    <h3>O que cada mensagem mostra</h3>
+    <div class="glossary-grid">
+      <div class="glossary-item">
+        <strong>Avatar</strong>
+        <span>Foto ou iniciais do autor</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Nome</strong>
+        <span>Nome do autor da mensagem</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Hora</strong>
+        <span>Horario em que foi enviada</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Conteudo</strong>
+        <span>Texto, imagem (preview) ou PDF</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 11. IMPORTAR DO EXCEL ========== -->
+<div class="container page-break" id="importar">
+  <div class="section-header">
+    <span class="badge badge-amber">Importacao</span>
+    <h2>Importar do Excel</h2>
+    <p>Crie operacoes em lote a partir de planilha</p>
+  </div>
+
+  <div class="module-card">
+    <h3>Como importar</h3>
+    <div class="steps">
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Clique em "Importar" no header</h4>
+          <p>Botao localizado ao lado de "Nova Operacao"</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Faca upload da planilha Excel</h4>
+          <p>Formatos aceitos: Monday ou Quadro Geral</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h4>Mapeamento automatico</h4>
+          <p>O sistema identifica e mapeia as colunas automaticamente</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">4</div>
+        <div class="step-content">
+          <h4>Confira o preview</h4>
+          <p>Revise os dados antes de confirmar a importacao</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">5</div>
+        <div class="step-content">
+          <h4>Confirme</h4>
+          <p>Operacoes e tarefas sao criadas em lote no fluxo</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tip-box tip-warning">
+    <span class="tip-icon">&#9888;</span>
+    <div>Confira sempre o preview antes de confirmar. A importacao cria operacoes e tarefas que depois precisarao ser editadas ou excluidas individualmente.</div>
+  </div>
+</div>
+
+<!-- ========== 12. STATUS DA OPERACAO ========== -->
+<div class="container page-break" id="status-operacao">
+  <div class="section-header">
+    <span class="badge badge-purple">Referencia</span>
+    <h2>Status da Operacao</h2>
+    <p>Todos os status possiveis e seus significados</p>
+  </div>
+
+  <div class="module-card">
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Status</th>
+          <th>Cor</th>
+          <th>Descricao</th>
+          <th>Grupo no Kanban</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Validacao</strong></td>
+          <td><span class="flow-step" style="background: var(--purple-light); color: var(--purple);">Roxo</span></td>
+          <td>Operacao em fase de analise inicial, aguardando aprovacao</td>
+          <td>Validacao</td>
+        </tr>
+        <tr>
+          <td><strong>Proximo Evento</strong></td>
+          <td><span class="flow-step" style="background: var(--cyan-light); color: var(--cyan);">Ciano</span></td>
+          <td>Evento confirmado e se aproximando, equipe trabalhando</td>
+          <td>Proximos Eventos</td>
+        </tr>
+        <tr>
+          <td><strong>Entregue</strong></td>
+          <td><span class="flow-step flow-done">Verde</span></td>
+          <td>Evento ja foi realizado com sucesso</td>
+          <td>Eventos Entregues</td>
+        </tr>
+        <tr>
+          <td><strong>Standby</strong></td>
+          <td><span class="flow-step flow-progress">Ambar</span></td>
+          <td>Operacao pausada, aguardando alguma definicao</td>
+          <td>Stand By</td>
+        </tr>
+        <tr>
+          <td><strong>Cancelado</strong></td>
+          <td><span class="flow-step flow-error">Vermelho</span></td>
+          <td>Operacao foi cancelada</td>
+          <td>Cancelados</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tip-box tip-info">
+    <span class="tip-icon">&#128161;</span>
+    <div>O status define em qual grupo (coluna) do kanban o card aparece. Para mover um card entre grupos, basta alterar o status na pagina de detalhes ou no formulario de edicao.</div>
+  </div>
+</div>
+
+<!-- ========== 13. PERGUNTAS FREQUENTES ========== -->
+<div class="container page-break" id="faq">
+  <div class="section-header">
+    <span class="badge badge-amber">FAQ</span>
+    <h2>Perguntas Frequentes</h2>
+    <p>Duvidas comuns sobre os Fluxos</p>
+  </div>
+
+  <div class="module-card">
+    <div class="faq-item">
+      <div class="faq-question">Como mover um card entre grupos?</div>
+      <div class="faq-answer">Mude o status da operacao na pagina de detalhes (clicando no dropdown de status no header) ou no formulario de edicao. O card sera movido automaticamente para o grupo correspondente ao novo status.</div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Como receber notificacoes de uma operacao?</div>
+      <div class="faq-answer">Peca para alguem da equipe te @mencionar no chat da operacao. Voce recebera uma notificacao no "Meu Painel" sempre que for mencionado.</div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">O projeto foi criado automaticamente?</div>
+      <div class="faq-answer">Sim! Ao criar uma operacao com uma BU selecionada, o sistema cria automaticamente o projeto correspondente no modulo Projetos e adiciona o responsavel como membro.</div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Como atribuir tarefas a membros da equipe?</div>
+      <div class="faq-answer">Na pagina de detalhes da operacao, expanda a categoria de tarefas desejada e use o dropdown de responsavel em cada tarefa para atribuir uma pessoa.</div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">O card esta com borda vermelha, o que significa?</div>
+      <div class="faq-answer">A borda vermelha indica que o deadline (prazo) da operacao ja passou e ela ainda nao foi marcada como "Entregue". Isso significa que a operacao esta atrasada.</div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Como ver o progresso geral das operacoes?</div>
+      <div class="faq-answer">Os cards de estatisticas no topo da pagina mostram os totais por status (Total, Validacao, Proximos, Entregues, Atrasados). Cada card individual mostra o progresso de tarefas "X/Y feitas".</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== FOOTER ========== -->
+<div class="container" style="text-align: center; padding: 40px 32px 60px; color: var(--gray-500); font-size: 13px;">
+  <div style="margin-bottom: 8px; font-weight: 700; color: var(--gray-700);">ERP naSala</div>
+  <div>Guia Fluxos &mdash; Versao 1.0 &mdash; Marco 2026</div>
+  <div style="margin-top: 4px;">Grupo naSala &mdash; Producao de Eventos</div>
+</div>
+
+</body>
+</html>

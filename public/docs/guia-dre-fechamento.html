@@ -1,0 +1,1714 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guia DRE e Fechamento — ERP naSala</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+    :root {
+      --primary: #1e293b;
+      --accent: #2563eb;
+      --accent-light: #dbeafe;
+      --success: #059669;
+      --success-light: #d1fae5;
+      --warning: #d97706;
+      --warning-light: #fef3c7;
+      --danger: #dc2626;
+      --danger-light: #fee2e2;
+      --purple: #7c3aed;
+      --purple-light: #ede9fe;
+      --gray-50: #f8fafc;
+      --gray-100: #f1f5f9;
+      --gray-200: #e2e8f0;
+      --gray-300: #cbd5e1;
+      --gray-500: #64748b;
+      --gray-700: #334155;
+      --gray-800: #1e293b;
+      --gray-900: #0f172a;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      color: var(--gray-800);
+      line-height: 1.6;
+      background: #fff;
+    }
+
+    /* ===== PRINT ===== */
+    @media print {
+      body { font-size: 11pt; }
+      .page-break { page-break-before: always; }
+      .no-print { display: none !important; }
+      .cover { min-height: 100vh; }
+      section { page-break-inside: avoid; }
+      .step-card { page-break-inside: avoid; }
+    }
+
+    /* ===== COVER ===== */
+    .cover {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1e293b 0%, #334155 50%, #475569 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      text-align: center;
+      padding: 60px 40px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cover::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -30%;
+      width: 80%;
+      height: 200%;
+      background: radial-gradient(ellipse, rgba(37,99,235,0.15) 0%, transparent 70%);
+    }
+
+    .cover-logo {
+      width: 120px;
+      height: 120px;
+      background: rgba(255,255,255,0.1);
+      border: 3px solid rgba(255,255,255,0.2);
+      border-radius: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+      font-weight: 800;
+      margin-bottom: 40px;
+      backdrop-filter: blur(10px);
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover h1 {
+      font-size: 56px;
+      font-weight: 800;
+      letter-spacing: -2px;
+      margin-bottom: 12px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover h1 span { color: #60a5fa; }
+
+    .cover .subtitle {
+      font-size: 22px;
+      font-weight: 300;
+      color: #94a3b8;
+      margin-bottom: 60px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover-info {
+      display: flex;
+      gap: 40px;
+      font-size: 14px;
+      color: #94a3b8;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover-info strong { color: #e2e8f0; }
+
+    /* ===== LAYOUT ===== */
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 40px 32px;
+    }
+
+    /* ===== TOC ===== */
+    .toc {
+      padding: 60px 32px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .toc h2 {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--gray-900);
+      margin-bottom: 32px;
+      padding-bottom: 16px;
+      border-bottom: 3px solid var(--accent);
+    }
+
+    .toc-section {
+      margin-bottom: 24px;
+    }
+
+    .toc-section-title {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .toc-items {
+      list-style: none;
+    }
+
+    .toc-items li {
+      padding: 6px 0;
+      border-bottom: 1px solid var(--gray-100);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .toc-items li a {
+      text-decoration: none;
+      color: var(--gray-700);
+      font-size: 15px;
+    }
+
+    .toc-items li a:hover { color: var(--accent); }
+
+    .toc-page {
+      font-size: 13px;
+      color: var(--gray-500);
+      font-weight: 500;
+    }
+
+    /* ===== SECTION HEADERS ===== */
+    .section-header {
+      padding: 40px 0 24px;
+      margin-bottom: 32px;
+      border-bottom: 2px solid var(--gray-200);
+    }
+
+    .section-header .badge {
+      display: inline-block;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+    }
+
+    .badge-blue { background: var(--accent-light); color: var(--accent); }
+    .badge-green { background: var(--success-light); color: var(--success); }
+    .badge-purple { background: var(--purple-light); color: var(--purple); }
+    .badge-amber { background: var(--warning-light); color: var(--warning); }
+    .badge-red { background: var(--danger-light); color: var(--danger); }
+
+    .section-header h2 {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--gray-900);
+      letter-spacing: -0.5px;
+    }
+
+    .section-header p {
+      font-size: 16px;
+      color: var(--gray-500);
+      margin-top: 4px;
+    }
+
+    /* ===== ROLE BANNER ===== */
+    .role-banner {
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 32px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .role-banner .role-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .role-banner .role-text h4 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--gray-800);
+    }
+
+    .role-banner .role-text p {
+      font-size: 13px;
+      color: var(--gray-500);
+    }
+
+    /* ===== MODULE CARD ===== */
+    .module-card {
+      background: white;
+      border: 1px solid var(--gray-200);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 28px;
+    }
+
+    .module-card h3 {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--gray-900);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .module-card h3 .module-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .module-card .module-path {
+      font-size: 12px;
+      color: var(--gray-500);
+      margin-bottom: 16px;
+      font-family: monospace;
+    }
+
+    .module-card .module-desc {
+      font-size: 15px;
+      color: var(--gray-700);
+      margin-bottom: 20px;
+      line-height: 1.7;
+    }
+
+    /* ===== STEPS ===== */
+    .steps {
+      margin-bottom: 20px;
+    }
+
+    .steps-title {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+
+    .step-card {
+      display: flex;
+      gap: 14px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--gray-100);
+    }
+
+    .step-card:last-child { border-bottom: none; }
+
+    .step-number {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .step-content h4 {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--gray-800);
+    }
+
+    .step-content p {
+      font-size: 13px;
+      color: var(--gray-500);
+      margin-top: 2px;
+    }
+
+    /* ===== TIP BOX ===== */
+    .tip-box {
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin: 16px 0;
+      font-size: 13px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .tip-box .tip-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+
+    .tip-info { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+    .tip-warning { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+    .tip-success { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+    .tip-danger { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+
+    /* ===== FIELD TABLE ===== */
+    .field-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+      font-size: 13px;
+    }
+
+    .field-table th {
+      text-align: left;
+      padding: 10px 14px;
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      font-weight: 600;
+      color: var(--gray-700);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .field-table td {
+      padding: 8px 14px;
+      border: 1px solid var(--gray-200);
+      color: var(--gray-700);
+    }
+
+    .field-table tr:nth-child(even) td {
+      background: var(--gray-50);
+    }
+
+    /* ===== STATUS FLOW ===== */
+    .flow-diagram {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin: 16px 0;
+      padding: 16px;
+      background: var(--gray-50);
+      border-radius: 10px;
+    }
+
+    .flow-step {
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .flow-arrow {
+      color: var(--gray-300);
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .flow-pending { background: #e2e8f0; color: #475569; }
+    .flow-progress { background: #fef3c7; color: #92400e; }
+    .flow-approved { background: #dbeafe; color: #1d4ed8; }
+    .flow-done { background: #d1fae5; color: #065f46; }
+    .flow-error { background: #fee2e2; color: #991b1b; }
+
+    /* ===== DIVIDER ===== */
+    .divider {
+      height: 1px;
+      background: var(--gray-200);
+      margin: 48px 0;
+    }
+
+    /* ===== GLOSSARY TABLE ===== */
+    .glossary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    .glossary-item {
+      padding: 12px 16px;
+      background: var(--gray-50);
+      border-radius: 8px;
+      border: 1px solid var(--gray-100);
+    }
+
+    .glossary-item strong {
+      display: block;
+      font-size: 13px;
+      color: var(--gray-800);
+      margin-bottom: 2px;
+    }
+
+    .glossary-item span {
+      font-size: 12px;
+      color: var(--gray-500);
+    }
+
+    /* ===== WORKFLOW DIAGRAM ===== */
+    .workflow-box {
+      border: 2px solid var(--gray-200);
+      border-radius: 12px;
+      padding: 24px;
+      margin: 20px 0;
+      background: var(--gray-50);
+    }
+
+    .workflow-box h4 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gray-800);
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .workflow-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .workflow-step-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      background: white;
+      border-radius: 8px;
+      border: 1px solid var(--gray-200);
+    }
+
+    .workflow-step-item .ws-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .workflow-step-item .ws-module {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+
+    .workflow-step-item .ws-text {
+      font-size: 13px;
+      color: var(--gray-700);
+    }
+  </style>
+</head>
+<body>
+
+<!-- ========== CAPA ========== -->
+<div class="cover">
+  <div class="cover-logo">nS</div>
+  <h1>Guia <span>DRE e Fechamento</span></h1>
+  <div class="subtitle">Demonstrativo de resultado, margens e fechamento mensal</div>
+  <div class="cover-info">
+    <div><strong>ERP naSala</strong></div>
+    <div>Versao <strong>1.0</strong></div>
+    <div>Marco <strong>2026</strong></div>
+  </div>
+</div>
+
+<!-- ========== SUMARIO ========== -->
+<div class="toc page-break">
+  <h2>Sumario</h2>
+
+  <div class="toc-section">
+    <div class="toc-section-title">Conceitos</div>
+    <ul class="toc-items">
+      <li><a href="#o-que-e-dre">O que e o DRE</a></li>
+      <li><a href="#dre-projeto">DRE por Projeto</a></li>
+      <li><a href="#dre-empresa">DRE Empresa</a></li>
+      <li><a href="#dre-comparativo">DRE Comparativo</a></li>
+    </ul>
+  </div>
+
+  <div class="toc-section">
+    <div class="toc-section-title">Fluxo de Caixa</div>
+    <ul class="toc-items">
+      <li><a href="#fluxo-caixa">Fluxo de Caixa</a></li>
+    </ul>
+  </div>
+
+  <div class="toc-section">
+    <div class="toc-section-title">Fechamento</div>
+    <ul class="toc-items">
+      <li><a href="#fechamento-mes">Fechamento do Mes — Checklist</a></li>
+      <li><a href="#margens">Margens de Contribuicao</a></li>
+    </ul>
+  </div>
+
+  <div class="toc-section">
+    <div class="toc-section-title">Referencia</div>
+    <ul class="toc-items">
+      <li><a href="#relatorios">Relatorios de Apuracao</a></li>
+      <li><a href="#faq">Perguntas Frequentes</a></li>
+    </ul>
+  </div>
+</div>
+
+<!-- ========== 1. O QUE E O DRE ========== -->
+<div class="container page-break" id="o-que-e-dre">
+  <div class="section-header">
+    <span class="badge badge-blue">Conceito</span>
+    <h2>O que e o DRE</h2>
+    <p>Demonstrativo de Resultado do Exercicio</p>
+  </div>
+
+  <div class="role-banner">
+    <div class="role-icon" style="background: var(--accent-light); color: var(--accent);">&#128202;</div>
+    <div class="role-text">
+      <h4>Acesso: Gerente+ e Diretoria</h4>
+      <p>Menu Relatorios &gt; DRE</p>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">&#128200;</span>
+      Para que serve o DRE?
+    </h3>
+    <div class="module-desc">
+      O DRE (Demonstrativo de Resultado do Exercicio) e o relatorio que mostra de forma clara e objetiva se a empresa (ou um projeto) esta tendo <strong>lucro ou prejuizo</strong>. A conta e simples:
+    </div>
+
+    <div class="flow-diagram">
+      <span class="flow-step flow-done">Receitas</span>
+      <span class="flow-arrow">&minus;</span>
+      <span class="flow-step flow-error">Custos</span>
+      <span class="flow-arrow">=</span>
+      <span class="flow-step flow-approved">Margem (Lucro ou Prejuizo)</span>
+    </div>
+
+    <div class="module-desc">
+      No ERP naSala, o DRE esta disponivel em <strong>3 visoes</strong> diferentes, cada uma com um proposito:
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Visao</th>
+          <th>O que mostra</th>
+          <th>Quando usar</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Por Projeto</strong></td>
+          <td>Resultado detalhado de um projeto especifico</td>
+          <td>Acompanhar margem de cada evento</td>
+        </tr>
+        <tr>
+          <td><strong>Empresa</strong></td>
+          <td>Resultado consolidado de todos os projetos + despesas admin</td>
+          <td>Fechamento mensal, visao geral</td>
+        </tr>
+        <tr>
+          <td><strong>Comparativo</strong></td>
+          <td>Projetos lado a lado para comparacao</td>
+          <td>Analisar performance relativa entre eventos</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ========== 2. DRE POR PROJETO ========== -->
+<div class="container page-break" id="dre-projeto">
+  <div class="section-header">
+    <span class="badge badge-green">Relatorio</span>
+    <h2>DRE por Projeto</h2>
+    <p>Apuracao detalhada de resultado por evento</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">&#128203;</span>
+      Como funciona
+    </h3>
+    <div class="module-desc">
+      Selecione um projeto especifico e visualize seu resultado financeiro completo. O DRE por Projeto exibe <strong>3 colunas de valores</strong> para cada linha:
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Coluna</th>
+          <th>Descricao</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Orcado</strong></td>
+          <td>Valor planejado no orcamento do projeto</td>
+        </tr>
+        <tr>
+          <td><strong>Realizado</strong></td>
+          <td>Valor que ja foi comprometido (contas a pagar criadas)</td>
+        </tr>
+        <tr>
+          <td><strong>Pago</strong></td>
+          <td>Valor efetivamente pago ou conciliado</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">&#128269;</span>
+      3 Niveis de Expansao
+    </h3>
+    <div class="module-desc">
+      O DRE e interativo — voce pode clicar nas linhas para ver mais detalhes. Cada nivel revela informacoes mais granulares:
+    </div>
+
+    <div class="steps">
+      <div class="step-card">
+        <div class="step-number">0</div>
+        <div class="step-content">
+          <h4>Secoes principais</h4>
+          <p>RECEITAS, CUSTOS e MARGEM — visao macro do resultado</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Grupo de custo / Tipo de receita</h4>
+          <p>Clique para expandir e ver os subgrupos (ex: Audiovisual, Cenografia, Alimentacao)</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Subgrupo / Item detalhado</h4>
+          <p>Clique para expandir e ver os itens individuais do orcamento</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h4>Itens individuais</h4>
+          <p>Fornecedor + descricao de cada item do orcamento com valores orcados, realizados e pagos</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">&#128181;</span>
+      Secao: RECEITAS
+    </h3>
+    <div class="module-desc">
+      Agrupa todas as fontes de receita do projeto. Os dados vem das <strong>Contas a Receber</strong> vinculadas ao projeto.
+    </div>
+
+    <div class="steps">
+      <div class="steps-title">Composicao da Receita</div>
+      <div class="step-card">
+        <div class="step-number" style="background: var(--success);">R</div>
+        <div class="step-content">
+          <h4>Receita Bruta</h4>
+          <p>Soma de todas as contas a receber do projeto, agrupadas por tipo de receita</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number" style="background: var(--danger);">D</div>
+        <div class="step-content">
+          <h4>Deducoes Tributarias</h4>
+          <p>ISS retido, IRRF retido, PIS/COFINS, CSLL — impostos descontados da receita</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number" style="background: var(--accent);">L</div>
+        <div class="step-content">
+          <h4>Receita Liquida</h4>
+          <p>Receita Bruta - Deducoes = o que efetivamente entra no caixa</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--danger-light); color: var(--danger);">&#128184;</span>
+      Secao: CUSTOS
+    </h3>
+    <div class="module-desc">
+      Agrupa os custos por <strong>grupo e subgrupo de custo</strong> do orcamento do projeto. Fonte dos dados:
+    </div>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Coluna</th>
+          <th>Fonte</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Orcado</strong></td>
+          <td>projeto_itens_orcamento (o que foi planejado)</td>
+        </tr>
+        <tr>
+          <td><strong>Realizado</strong></td>
+          <td>Contas a pagar vinculadas ao projeto (status: pago, parcial ou conciliado)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">&#128200;</span>
+      Secao: MARGEM
+    </h3>
+    <div class="module-desc">
+      A parte mais importante do DRE — mostra se o projeto deu lucro ou prejuizo.
+    </div>
+
+    <div class="flow-diagram">
+      <span class="flow-step flow-done">Receita Liquida</span>
+      <span class="flow-arrow">&minus;</span>
+      <span class="flow-step flow-error">Total Custos</span>
+      <span class="flow-arrow">=</span>
+      <span class="flow-step flow-approved">Margem Bruta</span>
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Indicador</th>
+          <th>Formula</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Margem Bruta (R$)</strong></td>
+          <td>Receita Liquida - Total dos Custos</td>
+        </tr>
+        <tr>
+          <td><strong>Margem % </strong></td>
+          <td>(Margem / Receita) x 100</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="tip-box tip-info">
+      <span class="tip-icon">&#128161;</span>
+      <div><strong>Cores no DRE:</strong> Verde = receita ou margem positiva. Vermelho = custo ou margem negativa. Teal = margem interna (exclusivo nSco).</div>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--purple-light); color: var(--purple);">&#9733;</span>
+      Especificidades nSco
+    </h3>
+    <div class="module-desc">
+      Para projetos das BUs nSco (BH e SP), o DRE tem campos adicionais que refletem o modelo de negocio de eventos corporativos:
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Campo</th>
+          <th>Descricao</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Margem Interna</strong></td>
+          <td>Diferenca entre custo do fornecedor interno e valor cobrado do cliente</td>
+        </tr>
+        <tr>
+          <td><strong>Rateio de Socios</strong></td>
+          <td>Percentuais em basis points (6000 = 60.00%, 2500 = 25.00%)</td>
+        </tr>
+        <tr>
+          <td><strong>Margem naSala</strong></td>
+          <td>A parte da margem que fica com a empresa</td>
+        </tr>
+        <tr>
+          <td><strong>Retorno custos naSala79</strong></td>
+          <td>Custos que sao repassados ao cliente</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ========== 3. DRE EMPRESA ========== -->
+<div class="container page-break" id="dre-empresa">
+  <div class="section-header">
+    <span class="badge badge-purple">Relatorio</span>
+    <h2>DRE Empresa</h2>
+    <p>Visao consolidada da empresa como um todo</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--purple-light); color: var(--purple);">&#127970;</span>
+      Resultado Consolidado
+    </h3>
+    <div class="module-desc">
+      O DRE Empresa consolida <strong>todos os projetos ativos</strong> mais as <strong>despesas administrativas</strong> em uma unica visao. Ideal para o fechamento mensal e analise geral de resultado.
+    </div>
+
+    <div class="steps">
+      <div class="steps-title">Filtros Disponiveis</div>
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Periodo</h4>
+          <p>Data de inicio e fim para filtrar os lancamentos</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>BU (Business Unit)</h4>
+          <p>Filtrar por nSco BH, nSco SP, nS Eventos, Cidade ou Complex</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h4>Empresa</h4>
+          <p>Filtrar pela entidade juridica</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">&#128202;</span>
+      Estrutura do DRE Empresa
+    </h3>
+    <div class="module-desc">
+      A visao consolidada tem uma logica um pouco diferente do DRE por Projeto:
+    </div>
+
+    <div class="flow-diagram">
+      <span class="flow-step flow-done">Receitas (margens dos projetos)</span>
+      <span class="flow-arrow">&minus;</span>
+      <span class="flow-step flow-error">Despesas Administrativas</span>
+      <span class="flow-arrow">=</span>
+      <span class="flow-step flow-approved">Resultado</span>
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Secao</th>
+          <th>Descricao</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Receitas</strong></td>
+          <td>Soma das margens de todos os projetos ativos no periodo selecionado</td>
+        </tr>
+        <tr>
+          <td><strong>Despesas</strong></td>
+          <td>Agrupadas por categoria do plano de contas administrativo (aluguel, folha, etc.)</td>
+        </tr>
+        <tr>
+          <td><strong>Resultado</strong></td>
+          <td>Receitas (margens) - Despesas Administrativas = lucro ou prejuizo da empresa</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="tip-box tip-info">
+      <span class="tip-icon">&#128161;</span>
+      <div><strong>Importante:</strong> No DRE Empresa, as "receitas" sao as <em>margens</em> dos projetos (e nao a receita bruta). Isso porque os custos diretos dos projetos ja foram descontados.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 4. DRE COMPARATIVO ========== -->
+<div class="container page-break" id="dre-comparativo">
+  <div class="section-header">
+    <span class="badge badge-amber">Relatorio</span>
+    <h2>DRE Comparativo</h2>
+    <p>Compare projetos lado a lado</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--warning-light); color: var(--warning);">&#128200;</span>
+      Comparacao entre Projetos
+    </h3>
+    <div class="module-desc">
+      Selecione <strong>2 ou mais projetos</strong> e visualize seus resultados lado a lado, com uma coluna para cada projeto. Perfeito para analisar performance relativa entre eventos.
+    </div>
+
+    <div class="steps">
+      <div class="steps-title">O que voce pode comparar</div>
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Receitas</h4>
+          <p>Comparar receitas brutas e liquidas entre projetos</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Custos</h4>
+          <p>Verificar quais projetos gastaram mais em cada categoria</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h4>Margens</h4>
+          <p>Identificar quais projetos tiveram melhor margem percentual</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tip-box tip-success">
+      <span class="tip-icon">&#9989;</span>
+      <div><strong>Dica:</strong> Use o DRE Comparativo para benchmark interno — compare eventos semelhantes e identifique onde e possivel melhorar margens.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 5. FLUXO DE CAIXA ========== -->
+<div class="container page-break" id="fluxo-caixa">
+  <div class="section-header">
+    <span class="badge badge-blue">Relatorio</span>
+    <h2>Fluxo de Caixa</h2>
+    <p>Visao temporal de entradas e saidas</p>
+  </div>
+
+  <div class="role-banner">
+    <div class="role-icon" style="background: var(--accent-light); color: var(--accent);">&#128176;</div>
+    <div class="role-text">
+      <h4>Menu: Relatorios &gt; Fluxo de Caixa</h4>
+      <p>Visualizacoes: Semanal ou Mensal</p>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">&#128197;</span>
+      Atalhos de Periodo
+    </h3>
+    <div class="module-desc">
+      Para facilitar a navegacao, o fluxo de caixa oferece atalhos rapidos:
+    </div>
+    <div class="glossary-grid">
+      <div class="glossary-item">
+        <strong>Esta semana</strong>
+        <span>Periodo da semana atual</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Este mes</strong>
+        <span>Periodo do mes atual</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Prox 30 dias</strong>
+        <span>Projecao para os proximos 30 dias</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Prox 90 dias</strong>
+        <span>Projecao para os proximos 90 dias</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Trimestre atual</strong>
+        <span>Periodo do trimestre vigente</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Personalizado</strong>
+        <span>Definir periodo, BU, empresa e conta bancaria</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">&#128202;</span>
+      6 Cards de Resumo
+    </h3>
+    <div class="module-desc">
+      No topo da tela, voce encontra 6 cards com os indicadores principais do periodo selecionado:
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Card</th>
+          <th>O que mostra</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Entradas Previstas</strong></td>
+          <td>Total de contas a receber previstas para o periodo</td>
+        </tr>
+        <tr>
+          <td><strong>Entradas Realizadas</strong></td>
+          <td>Total de contas a receber ja recebidas/conciliadas</td>
+        </tr>
+        <tr>
+          <td><strong>Saidas Previstas</strong></td>
+          <td>Total de contas a pagar previstas para o periodo</td>
+        </tr>
+        <tr>
+          <td><strong>Saidas Realizadas</strong></td>
+          <td>Total de contas a pagar ja pagas/conciliadas</td>
+        </tr>
+        <tr>
+          <td><strong>Saldo Liquido</strong></td>
+          <td>Entradas - Saidas (positivo = sobra, negativo = falta)</td>
+        </tr>
+        <tr>
+          <td><strong>Inadimplencia</strong></td>
+          <td>Contas a receber vencidas e nao recebidas</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--purple-light); color: var(--purple);">&#128201;</span>
+      Detalhamento por Periodo
+    </h3>
+    <div class="module-desc">
+      Abaixo dos cards, o fluxo de caixa detalha os valores <strong>semana a semana</strong> ou <strong>mes a mes</strong>, dependendo da visualizacao selecionada:
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Linha</th>
+          <th>Descricao</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Entradas previstas</strong></td>
+          <td>Contas a receber com vencimento no periodo</td>
+        </tr>
+        <tr>
+          <td><strong>Entradas realizadas</strong></td>
+          <td>Contas efetivamente recebidas no periodo</td>
+        </tr>
+        <tr>
+          <td><strong>Saidas previstas</strong></td>
+          <td>Contas a pagar com vencimento no periodo</td>
+        </tr>
+        <tr>
+          <td><strong>Saidas realizadas</strong></td>
+          <td>Contas efetivamente pagas no periodo</td>
+        </tr>
+        <tr>
+          <td><strong>Saldo do periodo</strong></td>
+          <td>Entradas - Saidas daquele periodo especifico</td>
+        </tr>
+        <tr>
+          <td><strong>Saldo acumulado</strong></td>
+          <td>Soma dos saldos de todos os periodos anteriores</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--warning-light); color: var(--warning);">&#128218;</span>
+      Fontes de Dados
+    </h3>
+    <div class="module-desc">
+      O fluxo de caixa alimenta-se de dois modulos do ERP:
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Tipo</th>
+          <th>Status "Previsto"</th>
+          <th>Status "Realizado"</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Saidas</strong> (Contas a Pagar)</td>
+          <td>Pendente, Aprovado, Processado</td>
+          <td>Pago, Conciliado</td>
+        </tr>
+        <tr>
+          <td><strong>Entradas</strong> (Contas a Receber)</td>
+          <td>A faturar, Faturado, A receber</td>
+          <td>Recebido, Conciliado</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ========== 6. FECHAMENTO DO MES ========== -->
+<div class="container page-break" id="fechamento-mes">
+  <div class="section-header">
+    <span class="badge badge-red">Processo</span>
+    <h2>Fechamento do Mes</h2>
+    <p>Checklist completo para a equipe financeira</p>
+  </div>
+
+  <div class="tip-box tip-info">
+    <span class="tip-icon">&#128161;</span>
+    <div><strong>Importante:</strong> O fechamento do mes nao e uma funcionalidade do sistema — e um <strong>PROCESSO</strong> que a equipe financeira executa usando os modulos do ERP. Siga o checklist abaixo na ordem.</div>
+  </div>
+
+  <div class="workflow-box">
+    <h4>Checklist de Fechamento Mensal</h4>
+    <div class="workflow-steps">
+      <div class="workflow-step-item">
+        <div class="ws-num">1</div>
+        <div>
+          <div class="ws-module">Conciliacao Bancaria</div>
+          <div class="ws-text">Conciliar todas as contas bancarias</div>
+        </div>
+      </div>
+      <div class="workflow-step-item">
+        <div class="ws-num">2</div>
+        <div>
+          <div class="ws-module">Contas a Pagar</div>
+          <div class="ws-text">Verificar pagamentos pendentes</div>
+        </div>
+      </div>
+      <div class="workflow-step-item">
+        <div class="ws-num">3</div>
+        <div>
+          <div class="ws-module">Contas a Receber</div>
+          <div class="ws-text">Verificar recebiveis e NFs</div>
+        </div>
+      </div>
+      <div class="workflow-step-item">
+        <div class="ws-num">4</div>
+        <div>
+          <div class="ws-module">Despesas Recorrentes</div>
+          <div class="ws-text">Gerar lancamentos do mes</div>
+        </div>
+      </div>
+      <div class="workflow-step-item">
+        <div class="ws-num">5</div>
+        <div>
+          <div class="ws-module">Folha de Pagamento</div>
+          <div class="ws-text">Conferir folha e encargos</div>
+        </div>
+      </div>
+      <div class="workflow-step-item">
+        <div class="ws-num">6</div>
+        <div>
+          <div class="ws-module">DRE</div>
+          <div class="ws-text">Analisar resultados</div>
+        </div>
+      </div>
+      <div class="workflow-step-item">
+        <div class="ws-num">7</div>
+        <div>
+          <div class="ws-module">Projetos</div>
+          <div class="ws-text">Fechar projetos finalizados</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 1 -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">1</span>
+      Conciliar Todas as Contas Bancarias
+    </h3>
+    <div class="module-path">Conciliacao Bancaria</div>
+    <div class="steps">
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Importar extratos</h4>
+          <p>Importar os extratos do mes de TODAS as contas bancarias ativas (OFX ou CSV)</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Auto-match</h4>
+          <p>O sistema fara a conciliacao automatica dos lancamentos que encontrar correspondencia</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h4>Match manual</h4>
+          <p>Conciliar manualmente os lancamentos que nao foram encontrados automaticamente</p>
+        </div>
+      </div>
+    </div>
+    <div class="tip-box tip-success">
+      <span class="tip-icon">&#127919;</span>
+      <div><strong>Meta:</strong> Zero lancamentos pendentes de conciliacao ao final deste passo.</div>
+    </div>
+  </div>
+
+  <!-- Step 2 -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">2</span>
+      Verificar Contas a Pagar
+    </h3>
+    <div class="module-path">Contas a Pagar</div>
+    <div class="steps">
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Aba "Pendentes"</h4>
+          <p>Nao deve ter pagamentos do mes anterior com status pendente</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Conferir status</h4>
+          <p>Todos os pagamentos realizados no mes devem estar como Pago ou Conciliado</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 3 -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">3</span>
+      Verificar Contas a Receber
+    </h3>
+    <div class="module-path">Contas a Receber + Gestao de Recebiveis</div>
+    <div class="steps">
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Dashboard de Recebiveis</h4>
+          <p>Verificar inadimplentes e titulos vencidos</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Registrar recebimentos</h4>
+          <p>Lancar todos os recebimentos que ainda nao foram registrados no sistema</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h4>Verificar NFs emitidas</h4>
+          <p>Confirmar que todas as notas fiscais do mes foram emitidas</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 4 -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">4</span>
+      Gerar Despesas Recorrentes
+    </h3>
+    <div class="module-path">Despesas Recorrentes</div>
+    <div class="steps">
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Gerar lancamentos do mes</h4>
+          <p>Se ainda nao gerou: Despesas Recorrentes &gt; Gerar Lancamentos do Mes</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Conferir e aprovar</h4>
+          <p>Revisar as contas a pagar geradas automaticamente e aprovar</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 5 -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">5</span>
+      Conferir Folha de Pagamento
+    </h3>
+    <div class="module-path">Folha de Pagamento</div>
+    <div class="steps">
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Status da folha</h4>
+          <p>A folha do mes deve estar como "Aprovada" ou "Paga"</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Encargos e provisoes</h4>
+          <p>Verificar FGTS (8%), INSS patronal (20% se nao Simples), RAT, provisoes de 13o e ferias</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 6 -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">6</span>
+      Analisar DRE
+    </h3>
+    <div class="module-path">Relatorios &gt; DRE + Fluxo de Caixa</div>
+    <div class="steps">
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>DRE Empresa</h4>
+          <p>Conferir o resultado consolidado do mes — a empresa deu lucro ou prejuizo?</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>DRE por Projeto</h4>
+          <p>Conferir margens de todos os projetos ativos no periodo</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h4>Fluxo de Caixa</h4>
+          <p>Conferir saldo acumulado e projecao para o proximo periodo</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 7 -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">7</span>
+      Fechamento de Projetos
+    </h3>
+    <div class="module-path">Projetos (se aplicavel)</div>
+    <div class="module-desc">
+      Se houver projetos que terminaram no mes, e hora de fecha-los formalmente:
+    </div>
+    <div class="steps">
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Fechamento Operacional</h4>
+          <p>Equipe operacional confirma que todas as entregas foram feitas</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Fechamento Financeiro</h4>
+          <p>Equipe financeira confirma que todos os lancamentos estao corretos</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tip-box tip-warning">
+      <span class="tip-icon">&#9888;&#65039;</span>
+      <div><strong>Atencao:</strong> AMBOS os fechamentos (operacional + financeiro) sao necessarios para o projeto receber o status "Finalizado".</div>
+    </div>
+
+    <div class="tip-box tip-danger">
+      <span class="tip-icon">&#128680;</span>
+      <div><strong>Cuidado:</strong> Apos o fechamento financeiro de um projeto, NAO e possivel criar novos pagamentos vinculados a ele!</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 7. MARGENS DE CONTRIBUICAO ========== -->
+<div class="container page-break" id="margens">
+  <div class="section-header">
+    <span class="badge badge-green">Analise</span>
+    <h2>Margens de Contribuicao</h2>
+    <p>Entenda os diferentes tipos de margem</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">&#128200;</span>
+      Tipos de Margem
+    </h3>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Margem</th>
+          <th>O que mede</th>
+          <th>Formula</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Margem Bruta</strong></td>
+          <td>Quanto sobra depois dos custos diretos do projeto</td>
+          <td>Receita Bruta - Custos Diretos</td>
+        </tr>
+        <tr>
+          <td><strong>Margem Liquida</strong></td>
+          <td>Considera tambem as deducoes tributarias</td>
+          <td>Receita Liquida - Custos Diretos</td>
+        </tr>
+        <tr>
+          <td><strong>Margem Interna (nSco)</strong></td>
+          <td>Diferenca entre custo interno e preco cobrado</td>
+          <td>Preco ao Cliente - Custo Fornecedor Interno</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--warning-light); color: var(--warning);">&#128269;</span>
+      Analise: Orcado vs Realizado
+    </h3>
+    <div class="module-desc">
+      Uma das analises mais importantes e comparar a margem que foi <strong>orcada</strong> (planejada) com a margem <strong>realizada</strong> (o que realmente aconteceu):
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Cenario</th>
+          <th>O que significa</th>
+          <th>Acao</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Realizada &gt; Orcada</strong></td>
+          <td>Projeto gastou menos que o previsto</td>
+          <td>Otimo! Entender o que deu certo para replicar</td>
+        </tr>
+        <tr>
+          <td><strong>Realizada = Orcada</strong></td>
+          <td>Projeto dentro do planejado</td>
+          <td>Ideal. Orcamento foi preciso</td>
+        </tr>
+        <tr>
+          <td><strong>Realizada &lt; Orcada</strong></td>
+          <td>Projeto gastou mais que o previsto</td>
+          <td>Investigar: onde os custos estouraram?</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="tip-box tip-warning">
+      <span class="tip-icon">&#9888;&#65039;</span>
+      <div><strong>Atencao:</strong> Se a margem realizada for consistentemente menor que a orcada, revise o processo de orcamento — talvez os custos estejam sendo subestimados.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 8. RELATORIOS DE APURACAO ========== -->
+<div class="container page-break" id="relatorios">
+  <div class="section-header">
+    <span class="badge badge-purple">Referencia</span>
+    <h2>Relatorios de Apuracao</h2>
+    <p>Todos os relatorios disponiveis no ERP</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--purple-light); color: var(--purple);">&#128203;</span>
+      Mapa de Relatorios
+    </h3>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Relatorio</th>
+          <th>O que mostra</th>
+          <th>Quando usar</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>DRE Projeto</strong></td>
+          <td>Apuracao por projeto individual</td>
+          <td>Acompanhar resultado de cada evento</td>
+        </tr>
+        <tr>
+          <td><strong>DRE Empresa</strong></td>
+          <td>Apuracao consolidada</td>
+          <td>Fechamento mensal, resultado geral</td>
+        </tr>
+        <tr>
+          <td><strong>DRE Comparativo</strong></td>
+          <td>Benchmark entre projetos</td>
+          <td>Comparar performance de eventos</td>
+        </tr>
+        <tr>
+          <td><strong>Fluxo de Caixa</strong></td>
+          <td>Visao temporal de liquidez</td>
+          <td>Projecao financeira, planejamento</td>
+        </tr>
+        <tr>
+          <td><strong>Dashboard Recebiveis</strong></td>
+          <td>Saude das receitas</td>
+          <td>Controle de inadimplencia</td>
+        </tr>
+        <tr>
+          <td><strong>BI Pagamentos</strong></td>
+          <td>Analytics de gastos</td>
+          <td>Analise de custos e fornecedores</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ========== 9. PERGUNTAS FREQUENTES ========== -->
+<div class="container page-break" id="faq">
+  <div class="section-header">
+    <span class="badge badge-amber">FAQ</span>
+    <h2>Perguntas Frequentes</h2>
+    <p>Duvidas mais comuns sobre DRE e fechamento</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--warning-light); color: var(--warning);">&#10067;</span>
+      Com que frequencia devo fechar?
+    </h3>
+    <div class="module-desc">
+      Recomendado <strong>mensalmente</strong>, ate o <strong>10o dia util do mes seguinte</strong>. Exemplo: o fechamento de marco deve estar pronto ate meados de abril.
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--warning-light); color: var(--warning);">&#10067;</span>
+      Posso reabrir um projeto fechado?
+    </h3>
+    <div class="module-desc">
+      <strong>Sim.</strong> O fechamento pode ser revertido caso seja necessario fazer ajustes. Porem, enquanto o projeto estiver com fechamento financeiro ativo, nenhum pagamento novo pode ser criado.
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--warning-light); color: var(--warning);">&#10067;</span>
+      O DRE mostra valores negativos — esta errado?
+    </h3>
+    <div class="module-desc">
+      <strong>Nao, e normal.</strong> Custos aparecem em vermelho (sao saidas). Uma margem negativa (vermelha) significa que o projeto teve prejuizo — ou seja, gastou mais do que recebeu.
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--warning-light); color: var(--warning);">&#10067;</span>
+      Qual a diferenca entre Orcado e Realizado?
+    </h3>
+    <div class="module-desc">
+      <strong>Orcado</strong> e o que foi planejado antes do projeto comecar (valores do orcamento). <strong>Realizado</strong> e o que realmente aconteceu (contas a pagar e receber efetivas). Comparar os dois e essencial para medir a precisao do planejamento.
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--warning-light); color: var(--warning);">&#10067;</span>
+      O fluxo de caixa nao bate com o extrato bancario
+    </h3>
+    <div class="module-desc">
+      Isso geralmente acontece quando existem <strong>lancamentos nao conciliados</strong>. Verifique a Conciliacao Bancaria — pode haver movimentacoes no extrato que ainda nao foram vinculadas a contas a pagar/receber do sistema.
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--warning-light); color: var(--warning);">&#10067;</span>
+      O que sao "basis points"?
+    </h3>
+    <div class="module-desc">
+      E o sistema de precisao usado para percentuais de socios no ERP. Em vez de usar decimais, usamos numeros inteiros para evitar erros de arredondamento:
+    </div>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Basis Points</th>
+          <th>Percentual</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>10000</strong></td>
+          <td>100.00%</td>
+        </tr>
+        <tr>
+          <td><strong>6000</strong></td>
+          <td>60.00%</td>
+        </tr>
+        <tr>
+          <td><strong>2500</strong></td>
+          <td>25.00%</td>
+        </tr>
+        <tr>
+          <td><strong>1500</strong></td>
+          <td>15.00%</td>
+        </tr>
+        <tr>
+          <td><strong>150</strong></td>
+          <td>1.50%</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ========== FOOTER ========== -->
+<div class="container" style="text-align: center; padding: 40px 32px 60px; color: var(--gray-500); font-size: 13px;">
+  <div class="divider"></div>
+  <p><strong>ERP naSala</strong> — Guia DRE e Fechamento v1.0</p>
+  <p>Marco 2026 — Grupo naSala</p>
+</div>
+
+</body>
+</html>

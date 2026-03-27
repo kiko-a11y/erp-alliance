@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guia Projetos - ERP naSala</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+    :root {
+      --primary: #1e293b;
+      --accent: #2563eb;
+      --accent-light: #dbeafe;
+      --success: #059669;
+      --success-light: #d1fae5;
+      --warning: #d97706;
+      --warning-light: #fef3c7;
+      --danger: #dc2626;
+      --danger-light: #fee2e2;
+      --purple: #7c3aed;
+      --purple-light: #ede9fe;
+      --gray-50: #f8fafc;
+      --gray-100: #f1f5f9;
+      --gray-200: #e2e8f0;
+      --gray-300: #cbd5e1;
+      --gray-500: #64748b;
+      --gray-700: #334155;
+      --gray-800: #1e293b;
+      --gray-900: #0f172a;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      color: var(--gray-800);
+      line-height: 1.6;
+      background: #fff;
+    }
+
+    /* ===== PRINT ===== */
+    @media print {
+      body { font-size: 11pt; }
+      .page-break { page-break-before: always; }
+      .no-print { display: none !important; }
+      .cover { min-height: 100vh; }
+      section { page-break-inside: avoid; }
+      .step-card { page-break-inside: avoid; }
+    }
+
+    /* ===== COVER ===== */
+    .cover {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1e293b 0%, #334155 50%, #475569 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      text-align: center;
+      padding: 60px 40px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cover::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -30%;
+      width: 80%;
+      height: 200%;
+      background: radial-gradient(ellipse, rgba(37,99,235,0.15) 0%, transparent 70%);
+    }
+
+    .cover-logo {
+      width: 120px;
+      height: 120px;
+      background: rgba(255,255,255,0.1);
+      border: 3px solid rgba(255,255,255,0.2);
+      border-radius: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+      font-weight: 800;
+      margin-bottom: 40px;
+      backdrop-filter: blur(10px);
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover h1 {
+      font-size: 56px;
+      font-weight: 800;
+      letter-spacing: -2px;
+      margin-bottom: 12px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover h1 span { color: #60a5fa; }
+
+    .cover .subtitle {
+      font-size: 22px;
+      font-weight: 300;
+      color: #94a3b8;
+      margin-bottom: 60px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover-info {
+      display: flex;
+      gap: 40px;
+      font-size: 14px;
+      color: #94a3b8;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover-info strong { color: #e2e8f0; }
+
+    /* ===== LAYOUT ===== */
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 40px 32px;
+    }
+
+    /* ===== TOC ===== */
+    .toc {
+      padding: 60px 32px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .toc h2 {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--gray-900);
+      margin-bottom: 32px;
+      padding-bottom: 16px;
+      border-bottom: 3px solid var(--accent);
+    }
+
+    .toc-section {
+      margin-bottom: 24px;
+    }
+
+    .toc-section-title {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .toc-items {
+      list-style: none;
+    }
+
+    .toc-items li {
+      padding: 6px 0;
+      border-bottom: 1px solid var(--gray-100);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .toc-items li a {
+      text-decoration: none;
+      color: var(--gray-700);
+      font-size: 15px;
+    }
+
+    .toc-items li a:hover { color: var(--accent); }
+
+    .toc-page {
+      font-size: 13px;
+      color: var(--gray-500);
+      font-weight: 500;
+    }
+
+    /* ===== SECTION HEADERS ===== */
+    .section-header {
+      padding: 40px 0 24px;
+      margin-bottom: 32px;
+      border-bottom: 2px solid var(--gray-200);
+    }
+
+    .section-header .badge {
+      display: inline-block;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+    }
+
+    .badge-blue { background: var(--accent-light); color: var(--accent); }
+    .badge-green { background: var(--success-light); color: var(--success); }
+    .badge-purple { background: var(--purple-light); color: var(--purple); }
+    .badge-amber { background: var(--warning-light); color: var(--warning); }
+    .badge-red { background: var(--danger-light); color: var(--danger); }
+
+    .section-header h2 {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--gray-900);
+      letter-spacing: -0.5px;
+    }
+
+    .section-header p {
+      font-size: 16px;
+      color: var(--gray-500);
+      margin-top: 4px;
+    }
+
+    /* ===== ROLE BANNER ===== */
+    .role-banner {
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 32px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .role-banner .role-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .role-banner .role-text h4 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--gray-800);
+    }
+
+    .role-banner .role-text p {
+      font-size: 13px;
+      color: var(--gray-500);
+    }
+
+    /* ===== MODULE CARD ===== */
+    .module-card {
+      background: white;
+      border: 1px solid var(--gray-200);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 28px;
+    }
+
+    .module-card h3 {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--gray-900);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .module-card h3 .module-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .module-card .module-path {
+      font-size: 12px;
+      color: var(--gray-500);
+      margin-bottom: 16px;
+      font-family: monospace;
+    }
+
+    .module-card .module-desc {
+      font-size: 15px;
+      color: var(--gray-700);
+      margin-bottom: 20px;
+      line-height: 1.7;
+    }
+
+    /* ===== STEPS ===== */
+    .steps {
+      margin-bottom: 20px;
+    }
+
+    .steps-title {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+
+    .step-card {
+      display: flex;
+      gap: 14px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--gray-100);
+    }
+
+    .step-card:last-child { border-bottom: none; }
+
+    .step-number {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .step-content h4 {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--gray-800);
+    }
+
+    .step-content p {
+      font-size: 13px;
+      color: var(--gray-500);
+      margin-top: 2px;
+    }
+
+    /* ===== TIP BOX ===== */
+    .tip-box {
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin: 16px 0;
+      font-size: 13px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .tip-box .tip-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+
+    .tip-info { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+    .tip-warning { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+    .tip-success { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+    .tip-danger { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+
+    /* ===== FIELD TABLE ===== */
+    .field-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+      font-size: 13px;
+    }
+
+    .field-table th {
+      text-align: left;
+      padding: 10px 14px;
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      font-weight: 600;
+      color: var(--gray-700);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .field-table td {
+      padding: 8px 14px;
+      border: 1px solid var(--gray-200);
+      color: var(--gray-700);
+    }
+
+    .field-table tr:nth-child(even) td {
+      background: var(--gray-50);
+    }
+
+    /* ===== STATUS FLOW ===== */
+    .flow-diagram {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin: 16px 0;
+      padding: 16px;
+      background: var(--gray-50);
+      border-radius: 10px;
+    }
+
+    .flow-step {
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .flow-arrow {
+      color: var(--gray-300);
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .flow-pending { background: #e2e8f0; color: #475569; }
+    .flow-progress { background: #fef3c7; color: #92400e; }
+    .flow-approved { background: #dbeafe; color: #1d4ed8; }
+    .flow-done { background: #d1fae5; color: #065f46; }
+    .flow-error { background: #fee2e2; color: #991b1b; }
+
+    /* ===== DIVIDER ===== */
+    .divider {
+      height: 1px;
+      background: var(--gray-200);
+      margin: 48px 0;
+    }
+
+    /* ===== GLOSSARY TABLE ===== */
+    .glossary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    .glossary-item {
+      padding: 12px 16px;
+      background: var(--gray-50);
+      border-radius: 8px;
+      border: 1px solid var(--gray-100);
+    }
+
+    .glossary-item strong {
+      display: block;
+      font-size: 13px;
+      color: var(--gray-800);
+      margin-bottom: 2px;
+    }
+
+    .glossary-item span {
+      font-size: 12px;
+      color: var(--gray-500);
+    }
+
+    /* ===== WORKFLOW DIAGRAM ===== */
+    .workflow-box {
+      border: 2px solid var(--gray-200);
+      border-radius: 12px;
+      padding: 24px;
+      margin: 20px 0;
+      background: var(--gray-50);
+    }
+
+    .workflow-box h4 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gray-800);
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .workflow-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .workflow-step-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      background: white;
+      border-radius: 8px;
+      border: 1px solid var(--gray-200);
+    }
+
+    .workflow-step-item .ws-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .workflow-step-item .ws-module {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+
+    .workflow-step-item .ws-text {
+      font-size: 13px;
+      color: var(--gray-700);
+    }
+
+    /* ===== FAQ ===== */
+    .faq-item {
+      margin-bottom: 20px;
+      padding: 20px 24px;
+      background: var(--gray-50);
+      border-radius: 12px;
+      border: 1px solid var(--gray-100);
+    }
+
+    .faq-item h4 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gray-900);
+      margin-bottom: 8px;
+    }
+
+    .faq-item p {
+      font-size: 14px;
+      color: var(--gray-700);
+      line-height: 1.7;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ========== CAPA ========== -->
+<div class="cover">
+  <div class="cover-logo">nS</div>
+  <h1>Guia <span>Projetos</span></h1>
+  <p class="subtitle">Como criar e gerenciar projetos no sistema</p>
+  <div class="cover-info">
+    <div><strong>ERP naSala</strong></div>
+    <div>Versao 1.0</div>
+    <div>Marco 2026</div>
+  </div>
+</div>
+
+<!-- ========== SUMARIO ========== -->
+<div class="toc page-break">
+  <h2>Sumario</h2>
+
+  <div class="toc-section">
+    <div class="toc-section-title">Fundamentos</div>
+    <ul class="toc-items">
+      <li><a href="#visao-geral">Visao Geral</a></li>
+      <li><a href="#listagem">Listagem de Projetos</a></li>
+    </ul>
+  </div>
+
+  <div class="toc-section">
+    <div class="toc-section-title">Operacoes</div>
+    <ul class="toc-items">
+      <li><a href="#criar-projeto">Criar Novo Projeto</a></li>
+      <li><a href="#detalhes">Pagina de Detalhes do Projeto</a></li>
+      <li><a href="#arquivos">Arquivos do Projeto</a></li>
+      <li><a href="#receitas">Receitas do Projeto</a></li>
+      <li><a href="#custos">Grupos de Custos</a></li>
+    </ul>
+  </div>
+
+  <div class="toc-section">
+    <div class="toc-section-title">Status e Fluxo</div>
+    <ul class="toc-items">
+      <li><a href="#status">Status do Projeto</a></li>
+      <li><a href="#faq">Perguntas Frequentes</a></li>
+    </ul>
+  </div>
+</div>
+
+<!-- ========== 1. VISAO GERAL ========== -->
+<div class="container page-break" id="visao-geral">
+  <div class="section-header">
+    <span class="badge badge-blue">Fundamentos</span>
+    <h2>Visao Geral</h2>
+    <p>Entenda como os projetos funcionam no ERP naSala</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">&#128204;</span>
+      O que e um Projeto?
+    </h3>
+    <div class="module-desc">
+      Cada evento ou trabalho do Grupo naSala e representado como um <strong>Projeto</strong> dentro do sistema. Todo projeto pertence a uma <strong>Business Unit (BU)</strong> e carrega consigo o orcamento, os arquivos, as receitas e o controle de fechamento.
+    </div>
+
+    <div class="steps-title">Business Units (BUs)</div>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>BU</th>
+          <th>Tipo</th>
+          <th>Descricao</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>nSco BH</strong></td>
+          <td>nsco</td>
+          <td>Eventos corporativos em Belo Horizonte. Receita = fee sobre custo + impostos.</td>
+        </tr>
+        <tr>
+          <td><strong>nSco SP</strong></td>
+          <td>nsco</td>
+          <td>Eventos corporativos em Sao Paulo. Mesmo modelo da nSco BH.</td>
+        </tr>
+        <tr>
+          <td><strong>nS Eventos</strong></td>
+          <td>eventos_cidade</td>
+          <td>Eventos proprios com receita de bilheteria, bar, patrocinio. 11 grupos de custo, 8 fontes de receita.</td>
+        </tr>
+        <tr>
+          <td><strong>Cidade</strong></td>
+          <td>eventos_cidade</td>
+          <td>Eventos urbanos e festivais. Similar a nS Eventos.</td>
+        </tr>
+        <tr>
+          <td><strong>Complex</strong></td>
+          <td>complex</td>
+          <td>Vertical nova do grupo.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="tip-box tip-info">
+      <span class="tip-icon">&#128161;</span>
+      <div>A BU que voce escolhe ao criar o projeto define o <strong>tipo do orcamento</strong>: projetos nSco possuem colunas de fee e imposto, enquanto projetos de eventos_cidade possuem 11 grupos de custo e receitas proprias.</div>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">&#128260;</span>
+      Ciclo de Vida do Projeto
+    </h3>
+    <div class="module-desc">
+      Todo projeto passa por um fluxo de status bem definido, desde a fase de orcamento ate a finalizacao.
+    </div>
+
+    <div class="flow-diagram">
+      <span class="flow-step flow-progress">Em Orcamento</span>
+      <span class="flow-arrow">&rarr;</span>
+      <span class="flow-step flow-pending">Aprovado</span>
+      <span class="flow-arrow">&rarr;</span>
+      <span class="flow-step flow-approved">Em Execucao</span>
+      <span class="flow-arrow">&rarr;</span>
+      <span class="flow-step flow-done">Finalizado</span>
+    </div>
+    <div class="flow-diagram" style="margin-top: 8px;">
+      <span class="flow-step flow-error">Cancelado</span>
+      <span style="font-size: 12px; color: var(--gray-500); margin-left: 8px;">Pode ser acionado a partir de qualquer status (exceto Finalizado)</span>
+    </div>
+
+    <div class="tip-box tip-warning">
+      <span class="tip-icon">&#9888;&#65039;</span>
+      <div>Para finalizar um projeto, e necessario que <strong>ambos os fechamentos</strong> (operacional e financeiro) estejam marcados como concluidos.</div>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--purple-light); color: var(--purple);">&#128230;</span>
+      O que existe dentro de um Projeto?
+    </h3>
+    <div class="module-desc">
+      Ao acessar um projeto, voce encontra tudo o que precisa para gerencia-lo:
+    </div>
+    <div class="glossary-grid">
+      <div class="glossary-item">
+        <strong>Orcamento</strong>
+        <span>Planilha estilo Monday com todos os custos previstos e realizados</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Arquivos</strong>
+        <span>Upload e organizacao de documentos em pastas (briefing, contratos, fotos)</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Receitas</strong>
+        <span>Bilheteria, patrocinio e outras fontes de receita do projeto</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Fechamento</strong>
+        <span>Controle operacional + financeiro para marcar o projeto como concluido</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 2. LISTAGEM DE PROJETOS ========== -->
+<div class="container page-break" id="listagem">
+  <div class="section-header">
+    <span class="badge badge-blue">Navegacao</span>
+    <h2>Listagem de Projetos</h2>
+    <p>Como encontrar e navegar pelos projetos no sistema</p>
+  </div>
+
+  <div class="role-banner">
+    <div class="role-icon" style="background: var(--accent-light); color: var(--accent);">&#128203;</div>
+    <div class="role-text">
+      <h4>Menu: Operacional &gt; Projetos</h4>
+      <p>Acesse pelo menu lateral, na secao Operacional</p>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">&#128269;</span>
+      Filtros Disponiveis
+    </h3>
+    <div class="module-desc">
+      Na parte superior da tela voce encontra os filtros para localizar projetos rapidamente:
+    </div>
+    <div class="glossary-grid">
+      <div class="glossary-item">
+        <strong>Busca por nome</strong>
+        <span>Campo de texto para pesquisar pelo nome do projeto</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Status</strong>
+        <span>Botoes para filtrar por status (Em Orcamento, Aprovado, etc.)</span>
+      </div>
+      <div class="glossary-item">
+        <strong>BU</strong>
+        <span>Dropdown para filtrar por Business Unit</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Paginacao</strong>
+        <span>20 projetos por pagina</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">&#128200;</span>
+      Colunas da Tabela
+    </h3>
+    <div class="module-desc">
+      A listagem exibe as informacoes mais importantes de cada projeto em formato de tabela:
+    </div>
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Coluna</th>
+          <th>Descricao</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Nome</strong></td>
+          <td>Nome do projeto (clicavel, abre os detalhes)</td>
+        </tr>
+        <tr>
+          <td><strong>Cliente</strong></td>
+          <td>Cliente vinculado ao projeto</td>
+        </tr>
+        <tr>
+          <td><strong>BU</strong></td>
+          <td>Business Unit a que o projeto pertence</td>
+        </tr>
+        <tr>
+          <td><strong>Status</strong></td>
+          <td>Status atual do projeto</td>
+        </tr>
+        <tr>
+          <td><strong>Oper.</strong></td>
+          <td>Indicador de fechamento operacional (exibe um check quando concluido)</td>
+        </tr>
+        <tr>
+          <td><strong>Fin.</strong></td>
+          <td>Indicador de fechamento financeiro (exibe um check quando concluido)</td>
+        </tr>
+        <tr>
+          <td><strong>Orcamento</strong></td>
+          <td>Valor total orcado para o projeto</td>
+        </tr>
+        <tr>
+          <td><strong>Contratado</strong></td>
+          <td>Valor total contratado (aparece em vermelho se ultrapassou o orcamento)</td>
+        </tr>
+        <tr>
+          <td><strong>Data Evento</strong></td>
+          <td>Data prevista para o evento</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="tip-box tip-info">
+      <span class="tip-icon">&#128161;</span>
+      <div>Clique no <strong>nome do projeto</strong> para abrir a pagina de detalhes. As acoes disponiveis por projeto sao: <strong>Ver</strong>, <strong>Editar</strong> e <strong>Excluir</strong>.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 3. CRIAR NOVO PROJETO ========== -->
+<div class="container page-break" id="criar-projeto">
+  <div class="section-header">
+    <span class="badge badge-green">Passo a Passo</span>
+    <h2>Criar Novo Projeto</h2>
+    <p>Siga os passos abaixo para criar um projeto no sistema</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">&#10133;</span>
+      Formulario de Criacao
+    </h3>
+    <div class="module-path">Operacional &gt; Projetos &gt; Novo Projeto</div>
+
+    <div class="steps">
+      <div class="steps-title">Campos do Formulario</div>
+
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Nome do Projeto</h4>
+          <p>Campo obrigatorio. Informe um nome descritivo para identificar o evento ou trabalho.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Business Unit (BU)</h4>
+          <p>Campo obrigatorio. Selecione a BU a que o projeto pertence. Essa escolha define o tipo do orcamento (nSco = fee + imposto, eventos_cidade = 11 grupos de custo).</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h4>Cliente</h4>
+          <p>Campo opcional. Se nao informado, sera preenchido automaticamente como "Cliente Interno".</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">4</div>
+        <div class="step-content">
+          <h4>Responsavel</h4>
+          <p>Campo opcional. Selecione da lista de usuarios do sistema quem sera o responsavel pelo projeto.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">5</div>
+        <div class="step-content">
+          <h4>Datas do Evento</h4>
+          <p>Projeto com <strong>uma data</strong>: preencha o campo "Data do Evento". Projeto com <strong>multiplas datas</strong>: marque o checkbox "Projeto com multiplas datas" e adicione as datas uma a uma.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">6</div>
+        <div class="step-content">
+          <h4>Orcamento Previsto (R$)</h4>
+          <p>Informe o valor total previsto para o projeto em reais.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">7</div>
+        <div class="step-content">
+          <h4>Competencia</h4>
+          <p>Mes e ano de competencia do projeto. Preenchido automaticamente com base na data do evento, mas pode ser ajustado.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">8</div>
+        <div class="step-content">
+          <h4>Honorarios/Fee e Encargos/Impostos (somente nSco)</h4>
+          <p>Percentuais aplicados sobre o custo do projeto. <strong>Fee padrao: 15%</strong> | <strong>Impostos padrao: 23,61%</strong>. Esses campos so aparecem para projetos de BUs do tipo nSco.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">9</div>
+        <div class="step-content">
+          <h4>Socios Externos (opcional)</h4>
+          <p>Marque o checkbox "Este projeto tem socios externos" para habilitar a tabela de socios. A primeira linha mostra a BU interna (fixa). Adicione linhas para cada socio externo com nome e percentual. O total deve sempre somar 100%.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tip-box tip-success">
+      <span class="tip-icon">&#9989;</span>
+      <div>Ao salvar o projeto, o sistema cria automaticamente uma <strong>operacao no Fluxo da BU</strong> correspondente. Nao e necessario criar a card manualmente.</div>
+    </div>
+
+    <div class="tip-box tip-info">
+      <span class="tip-icon">&#128161;</span>
+      <div><strong>Socios externos</strong> sao parceiros que dividem a margem do projeto. Exemplo: 60% naSala + 40% parceiro. O percentual e usado para calcular a distribuicao de resultado.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 4. PAGINA DE DETALHES ========== -->
+<div class="container page-break" id="detalhes">
+  <div class="section-header">
+    <span class="badge badge-purple">Detalhamento</span>
+    <h2>Pagina de Detalhes do Projeto</h2>
+    <p>Tudo que voce ve ao abrir um projeto</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--purple-light); color: var(--purple);">&#128196;</span>
+      Resumo do Projeto
+    </h3>
+    <div class="module-desc">
+      Na parte superior da pagina de detalhes voce encontra as informacoes gerais do projeto:
+    </div>
+
+    <div class="glossary-grid">
+      <div class="glossary-item">
+        <strong>BU</strong>
+        <span>Business Unit a que o projeto pertence</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Cliente</strong>
+        <span>Cliente vinculado ao projeto</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Responsavel</strong>
+        <span>Usuario responsavel pelo projeto</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Orcamento</strong>
+        <span>Valor total previsto</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Data do Evento</strong>
+        <span>Data(s) prevista(s) para o evento</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Competencia</strong>
+        <span>Mes/ano de referencia contabil</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Socios</strong>
+        <span>Divisao percentual entre BU interna e socios externos</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Imposto Real (nSco)</strong>
+        <span>Percentual editavel inline do imposto que realmente incidiu</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">&#128295;</span>
+      Acoes Disponiveis
+    </h3>
+    <div class="module-desc">
+      Na pagina de detalhes voce encontra os seguintes botoes de acao:
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Botao</th>
+          <th>O que faz</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Orcamento</strong></td>
+          <td>Abre a planilha de orcamento estilo Monday com todos os custos</td>
+        </tr>
+        <tr>
+          <td><strong>Dashboard</strong></td>
+          <td>Visao analitica do projeto com graficos e indicadores</td>
+        </tr>
+        <tr>
+          <td><strong>Editar</strong></td>
+          <td>Abre o formulario de edicao do projeto</td>
+        </tr>
+        <tr>
+          <td><strong>Excluir</strong></td>
+          <td>Remove o projeto (acao irreversivel)</td>
+        </tr>
+        <tr>
+          <td><strong>Mudanca de Status</strong></td>
+          <td>Dropdown para alterar o status do projeto (apenas transicoes permitidas)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="tip-box tip-warning">
+      <span class="tip-icon">&#9888;&#65039;</span>
+      <div>O campo <strong>Imposto Real</strong> (visivel apenas em projetos nSco) pode ser editado diretamente na pagina de detalhes. Ele representa o percentual de imposto que de fato incidiu sobre o projeto, podendo diferir do percentual padrao.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 5. ARQUIVOS DO PROJETO ========== -->
+<div class="container page-break" id="arquivos">
+  <div class="section-header">
+    <span class="badge badge-green">Recursos</span>
+    <h2>Arquivos do Projeto</h2>
+    <p>Upload, organizacao e compartilhamento de documentos</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">&#128193;</span>
+      Gerenciamento de Arquivos
+    </h3>
+    <div class="module-desc">
+      Cada projeto possui uma area de arquivos onde voce pode fazer upload de documentos e organiza-los em pastas.
+    </div>
+
+    <div class="steps">
+      <div class="steps-title">Funcionalidades</div>
+
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Pastas</h4>
+          <p>Os arquivos ficam na pasta Raiz por padrao. Use o botao "Nova Pasta" para criar subpastas e manter tudo organizado.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Upload</h4>
+          <p>E possivel enviar multiplos arquivos de uma so vez. Basta selecionar todos na janela de upload.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h4>Informacoes do Arquivo</h4>
+          <p>Cada arquivo exibe: icone do tipo, nome, tamanho e data de upload.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">4</div>
+        <div class="step-content">
+          <h4>Acoes por Arquivo</h4>
+          <p><strong>Copiar link</strong> (para compartilhar com qualquer pessoa), <strong>Abrir em nova aba</strong> (visualizar diretamente) e <strong>Excluir</strong>.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tip-box tip-success">
+      <span class="tip-icon">&#128230;</span>
+      <div><strong>Dica:</strong> Use pastas para organizar por tipo de documento: Briefing, Contratos, Fotos, Relatorios, etc. Isso facilita muito a localizacao posterior.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 6. RECEITAS DO PROJETO ========== -->
+<div class="container page-break" id="receitas">
+  <div class="section-header">
+    <span class="badge badge-green">Financeiro</span>
+    <h2>Receitas do Projeto</h2>
+    <p>Tipos de receita e como configura-las</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">&#128176;</span>
+      Receitas Previstas e Realizadas
+    </h3>
+    <div class="module-desc">
+      O card de receitas mostra o comparativo entre o que foi previsto e o que ja foi realizado. As receitas se dividem em diferentes tipos:
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Tipo de Receita</th>
+          <th>Descricao</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Bilheteria Publica</strong></td>
+          <td>Pode ser <strong>simples</strong> (pessoas x ticket medio) ou <strong>por lotes</strong> (ingressos com faixas de preco)</td>
+        </tr>
+        <tr>
+          <td><strong>Patrocinio</strong></td>
+          <td>Lista de patrocinadores com valores individuais</td>
+        </tr>
+        <tr>
+          <td><strong>Outras Receitas</strong></td>
+          <td>Receitas que nao se encaixam nas categorias acima (bar, merchandising, etc.)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="tip-box tip-info">
+      <span class="tip-icon">&#128161;</span>
+      <div>Para projetos com <strong>multiplas datas</strong>, a receita pode ter um breakdown por data do evento, permitindo acompanhar o desempenho de cada dia separadamente.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 7. GRUPOS DE CUSTOS ========== -->
+<div class="container" id="custos">
+  <div class="section-header">
+    <span class="badge badge-amber">Custos</span>
+    <h2>Grupos de Custos</h2>
+    <p>Resumo de custos na pagina de detalhes do projeto</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--warning-light); color: var(--warning);">&#128202;</span>
+      Acompanhamento de Custos
+    </h3>
+    <div class="module-desc">
+      Na pagina de detalhes, cada grupo de custo exibe uma barra de progresso visual mostrando quanto do orcamento ja foi utilizado.
+    </div>
+
+    <div class="steps">
+      <div class="steps-title">Indicadores por Grupo</div>
+
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Barra de Progresso</h4>
+          <p>Mostra o percentual de <strong>Orcado vs Total do Orcamento</strong>. Fica vermelha automaticamente se o valor ultrapassou o limite.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Detalhamento</h4>
+          <p>Cada grupo mostra quatro valores: <strong>Realizado</strong> (custo efetivo), <strong>Pago</strong> (ja desembolsado), <strong>Programado</strong> (agendado para pagamento) e <strong>Aprovado</strong> (aguardando pagamento).</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h4>Expansao</h4>
+          <p>Clique em cada grupo para expandir e ver os <strong>subgrupos</strong> com o detalhamento completo.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tip-box tip-danger">
+      <span class="tip-icon">&#128308;</span>
+      <div>Quando um grupo de custo aparece em <strong>vermelho</strong>, significa que o valor contratado ou realizado ultrapassou o orcamento previsto. Atencao redobrada!</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 8. STATUS DO PROJETO ========== -->
+<div class="container page-break" id="status">
+  <div class="section-header">
+    <span class="badge badge-purple">Fluxo</span>
+    <h2>Status do Projeto</h2>
+    <p>Todos os status possiveis e suas transicoes</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--purple-light); color: var(--purple);">&#127919;</span>
+      Tabela de Status
+    </h3>
+    <div class="module-desc">
+      Cada status possui uma cor e transicoes permitidas. O projeto so pode avancar seguindo o fluxo definido.
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Status</th>
+          <th>Cor</th>
+          <th>Transicoes Permitidas</th>
+          <th>Observacao</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Em Orcamento</strong></td>
+          <td><span class="flow-step flow-progress" style="font-size: 11px;">Amarelo</span></td>
+          <td>Aprovado, Cancelado</td>
+          <td>Status inicial ao criar o projeto</td>
+        </tr>
+        <tr>
+          <td><strong>Aprovado</strong></td>
+          <td><span class="flow-step flow-pending" style="font-size: 11px;">Cinza</span></td>
+          <td>Em Execucao, Cancelado</td>
+          <td>Orcamento foi aprovado pelo cliente</td>
+        </tr>
+        <tr>
+          <td><strong>Em Execucao</strong></td>
+          <td><span class="flow-step flow-approved" style="font-size: 11px;">Azul</span></td>
+          <td>Finalizado*, Cancelado</td>
+          <td>*So se ambos fechamentos (Oper. + Fin.) estiverem OK</td>
+        </tr>
+        <tr>
+          <td><strong>Finalizado</strong></td>
+          <td><span class="flow-step flow-done" style="font-size: 11px;">Verde</span></td>
+          <td>Nenhuma</td>
+          <td>Estado final. Projeto concluido com sucesso.</td>
+        </tr>
+        <tr>
+          <td><strong>Cancelado</strong></td>
+          <td><span class="flow-step flow-error" style="font-size: 11px;">Vermelho</span></td>
+          <td>Nenhuma</td>
+          <td>Estado final. Projeto descontinuado.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">&#128274;</span>
+      Fechamento Operacional e Financeiro
+    </h3>
+    <div class="module-desc">
+      Para que um projeto possa ser finalizado, dois fechamentos independentes precisam ser concluidos:
+    </div>
+
+    <div class="glossary-grid">
+      <div class="glossary-item">
+        <strong>Fechamento Operacional</strong>
+        <span>Confirma que toda a producao e logistica do evento foram concluidas</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Fechamento Financeiro</strong>
+        <span>Confirma que todas as contas foram pagas/recebidas e o projeto esta conciliado</span>
+      </div>
+    </div>
+
+    <div class="tip-box tip-danger">
+      <span class="tip-icon">&#128274;</span>
+      <div>O <strong>fechamento financeiro</strong> bloqueia a criacao de novos pagamentos para o projeto. Certifique-se de que todos os lancamentos estao corretos antes de marca-lo.</div>
+    </div>
+
+    <div class="workflow-box">
+      <h4>Fluxo para Finalizar um Projeto</h4>
+      <div class="workflow-steps">
+        <div class="workflow-step-item">
+          <div class="ws-num">1</div>
+          <div>
+            <div class="ws-module">Operacional</div>
+            <div class="ws-text">Marcar fechamento operacional como concluido</div>
+          </div>
+        </div>
+        <div class="workflow-step-item">
+          <div class="ws-num">2</div>
+          <div>
+            <div class="ws-module">Financeiro</div>
+            <div class="ws-text">Marcar fechamento financeiro como concluido</div>
+          </div>
+        </div>
+        <div class="workflow-step-item">
+          <div class="ws-num">3</div>
+          <div>
+            <div class="ws-module">Status</div>
+            <div class="ws-text">Alterar status para "Finalizado" (opcao so aparece se ambos os fechamentos estiverem OK)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 9. PERGUNTAS FREQUENTES ========== -->
+<div class="container page-break" id="faq">
+  <div class="section-header">
+    <span class="badge badge-amber">Suporte</span>
+    <h2>Perguntas Frequentes</h2>
+    <p>Respostas para as duvidas mais comuns sobre projetos</p>
+  </div>
+
+  <div class="faq-item">
+    <h4>Nao consigo finalizar o projeto. O que fazer?</h4>
+    <p>Para finalizar um projeto, e necessario que <strong>ambos os fechamentos</strong> estejam marcados: o <strong>operacional</strong> e o <strong>financeiro</strong>. Verifique na pagina de detalhes se as colunas "Oper." e "Fin." estao com o check verde. Somente com os dois OK o sistema libera a opcao de mudar o status para "Finalizado".</p>
+  </div>
+
+  <div class="faq-item">
+    <h4>Qual a diferenca entre nSco e Eventos?</h4>
+    <p>Projetos <strong>nSco</strong> (BH e SP) sao eventos corporativos onde a receita e composta por um <strong>fee (honorario) sobre o custo + impostos</strong>. Ja projetos de <strong>Eventos</strong> (nS Eventos e Cidade) sao eventos proprios com receita direta: bilheteria, bar, patrocinio, entre outras fontes. O tipo da BU define automaticamente a estrutura do orcamento.</p>
+  </div>
+
+  <div class="faq-item">
+    <h4>Como compartilhar arquivos do projeto?</h4>
+    <p>Na area de arquivos do projeto, localize o arquivo desejado e clique em <strong>"Copiar link"</strong>. O link sera copiado para sua area de transferencia e pode ser enviado para qualquer pessoa, mesmo que ela nao tenha acesso ao sistema.</p>
+  </div>
+
+  <div class="faq-item">
+    <h4>O projeto criou uma operacao automaticamente?</h4>
+    <p>Sim! Ao criar um projeto, o sistema gera automaticamente uma <strong>card no Fluxo da BU</strong> correspondente. Voce nao precisa criar a operacao manualmente no kanban. Basta ir ao menu Fluxos e verificar a card recem-criada.</p>
+  </div>
+
+  <div class="faq-item">
+    <h4>O que sao socios externos?</h4>
+    <p>Socios externos sao <strong>parceiros que dividem a margem do projeto</strong>. Por exemplo: 60% naSala e 40% para o parceiro. Essa configuracao e feita na criacao do projeto, onde voce define o percentual de cada socio. A primeira linha da tabela e sempre a BU interna (fixa) e o total deve somar 100%.</p>
+  </div>
+
+  <div class="divider"></div>
+
+  <div style="text-align: center; padding: 40px 0; color: var(--gray-500); font-size: 13px;">
+    <strong>ERP naSala</strong> &mdash; Guia Projetos v1.0 &mdash; Marco 2026<br>
+    Duvidas? Use o Assistente IA dentro do sistema ou fale com a equipe de suporte.
+  </div>
+</div>
+
+</body>
+</html>

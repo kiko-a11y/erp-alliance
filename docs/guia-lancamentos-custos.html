@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guia Lançamentos de Custos — ERP naSala</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+    :root {
+      --primary: #1e293b;
+      --accent: #2563eb;
+      --accent-light: #dbeafe;
+      --success: #059669;
+      --success-light: #d1fae5;
+      --warning: #d97706;
+      --warning-light: #fef3c7;
+      --danger: #dc2626;
+      --danger-light: #fee2e2;
+      --purple: #7c3aed;
+      --purple-light: #ede9fe;
+      --gray-50: #f8fafc;
+      --gray-100: #f1f5f9;
+      --gray-200: #e2e8f0;
+      --gray-300: #cbd5e1;
+      --gray-500: #64748b;
+      --gray-700: #334155;
+      --gray-800: #1e293b;
+      --gray-900: #0f172a;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      color: var(--gray-800);
+      line-height: 1.6;
+      background: #fff;
+    }
+
+    /* ===== PRINT ===== */
+    @media print {
+      body { font-size: 11pt; }
+      .page-break { page-break-before: always; }
+      .no-print { display: none !important; }
+      .cover { min-height: 100vh; }
+      section { page-break-inside: avoid; }
+      .step-card { page-break-inside: avoid; }
+    }
+
+    /* ===== COVER ===== */
+    .cover {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1e293b 0%, #334155 50%, #475569 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      text-align: center;
+      padding: 60px 40px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cover::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -30%;
+      width: 80%;
+      height: 200%;
+      background: radial-gradient(ellipse, rgba(37,99,235,0.15) 0%, transparent 70%);
+    }
+
+    .cover-logo {
+      width: 120px;
+      height: 120px;
+      background: rgba(255,255,255,0.1);
+      border: 3px solid rgba(255,255,255,0.2);
+      border-radius: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+      font-weight: 800;
+      margin-bottom: 40px;
+      backdrop-filter: blur(10px);
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover h1 {
+      font-size: 56px;
+      font-weight: 800;
+      letter-spacing: -2px;
+      margin-bottom: 12px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover h1 span { color: #60a5fa; }
+
+    .cover .subtitle {
+      font-size: 22px;
+      font-weight: 300;
+      color: #94a3b8;
+      margin-bottom: 60px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover-info {
+      display: flex;
+      gap: 40px;
+      font-size: 14px;
+      color: #94a3b8;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover-info strong { color: #e2e8f0; }
+
+    /* ===== LAYOUT ===== */
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 40px 32px;
+    }
+
+    /* ===== TOC ===== */
+    .toc {
+      padding: 60px 32px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .toc h2 {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--gray-900);
+      margin-bottom: 32px;
+      padding-bottom: 16px;
+      border-bottom: 3px solid var(--accent);
+    }
+
+    .toc-section {
+      margin-bottom: 24px;
+    }
+
+    .toc-section-title {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .toc-items {
+      list-style: none;
+    }
+
+    .toc-items li {
+      padding: 6px 0;
+      border-bottom: 1px solid var(--gray-100);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .toc-items li a {
+      text-decoration: none;
+      color: var(--gray-700);
+      font-size: 15px;
+    }
+
+    .toc-items li a:hover { color: var(--accent); }
+
+    .toc-page {
+      font-size: 13px;
+      color: var(--gray-500);
+      font-weight: 500;
+    }
+
+    /* ===== SECTION HEADERS ===== */
+    .section-header {
+      padding: 40px 0 24px;
+      margin-bottom: 32px;
+      border-bottom: 2px solid var(--gray-200);
+    }
+
+    .section-header .badge {
+      display: inline-block;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+    }
+
+    .badge-blue { background: var(--accent-light); color: var(--accent); }
+    .badge-green { background: var(--success-light); color: var(--success); }
+    .badge-purple { background: var(--purple-light); color: var(--purple); }
+    .badge-amber { background: var(--warning-light); color: var(--warning); }
+    .badge-red { background: var(--danger-light); color: var(--danger); }
+
+    .section-header h2 {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--gray-900);
+      letter-spacing: -0.5px;
+    }
+
+    .section-header p {
+      font-size: 16px;
+      color: var(--gray-500);
+      margin-top: 4px;
+    }
+
+    /* ===== ROLE BANNER ===== */
+    .role-banner {
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 32px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .role-banner .role-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .role-banner .role-text h4 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--gray-800);
+    }
+
+    .role-banner .role-text p {
+      font-size: 13px;
+      color: var(--gray-500);
+    }
+
+    /* ===== MODULE CARD ===== */
+    .module-card {
+      background: white;
+      border: 1px solid var(--gray-200);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 28px;
+    }
+
+    .module-card h3 {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--gray-900);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .module-card h3 .module-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .module-card .module-path {
+      font-size: 12px;
+      color: var(--gray-500);
+      margin-bottom: 16px;
+      font-family: monospace;
+    }
+
+    .module-card .module-desc {
+      font-size: 15px;
+      color: var(--gray-700);
+      margin-bottom: 20px;
+      line-height: 1.7;
+    }
+
+    /* ===== STEPS ===== */
+    .steps {
+      margin-bottom: 20px;
+    }
+
+    .steps-title {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+
+    .step-card {
+      display: flex;
+      gap: 14px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--gray-100);
+    }
+
+    .step-card:last-child { border-bottom: none; }
+
+    .step-number {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .step-content h4 {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--gray-800);
+    }
+
+    .step-content p {
+      font-size: 13px;
+      color: var(--gray-500);
+      margin-top: 2px;
+    }
+
+    /* ===== TIP BOX ===== */
+    .tip-box {
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin: 16px 0;
+      font-size: 13px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .tip-box .tip-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+
+    .tip-info { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+    .tip-warning { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+    .tip-success { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+    .tip-danger { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+
+    /* ===== FIELD TABLE ===== */
+    .field-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+      font-size: 13px;
+    }
+
+    .field-table th {
+      text-align: left;
+      padding: 10px 14px;
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      font-weight: 600;
+      color: var(--gray-700);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .field-table td {
+      padding: 8px 14px;
+      border: 1px solid var(--gray-200);
+      color: var(--gray-700);
+    }
+
+    .field-table tr:nth-child(even) td {
+      background: var(--gray-50);
+    }
+
+    /* ===== STATUS FLOW ===== */
+    .flow-diagram {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin: 16px 0;
+      padding: 16px;
+      background: var(--gray-50);
+      border-radius: 10px;
+    }
+
+    .flow-step {
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .flow-arrow {
+      color: var(--gray-300);
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .flow-pending { background: #e2e8f0; color: #475569; }
+    .flow-progress { background: #fef3c7; color: #92400e; }
+    .flow-approved { background: #dbeafe; color: #1d4ed8; }
+    .flow-done { background: #d1fae5; color: #065f46; }
+    .flow-error { background: #fee2e2; color: #991b1b; }
+
+    /* ===== DIVIDER ===== */
+    .divider {
+      height: 1px;
+      background: var(--gray-200);
+      margin: 48px 0;
+    }
+
+    /* ===== GLOSSARY TABLE ===== */
+    .glossary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    .glossary-item {
+      padding: 12px 16px;
+      background: var(--gray-50);
+      border-radius: 8px;
+      border: 1px solid var(--gray-100);
+    }
+
+    .glossary-item strong {
+      display: block;
+      font-size: 13px;
+      color: var(--gray-800);
+      margin-bottom: 2px;
+    }
+
+    .glossary-item span {
+      font-size: 12px;
+      color: var(--gray-500);
+    }
+
+    /* ===== WORKFLOW DIAGRAM ===== */
+    .workflow-box {
+      border: 2px solid var(--gray-200);
+      border-radius: 12px;
+      padding: 24px;
+      margin: 20px 0;
+      background: var(--gray-50);
+    }
+
+    .workflow-box h4 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gray-800);
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .workflow-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .workflow-step-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      background: white;
+      border-radius: 8px;
+      border: 1px solid var(--gray-200);
+    }
+
+    .workflow-step-item .ws-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .workflow-step-item .ws-module {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+
+    .workflow-step-item .ws-text {
+      font-size: 13px;
+      color: var(--gray-700);
+    }
+
+    /* ===== FAQ ===== */
+    .faq-item {
+      padding: 20px 0;
+      border-bottom: 1px solid var(--gray-200);
+    }
+
+    .faq-item:last-child { border-bottom: none; }
+
+    .faq-question {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gray-900);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .faq-answer {
+      font-size: 14px;
+      color: var(--gray-700);
+      line-height: 1.7;
+      padding-left: 26px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ========== CAPA ========== -->
+<div class="cover">
+  <div class="cover-logo">nS</div>
+  <h1>Guia <span>Lançamentos de Custos</span></h1>
+  <div class="subtitle">Despesas administrativas, folha de pagamento e custos de pessoal</div>
+  <div class="cover-info">
+    <div><strong>ERP naSala</strong></div>
+    <div>Versão 1.0</div>
+    <div>Março 2026</div>
+  </div>
+</div>
+
+<!-- ========== SUMÁRIO ========== -->
+<div class="toc page-break">
+  <h2>Sumário</h2>
+
+  <div class="toc-section">
+    <div class="toc-section-title">Conceitos</div>
+    <ul class="toc-items">
+      <li><a href="#visao-geral">Visão Geral — Tipos de Custos</a></li>
+    </ul>
+  </div>
+
+  <div class="toc-section">
+    <div class="toc-section-title">Despesas Administrativas</div>
+    <ul class="toc-items">
+      <li><a href="#despesas-recorrentes">Despesas Recorrentes</a></li>
+    </ul>
+  </div>
+
+  <div class="toc-section">
+    <div class="toc-section-title">Pessoal</div>
+    <ul class="toc-items">
+      <li><a href="#folha-pagamento">Folha de Pagamento</a></li>
+      <li><a href="#funcionarios">Funcionários — Cadastro</a></li>
+      <li><a href="#ferias">Férias</a></li>
+      <li><a href="#rescisao">Rescisão</a></li>
+      <li><a href="#custos-pessoal">Custos de Pessoal — Dashboard</a></li>
+    </ul>
+  </div>
+
+  <div class="toc-section">
+    <div class="toc-section-title">Referência</div>
+    <ul class="toc-items">
+      <li><a href="#faq">Perguntas Frequentes</a></li>
+    </ul>
+  </div>
+</div>
+
+<!-- ========== 1. VISÃO GERAL ========== -->
+<div class="container page-break" id="visao-geral">
+  <div class="section-header">
+    <span class="badge badge-blue">Conceitos</span>
+    <h2>Visão Geral — Tipos de Custos</h2>
+    <p>Entenda como os custos são organizados dentro do ERP</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">📊</span>
+      Como os custos se dividem no ERP
+    </h3>
+    <div class="module-desc">
+      No ERP naSala, todo custo da empresa se encaixa em uma de três categorias. Cada uma tem seu próprio caminho dentro do sistema, mas todas convergem para o mesmo destino: uma <strong>Conta a Pagar</strong> que segue o fluxo normal de aprovação.
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Categoria</th>
+          <th>O que é</th>
+          <th>Como entra no ERP</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Custos de Projeto</strong></td>
+          <td>Gastos diretamente ligados a um evento ou projeto específico</td>
+          <td>Vinculados via orçamento do projeto (grupo e subgrupo de custo)</td>
+        </tr>
+        <tr>
+          <td><strong>Custos Administrativos</strong></td>
+          <td>Despesas gerais da empresa (aluguel, luz, internet, etc.)</td>
+          <td>Via Plano de Contas Administrativo (contas do tipo "despesa")</td>
+        </tr>
+        <tr>
+          <td><strong>Folha de Pagamento</strong></td>
+          <td>Salários, encargos, benefícios e provisões dos funcionários</td>
+          <td>Calculados automaticamente pelo módulo de Folha de Pagamento</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="tip-box tip-info">
+      <span class="tip-icon">💡</span>
+      <div><strong>Ponto-chave:</strong> Independente da categoria, todo custo gera Contas a Pagar que seguem o fluxo normal: Pendente → Aprovação Gerente → Aprovação Diretoria → Pagamento pelo Financeiro.</div>
+    </div>
+  </div>
+
+  <div class="workflow-box">
+    <h4>Fluxo Unificado de Custos</h4>
+    <div class="workflow-steps">
+      <div class="workflow-step-item">
+        <span class="ws-num">1</span>
+        <div>
+          <span class="ws-module">Origem</span>
+          <div class="ws-text">Custo surge: despesa recorrente, folha de pagamento, férias, rescisão ou projeto</div>
+        </div>
+      </div>
+      <div class="workflow-step-item">
+        <span class="ws-num">2</span>
+        <div>
+          <span class="ws-module">Conta a Pagar</span>
+          <div class="ws-text">Sistema cria automaticamente uma conta a pagar com valor, vencimento e fornecedor</div>
+        </div>
+      </div>
+      <div class="workflow-step-item">
+        <span class="ws-num">3</span>
+        <div>
+          <span class="ws-module">Aprovação</span>
+          <div class="ws-text">Gerente aprova → Diretoria aprova (fluxo padrão de 2 níveis)</div>
+        </div>
+      </div>
+      <div class="workflow-step-item">
+        <span class="ws-num">4</span>
+        <div>
+          <span class="ws-module">Pagamento</span>
+          <div class="ws-text">Financeiro executa o pagamento (individual ou em lote)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 2. DESPESAS RECORRENTES ========== -->
+<div class="container page-break" id="despesas-recorrentes">
+  <div class="section-header">
+    <span class="badge badge-green">Financeiro</span>
+    <h2>Despesas Recorrentes</h2>
+    <p>Financeiro &gt; Despesas Recorrentes</p>
+  </div>
+
+  <div class="role-banner">
+    <div class="role-icon" style="background: var(--success-light); color: var(--success);">💰</div>
+    <div class="role-text">
+      <h4>Acesso: Financeiro, Gerente, Diretoria</h4>
+      <p>Cadastro e geração de lançamentos para despesas que se repetem mensalmente</p>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">🔄</span>
+      Visão do Módulo
+    </h3>
+    <div class="module-desc">
+      O módulo possui <strong>2 abas</strong>: "Despesas Cadastradas" (lista todas as despesas recorrentes ativas) e "Histórico Geração" (registro de todas as vezes que lançamentos foram gerados).
+    </div>
+  </div>
+
+  <!-- Cadastrar nova despesa -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">📝</span>
+      Cadastrar Nova Despesa
+    </h3>
+    <div class="module-desc">
+      Ao clicar em "Nova Despesa", preencha os campos do formulário para registrar uma despesa que se repete periodicamente.
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Campo</th>
+          <th>Descrição</th>
+          <th>Obrigatório</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Nome</strong></td>
+          <td>Identificação da despesa (ex: "Aluguel Escritório BH")</td>
+          <td>Sim</td>
+        </tr>
+        <tr>
+          <td><strong>Tipo</strong></td>
+          <td>Fixa / Fixa Variável / Variável</td>
+          <td>Sim</td>
+        </tr>
+        <tr>
+          <td><strong>Frequência</strong></td>
+          <td>Mensal, Bimestral, Trimestral, Semestral ou Anual</td>
+          <td>Sim</td>
+        </tr>
+        <tr>
+          <td><strong>Valor Base (R$)</strong></td>
+          <td>Valor referência — obrigatório para Fixa e Fixa Variável</td>
+          <td>Condicional</td>
+        </tr>
+        <tr>
+          <td><strong>Conta Administrativa</strong></td>
+          <td>Conta do Plano de Contas Admin (tipo despesa)</td>
+          <td>Sim</td>
+        </tr>
+        <tr>
+          <td><strong>Fornecedor</strong></td>
+          <td>Fornecedor responsável (se não informado, usa fornecedor interno)</td>
+          <td>Não</td>
+        </tr>
+        <tr>
+          <td><strong>Empresa</strong></td>
+          <td>Empresa do grupo</td>
+          <td>Sim</td>
+        </tr>
+        <tr>
+          <td><strong>BU</strong></td>
+          <td>Business Unit principal</td>
+          <td>Sim</td>
+        </tr>
+        <tr>
+          <td><strong>Dia de Vencimento</strong></td>
+          <td>Dia do mês em que a conta vence (1 a 31)</td>
+          <td>Sim</td>
+        </tr>
+        <tr>
+          <td><strong>Forma de Pagamento</strong></td>
+          <td>Boleto, Transferência, PIX, etc.</td>
+          <td>Sim</td>
+        </tr>
+        <tr>
+          <td><strong>Rateio por BU</strong></td>
+          <td>Distribuição percentual entre múltiplas BUs</td>
+          <td>Não</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Tipos de Despesa -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--warning-light); color: var(--warning);">📋</span>
+      Tipos de Despesa Explicados
+    </h3>
+
+    <div class="glossary-grid">
+      <div class="glossary-item">
+        <strong>Fixa</strong>
+        <span>Mesmo valor todo mês, sem variação. Ex: Aluguel R$ 5.000,00</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Fixa Variável</strong>
+        <span>Tem base fixa mas pode oscilar. Ex: Energia ~R$ 800,00 (varia mês a mês)</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Variável</strong>
+        <span>Sem base definida — precisa informar o valor cada mês. Ex: Manutenções avulsas</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Rateio por BU</strong>
+        <span>Divide o custo entre BUs. Ex: 50% nSco BH, 30% Eventos, 20% Complex</span>
+      </div>
+    </div>
+
+    <div class="tip-box tip-warning">
+      <span class="tip-icon">⚠️</span>
+      <div><strong>Rateio:</strong> Quando há rateio, o sistema cria <strong>contas a pagar separadas</strong> por BU, com o valor proporcional. Ex: Aluguel R$ 5.000 com 50/30/20 gera 3 contas: R$ 2.500 + R$ 1.500 + R$ 1.000.</div>
+    </div>
+  </div>
+
+  <!-- Gerar Lançamentos -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">⚡</span>
+      Gerar Lançamentos do Mês
+    </h3>
+    <div class="module-desc">
+      O botão "Gerar Lançamentos" transforma as despesas cadastradas em contas a pagar reais para um mês específico.
+    </div>
+
+    <div class="steps">
+      <div class="steps-title">Passo a Passo</div>
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Clicar em "Gerar Lançamentos"</h4>
+          <p>Botão na aba "Despesas Cadastradas"</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Selecionar mês de competência</h4>
+          <p>Dialog abre pedindo o mês/ano (ex: 03/2026)</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h4>Sistema verifica duplicatas</h4>
+          <p>Se já gerou para aquele mês, bloqueia nova geração</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">4</div>
+        <div class="step-content">
+          <h4>Contas a pagar são criadas</h4>
+          <p>Data de vencimento ajustada (dia certo do mês), status Pendente, rateio aplicado se houver</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tip-box tip-info">
+      <span class="tip-icon">💡</span>
+      <div>As despesas geradas entram como <strong>Contas a Pagar pendentes</strong>. Precisam ser aprovadas normalmente pelo fluxo de aprovação (Gerente → Diretoria).</div>
+    </div>
+
+    <div class="tip-box tip-warning">
+      <span class="tip-icon">⚠️</span>
+      <div>Se a despesa não tem fornecedor cadastrado, o sistema usa um <strong>fornecedor interno como fallback</strong> para não travar a geração.</div>
+    </div>
+  </div>
+
+  <!-- Histórico -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--purple-light); color: var(--purple);">📜</span>
+      Histórico de Gerações
+    </h3>
+    <div class="module-desc">
+      A aba "Histórico Geração" exibe todas as gerações anteriores com as seguintes informações:
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Coluna</th>
+          <th>Descrição</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Competência</strong></td>
+          <td>Mês/ano para o qual os lançamentos foram gerados</td>
+        </tr>
+        <tr>
+          <td><strong>Gerado por</strong></td>
+          <td>Usuário que executou a geração</td>
+        </tr>
+        <tr>
+          <td><strong>Total Lançamentos</strong></td>
+          <td>Quantidade de contas a pagar criadas</td>
+        </tr>
+        <tr>
+          <td><strong>Valor Total</strong></td>
+          <td>Soma dos valores de todas as contas geradas</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ========== 3. FOLHA DE PAGAMENTO ========== -->
+<div class="container page-break" id="folha-pagamento">
+  <div class="section-header">
+    <span class="badge badge-purple">Administrativo</span>
+    <h2>Folha de Pagamento</h2>
+    <p>Administrativo &gt; Folha de Pagamento</p>
+  </div>
+
+  <div class="role-banner">
+    <div class="role-icon" style="background: var(--purple-light); color: var(--purple);">👥</div>
+    <div class="role-text">
+      <h4>Acesso: Financeiro, Gerente, Diretoria</h4>
+      <p>Gerenciamento da folha mensal com cálculo automático de encargos e provisões</p>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--purple-light); color: var(--purple);">📅</span>
+      Conceito
+    </h3>
+    <div class="module-desc">
+      Cada "folha" representa uma <strong>competência</strong> (mês/ano) contendo todos os funcionários ativos naquele período. A folha centraliza salários, benefícios, encargos e provisões em um único lugar.
+    </div>
+  </div>
+
+  <!-- Criar Folha -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">➕</span>
+      Criar Folha
+    </h3>
+
+    <div class="steps">
+      <div class="steps-title">Passo a Passo</div>
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h4>Selecionar competência (YYYY-MM)</h4>
+          <p>Ex: 2026-03 para março de 2026</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h4>Sistema puxa funcionários ativos</h4>
+          <p>Todos os funcionários ativos com seus salários e benefícios são incluídos automaticamente</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h4>Folha é criada com itens individuais</h4>
+          <p>Um "folha_item" por funcionário, com todos os valores pré-preenchidos</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Status da Folha -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--warning-light); color: var(--warning);">🔀</span>
+      Status da Folha
+    </h3>
+    <div class="module-desc">
+      A folha passa por 4 estágios até ser finalizada:
+    </div>
+
+    <div class="flow-diagram">
+      <span class="flow-step flow-pending">Rascunho</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step flow-progress">Conferido</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step flow-approved">Aprovado</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step flow-done">Pago</span>
+    </div>
+
+    <div class="tip-box tip-info">
+      <span class="tip-icon">💡</span>
+      <div>No status <strong>Rascunho</strong>, os valores são editáveis. Após avançar para "Conferido", os dados ficam travados para revisão.</div>
+    </div>
+  </div>
+
+  <!-- Detalhe da Folha -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">📊</span>
+      Detalhe da Folha
+    </h3>
+    <div class="module-desc">
+      Ao abrir uma folha, você vê a tabela com todos os funcionários. As colunas editáveis (enquanto em Rascunho) são:
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Coluna</th>
+          <th>Descrição</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Salário Bruto</strong></td><td>Salário base do funcionário</td></tr>
+        <tr><td><strong>VT</strong></td><td>Vale Transporte</td></tr>
+        <tr><td><strong>VR</strong></td><td>Vale Refeição</td></tr>
+        <tr><td><strong>VA</strong></td><td>Vale Alimentação</td></tr>
+        <tr><td><strong>Plano Saúde</strong></td><td>Plano de saúde</td></tr>
+        <tr><td><strong>Odontológico</strong></td><td>Plano odontológico</td></tr>
+        <tr><td><strong>Seguro Vida</strong></td><td>Seguro de vida</td></tr>
+        <tr><td><strong>Home Office</strong></td><td>Auxílio home office</td></tr>
+        <tr><td><strong>Gympass</strong></td><td>Benefício Gympass/Wellhub</td></tr>
+        <tr><td><strong>Outros</strong></td><td>Benefícios adicionais</td></tr>
+      </tbody>
+    </table>
+
+    <div class="module-desc" style="margin-top: 16px;">
+      <strong>Totais calculados automaticamente:</strong> Total Bruto, Total Líquido, Total Benefícios, Total Encargos e Custo Total.
+    </div>
+
+    <div class="tip-box tip-success">
+      <span class="tip-icon">✅</span>
+      <div>A ação <strong>"Gerar Contas a Pagar"</strong> cria as contas_pagar a partir dos itens da folha, prontas para seguir o fluxo de aprovação.</div>
+    </div>
+  </div>
+
+  <!-- Cálculos da Folha -->
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--danger-light); color: var(--danger);">🧮</span>
+      Cálculos da Folha (por funcionário)
+    </h3>
+    <div class="module-desc">
+      O sistema calcula automaticamente os encargos e provisões conforme as regras abaixo:
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Cálculo</th>
+          <th>Fórmula</th>
+          <th>Condição</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>FGTS</strong></td>
+          <td>8% do salário bruto</td>
+          <td>Apenas CLT (não PJ)</td>
+        </tr>
+        <tr>
+          <td><strong>INSS Patronal</strong></td>
+          <td>20% do salário bruto</td>
+          <td>Apenas Lucro Real/Presumido (não Simples)</td>
+        </tr>
+        <tr>
+          <td><strong>RAT</strong></td>
+          <td>% configurável x salário bruto</td>
+          <td>Apenas CLT</td>
+        </tr>
+        <tr>
+          <td><strong>Provisão 13º</strong></td>
+          <td>salário / 12</td>
+          <td>Todos com décimo terceiro</td>
+        </tr>
+        <tr>
+          <td><strong>Provisão Férias</strong></td>
+          <td>(salário + salário/3) / 12</td>
+          <td>Todos</td>
+        </tr>
+        <tr>
+          <td><strong>FGTS sobre 13º</strong></td>
+          <td>provisão_13 x 8%</td>
+          <td>Não PJ</td>
+        </tr>
+        <tr>
+          <td><strong>FGTS sobre Férias</strong></td>
+          <td>provisão_férias x 8%</td>
+          <td>Não PJ</td>
+        </tr>
+        <tr>
+          <td><strong>Custo Total</strong></td>
+          <td>salário + benefícios + encargos + provisões</td>
+          <td>Todos</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="tip-box tip-danger">
+      <span class="tip-icon">🚨</span>
+      <div><strong>Atenção:</strong> Funcionários PJ <strong>não</strong> pagam FGTS nem INSS patronal. O sistema aplica essas regras automaticamente conforme o tipo de contrato cadastrado.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 4. FUNCIONÁRIOS ========== -->
+<div class="container page-break" id="funcionarios">
+  <div class="section-header">
+    <span class="badge badge-purple">Administrativo</span>
+    <h2>Funcionários — Cadastro</h2>
+    <p>Administrativo &gt; Funcionários</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--purple-light); color: var(--purple);">👤</span>
+      Dados do Funcionário
+    </h3>
+    <div class="module-desc">
+      O cadastro de funcionário é a base para todos os cálculos de folha, férias, rescisão e custos de pessoal. Mantenha os dados sempre atualizados.
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Seção</th>
+          <th>Campos</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Dados Pessoais</strong></td>
+          <td>Nome completo, CPF, cargo, departamento</td>
+        </tr>
+        <tr>
+          <td><strong>Vínculo</strong></td>
+          <td>BU, data admissão, data demissão (se aplicável)</td>
+        </tr>
+        <tr>
+          <td><strong>Contrato</strong></td>
+          <td>Tipo: CLT, PJ ou Estagiário</td>
+        </tr>
+        <tr>
+          <td><strong>Regime Tributário</strong></td>
+          <td>Simples, Lucro Presumido ou Lucro Real</td>
+        </tr>
+        <tr>
+          <td><strong>Salário</strong></td>
+          <td>Salário bruto (armazenado em centavos)</td>
+        </tr>
+        <tr>
+          <td><strong>Benefícios</strong></td>
+          <td>VT, VR, VA, Plano Saúde, Odonto, Seguro Vida, Home Office, Gympass, Outros (cada um em centavos)</td>
+        </tr>
+        <tr>
+          <td><strong>Dados Bancários</strong></td>
+          <td>Banco, agência, conta — para pagamento</td>
+        </tr>
+        <tr>
+          <td><strong>Rateio por BU</strong></td>
+          <td>Distribuição percentual do custo entre BUs (ex: 60% BH, 40% SP)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="tip-box tip-info">
+      <span class="tip-icon">💡</span>
+      <div>O <strong>regime tributário</strong> do funcionário (quando PJ) determina se incide INSS patronal ou não. Simples Nacional = sem INSS patronal. Lucro Presumido/Real = 20% de INSS patronal.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 5. FÉRIAS ========== -->
+<div class="container page-break" id="ferias">
+  <div class="section-header">
+    <span class="badge badge-amber">Administrativo</span>
+    <h2>Férias</h2>
+    <p>Administrativo &gt; Férias</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--warning-light); color: var(--warning);">🏖️</span>
+      Cálculo de Férias
+    </h3>
+    <div class="module-desc">
+      O sistema calcula automaticamente o valor das férias com base no salário do funcionário e nos parâmetros informados.
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Componente</th>
+          <th>Fórmula</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Valor Base das Férias</strong></td>
+          <td>(Salário / 30) x dias de férias</td>
+        </tr>
+        <tr>
+          <td><strong>1/3 Constitucional</strong></td>
+          <td>Valor Base / 3</td>
+        </tr>
+        <tr>
+          <td><strong>Abono Pecuniário</strong></td>
+          <td>Se aplicável: (Salário / 30) x 10 dias + 1/3 sobre o abono</td>
+        </tr>
+        <tr>
+          <td><strong>Total Férias</strong></td>
+          <td>Valor Base + 1/3 + Abono (se houver)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="flow-diagram">
+      <span class="flow-step flow-pending">Agendada</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step flow-done">Processada</span>
+    </div>
+
+    <div class="tip-box tip-success">
+      <span class="tip-icon">✅</span>
+      <div>Ao processar as férias, o sistema <strong>cria automaticamente uma conta a pagar</strong> com o valor total calculado, pronta para seguir o fluxo de aprovação.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 6. RESCISÃO ========== -->
+<div class="container page-break" id="rescisao">
+  <div class="section-header">
+    <span class="badge badge-red">Administrativo</span>
+    <h2>Rescisão</h2>
+    <p>Administrativo &gt; Rescisão</p>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--danger-light); color: var(--danger);">📄</span>
+      Tipos de Rescisão
+    </h3>
+    <div class="module-desc">
+      O sistema suporta 4 tipos de rescisão, cada um com regras específicas de cálculo:
+    </div>
+
+    <div class="glossary-grid">
+      <div class="glossary-item">
+        <strong>Sem Justa Causa</strong>
+        <span>Iniciativa do empregador, sem motivo grave. Paga todas as verbas + multa FGTS 40%.</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Com Justa Causa</strong>
+        <span>Falta grave do empregado. Paga apenas saldo de salário e férias vencidas + 1/3.</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Pedido de Demissão</strong>
+        <span>Iniciativa do empregado. Sem multa FGTS, sem aviso prévio indenizado.</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Acordo Mútuo</strong>
+        <span>Acordo entre as partes. Multa FGTS de 20%, aviso prévio de 50%.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">🧮</span>
+      Verbas Rescisórias Calculadas
+    </h3>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Verba</th>
+          <th>Descrição</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Saldo de Salário</strong></td><td>Dias trabalhados no mês da rescisão</td></tr>
+        <tr><td><strong>Férias Proporcionais</strong></td><td>Férias acumuladas desde o último período aquisitivo</td></tr>
+        <tr><td><strong>Férias Vencidas</strong></td><td>Períodos de férias não gozados (se houver)</td></tr>
+        <tr><td><strong>Terço de Férias</strong></td><td>1/3 constitucional sobre férias proporcionais e vencidas</td></tr>
+        <tr><td><strong>13º Proporcional</strong></td><td>Meses trabalhados no ano / 12 x salário</td></tr>
+        <tr><td><strong>Aviso Prévio</strong></td><td>Indenizado ou trabalhado, conforme tipo de rescisão</td></tr>
+        <tr><td><strong>Multa FGTS</strong></td><td>40% (sem justa causa), 20% (acordo) ou 0% (demais)</td></tr>
+        <tr><td><strong>Valor Total</strong></td><td>Soma de todas as verbas acima</td></tr>
+      </tbody>
+    </table>
+
+    <div class="tip-box tip-success">
+      <span class="tip-icon">✅</span>
+      <div>Ao processar a rescisão, o sistema <strong>cria automaticamente uma conta a pagar</strong> com o valor total das verbas rescisórias.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 7. CUSTOS DE PESSOAL ========== -->
+<div class="container page-break" id="custos-pessoal">
+  <div class="section-header">
+    <span class="badge badge-purple">Administrativo</span>
+    <h2>Custos de Pessoal — Dashboard</h2>
+    <p>Administrativo &gt; Custos de Pessoal</p>
+  </div>
+
+  <div class="role-banner">
+    <div class="role-icon" style="background: var(--purple-light); color: var(--purple);">📈</div>
+    <div class="role-text">
+      <h4>Acesso: Gerente, Diretoria</h4>
+      <p>Visão consolidada de todos os custos com pessoal da empresa</p>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--accent-light); color: var(--accent);">📊</span>
+      4 KPIs Principais
+    </h3>
+
+    <div class="glossary-grid">
+      <div class="glossary-item">
+        <strong>Funcionários Ativos</strong>
+        <span>Quantidade total de funcionários com status ativo</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Custo Total Mensal</strong>
+        <span>Soma de salários + benefícios + encargos + provisões</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Custo Médio / Funcionário</strong>
+        <span>Custo total mensal dividido pela quantidade de funcionários</span>
+      </div>
+      <div class="glossary-item">
+        <strong>Provisões Mensais</strong>
+        <span>Total de provisões (13º + férias + FGTS sobre provisões)</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--success-light); color: var(--success);">📅</span>
+      Projeção Anual
+    </h3>
+    <div class="module-desc">
+      O dashboard calcula a projeção anual de custo por funcionário com a seguinte fórmula:
+    </div>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Componente</th>
+          <th>Cálculo</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Salários</strong></td><td>Salário x 12 meses</td></tr>
+        <tr><td><strong>Benefícios</strong></td><td>Total benefícios x 12 meses</td></tr>
+        <tr><td><strong>Encargos</strong></td><td>Total encargos x 12 meses</td></tr>
+        <tr><td><strong>13º Salário</strong></td><td>1 salário integral</td></tr>
+        <tr><td><strong>Férias + 1/3</strong></td><td>Salário + salário/3</td></tr>
+        <tr><td><strong>Projeção Anual Total</strong></td><td>Soma de todos os componentes acima</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--warning-light); color: var(--warning);">🏢</span>
+      Custo por BU
+    </h3>
+    <div class="module-desc">
+      Agregação dos custos de pessoal por Business Unit, com contagem de funcionários alocados em cada BU. Quando o funcionário tem rateio entre BUs, o custo é distribuído proporcionalmente.
+    </div>
+  </div>
+
+  <div class="module-card">
+    <h3>
+      <span class="module-icon" style="background: var(--purple-light); color: var(--purple);">📋</span>
+      Tabela Detalhada
+    </h3>
+    <div class="module-desc">
+      Lista cada funcionário individualmente com o breakdown completo: salário, benefícios, encargos, provisões e custo total. Permite identificar rapidamente os maiores custos e comparar entre funcionários.
+    </div>
+  </div>
+</div>
+
+<!-- ========== 8. PERGUNTAS FREQUENTES ========== -->
+<div class="container page-break" id="faq">
+  <div class="section-header">
+    <span class="badge badge-blue">Referência</span>
+    <h2>Perguntas Frequentes</h2>
+    <p>Dúvidas comuns sobre lançamentos de custos</p>
+  </div>
+
+  <div class="module-card">
+    <div class="faq-item">
+      <div class="faq-question">❓ Despesas recorrentes precisam de aprovação?</div>
+      <div class="faq-answer">
+        <strong>Sim.</strong> As contas a pagar geradas a partir das despesas recorrentes seguem o fluxo normal de aprovação: Gerente aprova, depois Diretoria aprova, e só então o Financeiro pode executar o pagamento.
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">❓ Posso gerar a folha mais de uma vez para o mesmo mês?</div>
+      <div class="faq-answer">
+        <strong>Não diretamente.</strong> Cada competência tem uma única folha. Se precisar refazer, é necessário deletar a folha anterior primeiro e depois criar uma nova.
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">❓ Como funciona o rateio de BU nas despesas?</div>
+      <div class="faq-answer">
+        O rateio distribui o custo proporcionalmente entre as BUs selecionadas. <strong>Cada BU recebe uma conta a pagar separada</strong> com o valor proporcional. Exemplo: Aluguel de R$ 10.000 com rateio 60% BH e 40% SP gera duas contas a pagar: uma de R$ 6.000 para nSco BH e outra de R$ 4.000 para nSco SP.
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">❓ Funcionário PJ paga FGTS e INSS patronal?</div>
+      <div class="faq-answer">
+        <strong>Não.</strong> Apenas funcionários CLT geram FGTS (8%) e, se a empresa não for do Simples Nacional, INSS patronal (20%). O sistema aplica essas regras automaticamente conforme o tipo de contrato e regime tributário cadastrados.
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">❓ Férias geram conta a pagar automaticamente?</div>
+      <div class="faq-answer">
+        <strong>Sim.</strong> Ao processar as férias de um funcionário, o sistema calcula o valor total (base + 1/3 constitucional + abono pecuniário, se aplicável) e cria automaticamente uma conta a pagar com esse valor.
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">❓ Qual a diferença entre despesa Fixa e Fixa Variável?</div>
+      <div class="faq-answer">
+        A <strong>Fixa</strong> tem sempre o mesmo valor (ex: aluguel). A <strong>Fixa Variável</strong> tem um valor base de referência, mas permite ajuste na hora de gerar o lançamento (ex: conta de energia que oscila em torno de um valor esperado).
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">❓ Como é calculada a provisão de férias?</div>
+      <div class="faq-answer">
+        A provisão mensal de férias é calculada como <strong>(salário + salário/3) / 12</strong>. Isso garante que ao longo de 12 meses, a empresa terá provisionado o valor integral das férias incluindo o terço constitucional.
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">❓ O que acontece quando um funcionário tem rateio entre BUs?</div>
+      <div class="faq-answer">
+        O custo total do funcionário (salário + benefícios + encargos + provisões) é distribuído entre as BUs conforme os percentuais definidos no cadastro. Isso aparece corretamente no dashboard de Custos de Pessoal e nas contas a pagar geradas pela folha.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== FOOTER ========== -->
+<div class="container" style="text-align: center; padding: 40px 32px 60px; color: var(--gray-500); font-size: 13px;">
+  <div class="divider" style="margin-bottom: 24px;"></div>
+  <strong style="color: var(--gray-700);">ERP naSala</strong> — Guia Lançamentos de Custos<br>
+  Versão 1.0 &middot; Março 2026 &middot; Grupo naSala
+</div>
+
+</body>
+</html>

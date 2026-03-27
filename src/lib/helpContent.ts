@@ -74,6 +74,32 @@ export type HelpPageId =
   | 'solicitacoes-nf'
   | 'custos-pessoal'
 
+// ---------- Guide URLs (mapeamento pageId → guia HTML completo) ----------
+
+export const HELP_GUIDE_URLS: Partial<Record<HelpPageId, string>> = {
+  'contas-a-pagar': '/docs/guia-contas-pagar.html',
+  'programar-pagamento': '/docs/guia-contas-pagar.html',
+  'painel-financeiro': '/docs/guia-contas-pagar.html',
+  'contas-a-receber': '/docs/guia-contas-receber.html',
+  'dashboard-recebiveis': '/docs/guia-contas-receber.html',
+  'notas-emitidas': '/docs/guia-contas-receber.html',
+  'remessas': '/docs/guia-remessas-cnab.html',
+  'conciliacao': '/docs/guia-conciliacao-bancaria.html',
+  'contas-bancarias': '/docs/guia-conciliacao-bancaria.html',
+  'despesas-recorrentes': '/docs/guia-lancamentos-custos.html',
+  'folha-pagamento': '/docs/guia-lancamentos-custos.html',
+  'funcionarios': '/docs/guia-lancamentos-custos.html',
+  'custos-pessoal': '/docs/guia-lancamentos-custos.html',
+  'dre': '/docs/guia-dre-fechamento.html',
+  'fluxo-de-caixa': '/docs/guia-dre-fechamento.html',
+  'meu-painel': '/docs/guia-meu-painel.html',
+  'projetos': '/docs/guia-projetos.html',
+  'projeto-detail': '/docs/guia-projetos.html',
+  'projeto-orcamento': '/docs/guia-orcamentos.html',
+  'operacoes': '/docs/guia-fluxos.html',
+  'calendario': '/docs/guia-projetos.html',
+}
+
 // ---------- Status colors ----------
 
 const S_PENDING = 'bg-slate-200 text-slate-600'
