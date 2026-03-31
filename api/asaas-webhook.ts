@@ -20,8 +20,15 @@ const STATUS_MAP: Record<string, string> = {
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  // Asaas envia POST com o evento
   if (req.method !== 'POST') return res.status(405).end()
+
+  // Valida token de autenticação do webhook
+  const tokenRecebido = req.headers['asaas-access-token'] ?? req.headers['authorization']
+  const tokenEsperado = process.env.ASAAS_WEBHOOK_TOKEN
+  if (tokenEsperado && tokenRecebido !== tokenEsperado) {
+    console.warn('[Webhook] Token inválido:', tokenRecebido)
+    return res.status(401).json({ error: 'Unauthorized' })
+  }
 
   try {
     const event = req.body
