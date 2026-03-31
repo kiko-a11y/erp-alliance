@@ -3,6 +3,20 @@ import { supabase } from '@/lib/supabase'
 
 const db = supabase as any
 
+export interface ProjetoResumo {
+  id: string
+  nome: string
+  faturamento: number
+  custo: number
+  margem: number
+}
+
+export interface DespAdmItem {
+  descricao: string
+  valor: number
+  categoria: string
+}
+
 export interface RCBuData {
   buId: string
   buNome: string
@@ -13,12 +27,15 @@ export interface RCBuData {
   margemPercentual: number
   faturamentoPorMes: number[]
   margemPorMes: number[]
+  projetosPorMes: ProjetoResumo[][] // 12 meses, cada um com lista de projetos
   eventosFechados: number
   faturamentoFuturo: number
   topClientes: { nome: string; valor: number }[]
   topCustos: { nome: string; valor: number }[]
   totalAReceber: number
   despesaAdministrativa: number
+  despAdmPorMes: number[] // 12 meses
+  despAdmDetalhes: DespAdmItem[] // todas as despesas adm detalhadas
   cmvProjetos?: { nome: string; receitaBar: number; custoCMV: number; percentual: number }[]
   projetosComSocios?: number
 }
@@ -72,7 +89,7 @@ export function useRelatorioCompetencia(ano: number) {
       // 5. Buscar despesas administrativas do ano
       const { data: despAdm } = await db
         .from('contas_pagar')
-        .select('bu_id, valor, data_pagamento_desejada')
+        .select('bu_id, valor, data_pagamento_desejada, descricao, plano_contas_admin(nome)')
         .eq('tipo_despesa', 'administrativa')
         .gte('data_pagamento_desejada', anoInicio)
         .lte('data_pagamento_desejada', anoFim)
@@ -110,6 +127,7 @@ export function useRelatorioCompetencia(ano: number) {
         let custoRealizado = 0
         const faturamentoPorMes = new Array(12).fill(0) as number[]
         const margemPorMes = new Array(12).fill(0) as number[]
+        const projetosPorMes: ProjetoResumo[][] = Array.from({ length: 12 }, () => [])
         const clienteMap = new Map<string, number>()
         const custoSubgrupoMap = new Map<string, number>()
         let projetosComSocios = 0
@@ -126,9 +144,12 @@ export function useRelatorioCompetencia(ano: number) {
           custoRealizado += custoTotal
           faturamentoPorMes[mes] += recTotal
           margemPorMes[mes] += margem
+          projetosPorMes[mes].push({ id: p.id, nome: p.nome, faturamento: recTotal, custo: custoTotal, margem })
 
-          // Top clientes
-          const clienteNome = p.clientes?.razao_social || 'Cliente Interno'
+          // Top clientes — pra eventos_cidade usa nome do projeto
+          const clienteNome = (bu.tipo_bu === 'eventos_cidade')
+            ? p.nome
+            : (p.clientes?.razao_social || p.nome)
           clienteMap.set(clienteNome, (clienteMap.get(clienteNome) || 0) + recTotal)
 
           // Top custos
@@ -190,9 +211,19 @@ export function useRelatorioCompetencia(ano: number) {
           .reduce((s: number, c: any) => s + ((c.valor || 0) - (c.valor_recebido || 0)), 0)
 
         // Despesa administrativa
-        const despesaAdministrativa = (despAdm || [])
-          .filter((d: any) => d.bu_id === bu.id)
-          .reduce((s: number, d: any) => s + (d.valor || 0), 0)
+        const buDespAdm = (despAdm || []).filter((d: any) => d.bu_id === bu.id)
+        const despesaAdministrativa = buDespAdm.reduce((s: number, d: any) => s + (d.valor || 0), 0)
+        const despAdmPorMes = new Array(12).fill(0) as number[]
+        const despAdmDetalhes: DespAdmItem[] = []
+        for (const d of buDespAdm) {
+          const mes = d.data_pagamento_desejada ? parseInt(d.data_pagamento_desejada.split('-')[1]) - 1 : 0
+          despAdmPorMes[mes] += (d.valor || 0)
+          despAdmDetalhes.push({
+            descricao: d.descricao || '—',
+            valor: d.valor || 0,
+            categoria: d.plano_contas_admin?.nome || 'Outros',
+          })
+        }
 
         result.push({
           buId: bu.id,
@@ -204,12 +235,15 @@ export function useRelatorioCompetencia(ano: number) {
           margemPercentual: faturamentoRealizado > 0 ? Math.round((margemRealizada / faturamentoRealizado) * 10000) / 100 : 0,
           faturamentoPorMes,
           margemPorMes,
+          projetosPorMes,
           eventosFechados: futuros.length,
           faturamentoFuturo,
           topClientes,
           topCustos,
           totalAReceber,
           despesaAdministrativa,
+          despAdmPorMes,
+          despAdmDetalhes,
           cmvProjetos: bu.tipo_bu === 'eventos_cidade' ? cmvProjetos : undefined,
           projetosComSocios: bu.tipo_bu === 'eventos_cidade' ? projetosComSocios : undefined,
         })

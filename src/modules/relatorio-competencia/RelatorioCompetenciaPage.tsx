@@ -1,4 +1,5 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useCallback } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -15,8 +16,12 @@ import {
   ArrowLeft,
   ArrowRight,
   Percent,
+  ChevronDown,
+  ChevronRight,
+  ExternalLink,
+  Receipt,
 } from 'lucide-react'
-import { useRelatorioCompetencia, type RCBuData } from './useRelatorioCompetencia'
+import { useRelatorioCompetencia, type RCBuData, type DespAdmItem } from './useRelatorioCompetencia'
 
 const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
 const TRIMESTRES = [
@@ -27,9 +32,19 @@ const TRIMESTRES = [
 ]
 
 export default function RelatorioCompetenciaPage() {
+  const navigate = useNavigate()
   const [ano, setAno] = useState(new Date().getFullYear())
   const [buIdx, setBuIdx] = useState(-1) // -1 = Total naSala
   const [metaSimulacao, setMetaSimulacao] = useState('')
+  const [expandedMes, setExpandedMes] = useState<number | null>(null)
+  const [expandedQ, setExpandedQ] = useState<string | null>(null)
+
+  const toggleMes = useCallback((mes: number) => {
+    setExpandedMes(prev => prev === mes ? null : mes)
+  }, [])
+  const toggleQ = useCallback((q: string) => {
+    setExpandedQ(prev => prev === q ? null : q)
+  }, [])
 
   const { data: buData, isLoading, error } = useRelatorioCompetencia(ano)
 
@@ -38,6 +53,8 @@ export default function RelatorioCompetenciaPage() {
     if (!buData || buData.length === 0) return null
     const faturamentoPorMes = new Array(12).fill(0) as number[]
     const margemPorMes = new Array(12).fill(0) as number[]
+    const projetosPorMes = Array.from({ length: 12 }, () => [] as { id: string; nome: string; faturamento: number; custo: number; margem: number }[])
+    const despAdmPorMes = new Array(12).fill(0) as number[]
     let faturamentoRealizado = 0
     let margemRealizada = 0
     let projetosRealizados = 0
@@ -47,6 +64,7 @@ export default function RelatorioCompetenciaPage() {
     let despesaAdministrativa = 0
     const clienteMap = new Map<string, number>()
     const custoMap = new Map<string, number>()
+    const allDespDetalhes: { descricao: string; valor: number; categoria: string }[] = []
 
     for (const bu of buData) {
       faturamentoRealizado += bu.faturamentoRealizado
@@ -59,6 +77,8 @@ export default function RelatorioCompetenciaPage() {
       for (let i = 0; i < 12; i++) {
         faturamentoPorMes[i] += bu.faturamentoPorMes[i]
         margemPorMes[i] += bu.margemPorMes[i]
+        if (bu.projetosPorMes) projetosPorMes[i].push(...bu.projetosPorMes[i])
+        despAdmPorMes[i] += (bu.despAdmPorMes?.[i] || 0)
       }
       for (const c of bu.topClientes) {
         clienteMap.set(c.nome, (clienteMap.get(c.nome) || 0) + c.valor)
@@ -66,6 +86,7 @@ export default function RelatorioCompetenciaPage() {
       for (const c of bu.topCustos) {
         custoMap.set(c.nome, (custoMap.get(c.nome) || 0) + c.valor)
       }
+      if (bu.despAdmDetalhes) allDespDetalhes.push(...bu.despAdmDetalhes)
     }
 
     return {
@@ -78,12 +99,15 @@ export default function RelatorioCompetenciaPage() {
       margemPercentual: faturamentoRealizado > 0 ? Math.round((margemRealizada / faturamentoRealizado) * 10000) / 100 : 0,
       faturamentoPorMes,
       margemPorMes,
+      projetosPorMes,
       eventosFechados,
       faturamentoFuturo,
       topClientes: [...clienteMap.entries()].map(([nome, valor]) => ({ nome, valor })).sort((a, b) => b.valor - a.valor).slice(0, 10),
       topCustos: [...custoMap.entries()].map(([nome, valor]) => ({ nome, valor })).sort((a, b) => b.valor - a.valor).slice(0, 10),
       totalAReceber,
       despesaAdministrativa,
+      despAdmPorMes,
+      despAdmDetalhes: allDespDetalhes,
     }
   }, [buData])
 
@@ -235,10 +259,12 @@ export default function RelatorioCompetenciaPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-200">
+                <th className="text-left py-2 px-3 font-medium text-slate-500 w-8"></th>
                 <th className="text-left py-2 px-3 font-medium text-slate-500">Periodo</th>
                 <th className="text-right py-2 px-3 font-medium text-slate-500">Faturamento</th>
                 <th className="text-right py-2 px-3 font-medium text-slate-500">Margem</th>
                 <th className="text-right py-2 px-3 font-medium text-slate-500">Margem %</th>
+                <th className="text-right py-2 px-3 font-medium text-slate-500">Desp. Adm</th>
               </tr>
             </thead>
             <tbody>
@@ -246,17 +272,57 @@ export default function RelatorioCompetenciaPage() {
                 const fat = current.faturamentoPorMes[i]
                 const mg = current.margemPorMes[i]
                 const pct = fat > 0 ? (mg / fat) * 100 : 0
+                const adm = current.despAdmPorMes?.[i] || 0
+                const projetos = current.projetosPorMes?.[i] || []
+                const isOpen = expandedMes === i
+                const hasProjetos = projetos.length > 0
                 return (
-                  <tr key={i} className="border-b border-slate-100 hover:bg-slate-50">
-                    <td className="py-2 px-3 font-medium">{mes}</td>
-                    <td className="py-2 px-3 text-right">{formatBRL(fat)}</td>
-                    <td className={`py-2 px-3 text-right ${mg >= 0 ? 'text-green-700' : 'text-red-600'}`}>
-                      {formatBRL(mg)}
-                    </td>
-                    <td className={`py-2 px-3 text-right ${pct >= 0 ? 'text-green-700' : 'text-red-600'}`}>
-                      {pct.toFixed(1)}%
-                    </td>
-                  </tr>
+                  <>
+                    <tr
+                      key={i}
+                      className={`border-b border-slate-100 ${hasProjetos ? 'cursor-pointer hover:bg-blue-50' : 'hover:bg-slate-50'}`}
+                      onClick={() => hasProjetos && toggleMes(i)}
+                    >
+                      <td className="py-2 px-3 text-slate-400">
+                        {hasProjetos && (isOpen
+                          ? <ChevronDown className="h-3.5 w-3.5" />
+                          : <ChevronRight className="h-3.5 w-3.5" />
+                        )}
+                      </td>
+                      <td className="py-2 px-3 font-medium">{mes}</td>
+                      <td className="py-2 px-3 text-right">{formatBRL(fat)}</td>
+                      <td className={`py-2 px-3 text-right ${mg >= 0 ? 'text-green-700' : 'text-red-600'}`}>
+                        {formatBRL(mg)}
+                      </td>
+                      <td className={`py-2 px-3 text-right ${pct >= 0 ? 'text-green-700' : 'text-red-600'}`}>
+                        {pct.toFixed(1)}%
+                      </td>
+                      <td className="py-2 px-3 text-right text-slate-500">
+                        {adm > 0 ? formatBRL(adm) : '—'}
+                      </td>
+                    </tr>
+                    {isOpen && projetos.map(p => (
+                      <tr
+                        key={p.id}
+                        className="bg-blue-50/60 border-b border-blue-100 cursor-pointer hover:bg-blue-100"
+                        onClick={(e) => { e.stopPropagation(); navigate(`/projetos/${p.id}`) }}
+                      >
+                        <td className="py-1.5 px-3"></td>
+                        <td className="py-1.5 px-3 pl-6 text-blue-700 flex items-center gap-1">
+                          <ExternalLink className="h-3 w-3 flex-shrink-0" />
+                          <span className="truncate max-w-[220px]">{p.nome}</span>
+                        </td>
+                        <td className="py-1.5 px-3 text-right text-slate-600">{formatBRL(p.faturamento)}</td>
+                        <td className={`py-1.5 px-3 text-right ${p.margem >= 0 ? 'text-green-700' : 'text-red-600'}`}>
+                          {formatBRL(p.margem)}
+                        </td>
+                        <td className={`py-1.5 px-3 text-right text-xs ${p.faturamento > 0 && (p.margem / p.faturamento) * 100 >= 0 ? 'text-green-600' : 'text-red-500'}`}>
+                          {p.faturamento > 0 ? `${((p.margem / p.faturamento) * 100).toFixed(1)}%` : '—'}
+                        </td>
+                        <td className="py-1.5 px-3 text-right text-slate-400">—</td>
+                      </tr>
+                    ))}
+                  </>
                 )
               })}
 
@@ -265,22 +331,63 @@ export default function RelatorioCompetenciaPage() {
                 const fat = q.meses.reduce((s, m) => s + current.faturamentoPorMes[m], 0)
                 const mg = q.meses.reduce((s, m) => s + current.margemPorMes[m], 0)
                 const pct = fat > 0 ? (mg / fat) * 100 : 0
+                const adm = q.meses.reduce((s, m) => s + (current.despAdmPorMes?.[m] || 0), 0)
+                const projetosQ = q.meses.flatMap(m => current.projetosPorMes?.[m] || [])
+                const isOpenQ = expandedQ === q.label
+                const hasProjetos = projetosQ.length > 0
                 return (
-                  <tr key={q.label} className="bg-slate-100 font-semibold border-b border-slate-200">
-                    <td className="py-2 px-3">{q.label}</td>
-                    <td className="py-2 px-3 text-right">{formatBRL(fat)}</td>
-                    <td className={`py-2 px-3 text-right ${mg >= 0 ? 'text-green-700' : 'text-red-600'}`}>
-                      {formatBRL(mg)}
-                    </td>
-                    <td className={`py-2 px-3 text-right ${pct >= 0 ? 'text-green-700' : 'text-red-600'}`}>
-                      {pct.toFixed(1)}%
-                    </td>
-                  </tr>
+                  <>
+                    <tr
+                      key={q.label}
+                      className={`bg-slate-100 font-semibold border-b border-slate-200 ${hasProjetos ? 'cursor-pointer hover:bg-blue-100' : ''}`}
+                      onClick={() => hasProjetos && toggleQ(q.label)}
+                    >
+                      <td className="py-2 px-3 text-slate-400">
+                        {hasProjetos && (isOpenQ
+                          ? <ChevronDown className="h-3.5 w-3.5" />
+                          : <ChevronRight className="h-3.5 w-3.5" />
+                        )}
+                      </td>
+                      <td className="py-2 px-3">{q.label}</td>
+                      <td className="py-2 px-3 text-right">{formatBRL(fat)}</td>
+                      <td className={`py-2 px-3 text-right ${mg >= 0 ? 'text-green-700' : 'text-red-600'}`}>
+                        {formatBRL(mg)}
+                      </td>
+                      <td className={`py-2 px-3 text-right ${pct >= 0 ? 'text-green-700' : 'text-red-600'}`}>
+                        {pct.toFixed(1)}%
+                      </td>
+                      <td className="py-2 px-3 text-right text-slate-500">
+                        {adm > 0 ? formatBRL(adm) : '—'}
+                      </td>
+                    </tr>
+                    {isOpenQ && projetosQ.map(p => (
+                      <tr
+                        key={p.id}
+                        className="bg-blue-50/60 border-b border-blue-100 cursor-pointer hover:bg-blue-100"
+                        onClick={(e) => { e.stopPropagation(); navigate(`/projetos/${p.id}`) }}
+                      >
+                        <td className="py-1.5 px-3"></td>
+                        <td className="py-1.5 px-3 pl-6 text-blue-700 flex items-center gap-1">
+                          <ExternalLink className="h-3 w-3 flex-shrink-0" />
+                          <span className="truncate max-w-[220px]">{p.nome}</span>
+                        </td>
+                        <td className="py-1.5 px-3 text-right text-slate-600">{formatBRL(p.faturamento)}</td>
+                        <td className={`py-1.5 px-3 text-right ${p.margem >= 0 ? 'text-green-700' : 'text-red-600'}`}>
+                          {formatBRL(p.margem)}
+                        </td>
+                        <td className={`py-1.5 px-3 text-right text-xs ${p.faturamento > 0 && (p.margem / p.faturamento) * 100 >= 0 ? 'text-green-600' : 'text-red-500'}`}>
+                          {p.faturamento > 0 ? `${((p.margem / p.faturamento) * 100).toFixed(1)}%` : '—'}
+                        </td>
+                        <td className="py-1.5 px-3 text-right text-slate-400">—</td>
+                      </tr>
+                    ))}
+                  </>
                 )
               })}
 
               {/* Year total */}
               <tr className="font-bold border-t-2 border-slate-300">
+                <td className="py-2 px-3"></td>
                 <td className="py-2 px-3">Total {ano}</td>
                 <td className="py-2 px-3 text-right">{formatBRL(current.faturamentoRealizado)}</td>
                 <td className={`py-2 px-3 text-right ${current.margemRealizada >= 0 ? 'text-green-700' : 'text-red-600'}`}>
@@ -289,11 +396,19 @@ export default function RelatorioCompetenciaPage() {
                 <td className={`py-2 px-3 text-right ${current.margemPercentual >= 0 ? 'text-green-700' : 'text-red-600'}`}>
                   {current.margemPercentual.toFixed(1)}%
                 </td>
+                <td className="py-2 px-3 text-right text-slate-600">
+                  {formatBRL(current.despesaAdministrativa)}
+                </td>
               </tr>
             </tbody>
           </table>
         </CardContent>
       </Card>
+
+      {/* Despesa Administrativa Detalhada */}
+      {(current.despAdmDetalhes?.length ?? 0) > 0 && (
+        <DespAdmDetalhe detalhes={current.despAdmDetalhes!} despAdmPorMes={current.despAdmPorMes || new Array(12).fill(0)} />
+      )}
 
       {/* Simulation */}
       <Card className="border-blue-200 bg-blue-50/50">
@@ -488,6 +603,93 @@ export default function RelatorioCompetenciaPage() {
         </Card>
       )}
     </div>
+  )
+}
+
+// ─── Despesa Adm Detalhe Component ────────────────────────
+
+function DespAdmDetalhe({ detalhes, despAdmPorMes }: { detalhes: DespAdmItem[]; despAdmPorMes: number[] }) {
+  const [expandedCat, setExpandedCat] = useState<string | null>(null)
+
+  const porCategoria = useMemo(() => {
+    const map = new Map<string, { total: number; itens: DespAdmItem[] }>()
+    for (const d of detalhes) {
+      const cat = d.categoria || 'Outros'
+      const existing = map.get(cat) || { total: 0, itens: [] }
+      existing.total += d.valor
+      existing.itens.push(d)
+      map.set(cat, existing)
+    }
+    return [...map.entries()].map(([cat, v]) => ({ cat, ...v })).sort((a, b) => b.total - a.total)
+  }, [detalhes])
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base flex items-center gap-2">
+          <Receipt className="h-4 w-4 text-slate-500" />
+          Despesas Administrativas — Detalhamento
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        {/* Resumo por mes */}
+        <div>
+          <p className="text-xs font-semibold uppercase text-slate-400 mb-2">Distribuicao mensal</p>
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+            {MESES.map((mes, i) => {
+              const val = despAdmPorMes[i] || 0
+              return (
+                <div key={i} className={`rounded-lg p-2 text-center ${val > 0 ? 'bg-slate-100' : 'bg-slate-50 opacity-40'}`}>
+                  <div className="text-xs text-slate-500">{mes}</div>
+                  <div className="text-sm font-semibold text-slate-700">{val > 0 ? formatBRL(val) : '—'}</div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+
+        {/* Por categoria — expandivel */}
+        <div>
+          <p className="text-xs font-semibold uppercase text-slate-400 mb-2">Por categoria (clique para expandir)</p>
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-slate-200">
+                <th className="text-left py-1.5 px-3 font-medium text-slate-500 w-8"></th>
+                <th className="text-left py-1.5 px-3 font-medium text-slate-500">Categoria</th>
+                <th className="text-right py-1.5 px-3 font-medium text-slate-500">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {porCategoria.map(({ cat, total, itens }) => {
+                const isOpen = expandedCat === cat
+                return (
+                  <>
+                    <tr
+                      key={cat}
+                      className="border-b border-slate-100 cursor-pointer hover:bg-blue-50"
+                      onClick={() => setExpandedCat(prev => prev === cat ? null : cat)}
+                    >
+                      <td className="py-1.5 px-3 text-slate-400">
+                        {isOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+                      </td>
+                      <td className="py-1.5 px-3 font-medium">{cat}</td>
+                      <td className="py-1.5 px-3 text-right font-semibold">{formatBRL(total)}</td>
+                    </tr>
+                    {isOpen && itens.map((item, idx) => (
+                      <tr key={idx} className="bg-slate-50 border-b border-slate-100">
+                        <td className="py-1 px-3"></td>
+                        <td className="py-1 px-3 pl-6 text-slate-600">{item.descricao}</td>
+                        <td className="py-1 px-3 text-right text-slate-600">{formatBRL(item.valor)}</td>
+                      </tr>
+                    ))}
+                  </>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      </CardContent>
+    </Card>
   )
 }
 

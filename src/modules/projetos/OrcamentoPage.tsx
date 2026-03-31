@@ -475,7 +475,7 @@ export default function OrcamentoPage() {
   const dragImageRef = useRef<HTMLDivElement>(null)
 
   const isConvidado = user?.role === 'convidado'
-  const canEditOrcado = user?.role === 'gerente' || user?.role === 'diretoria'
+  const canEditOrcado = user?.role !== 'convidado'
 
   const projetosLeiOptions = useMemo(
     () => (projetosLeiData ?? []).map((pl) => ({ value: pl.id, label: pl.nome })),

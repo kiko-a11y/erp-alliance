@@ -35,16 +35,11 @@ import RelatorioCompetenciaPage from '@/modules/relatorio-competencia/RelatorioC
 import DashboardPageReal from '@/modules/dashboard/DashboardPage'
 import MeuPainelPage from '@/modules/meu-painel/MeuPainelPage'
 import ConfiguracoesPageReal from '@/modules/configuracoes/ConfiguracoesPage'
-import LeiIncentivoPage from '@/modules/lei-incentivo/LeiIncentivoPage'
-import ProjetoLeiForm from '@/modules/lei-incentivo/ProjetoLeiForm'
-import ProjetoLeiDetail from '@/modules/lei-incentivo/ProjetoLeiDetail'
 import FiscalPageReal from '@/modules/fiscal/FiscalPage'
 import EmpresasPage from '@/modules/empresas/EmpresasPage'
 import SolicitacoesNFPage from '@/modules/solicitacoes-nf/SolicitacoesNFPage'
 import SolicitacaoNFDetail from '@/modules/solicitacoes-nf/SolicitacaoNFDetail'
 import AtividadesPage from '@/modules/atividades/AtividadesPage'
-import PatrociniosAnuaisPage from '@/modules/patrocinios/PatrociniosAnuaisPage'
-import PatrocinioAnualDetail from '@/modules/patrocinios/PatrocinioAnualDetail'
 import ProjetoDashboardPage from '@/modules/projetos/ProjetoDashboardPage'
 import MondayPage from '@/modules/monday/MondayPage'
 import MondayBoardPage from '@/modules/monday/MondayBoardPage'
@@ -251,12 +246,6 @@ export default function AppRouter() {
               <Route path="projetos/novo" element={<ProjetoForm />} />
               <Route path="projetos/:id/editar" element={<ProjetoForm />} />
 
-              {/* Lei de Incentivo */}
-              <Route path="lei-incentivo" element={<LeiIncentivoPage />} />
-              <Route path="lei-incentivo/novo" element={<ProjetoLeiForm />} />
-              <Route path="lei-incentivo/:id" element={<ProjetoLeiDetail />} />
-              <Route path="lei-incentivo/:id/editar" element={<ProjetoLeiForm />} />
-
               {/* Despesas Recorrentes */}
               <Route path="despesas-recorrentes" element={<DespesasRecorrentesPage />} />
               <Route path="despesas-recorrentes/nova" element={<DespesaRecorrenteForm />} />
@@ -348,10 +337,6 @@ export default function AppRouter() {
 
               {/* Creditos Fornecedores — financeiro+ */}
               <Route path="creditos-fornecedores" element={<RoleGuard roles={['financeiro', 'gerente', 'diretoria']}><CreditosFornecedorPage /></RoleGuard>} />
-
-              {/* Patrocínios — todos internos */}
-              <Route path="patrocinios-anuais" element={<PatrociniosAnuaisPage />} />
-              <Route path="patrocinios-anuais/:id" element={<PatrocinioAnualDetail />} />
 
               {/* Solicitações NF — todos internos */}
               <Route path="solicitacoes-nf" element={<SolicitacoesNFPage />} />

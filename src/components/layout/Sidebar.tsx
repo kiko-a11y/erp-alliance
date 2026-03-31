@@ -26,10 +26,8 @@ import {
   X,
   Landmark,
   User,
-  Scale,
   ClipboardList,
   History,
-  Award,
   Kanban,
   RefreshCw,
   UserCheck,
@@ -95,7 +93,6 @@ const NAV_SECTIONS: NavSection[] = [
       { label: 'Fornecedores', href: '/fornecedores', icon: Users, roles: ALL_ROLES },
       { label: 'Clientes', href: '/clientes', icon: Building2, roles: ALL_ROLES },
       { label: 'Projetos', href: '/projetos', icon: FolderKanban, roles: ALL_ROLES },
-      { label: 'Lei de Incentivo', href: '/lei-incentivo', icon: Scale, roles: ALL_ROLES },
       { label: 'Solicitacoes NF', href: '/solicitacoes-nf', icon: ClipboardList, roles: ALL_ROLES },
       { label: 'Contratos', href: '/contratos', icon: FileSignature, roles: ALL_ROLES },
     ],
@@ -118,7 +115,6 @@ const NAV_SECTIONS: NavSection[] = [
       { label: 'Fiscal / NF-e', href: '/fiscal', icon: Receipt, roles: FINANCEIRO_UP },
       { label: 'Boletos DDA', href: '/boletos-dda', icon: ScanBarcode, roles: FINANCEIRO_UP },
       { label: 'Creditos Fornecedores', href: '/creditos-fornecedores', icon: HandCoins, roles: FINANCEIRO_UP },
-      { label: 'Patrocinios Anuais', href: '/patrocinios-anuais', icon: Award, roles: FINANCEIRO_UP },
       { label: 'Cartoes Corporativos', href: '/cartoes', icon: CreditCard, roles: FINANCEIRO_UP },
       { label: 'Fluxo de Caixa', href: '/fluxo-de-caixa', icon: TrendingUp, roles: FINANCEIRO_UP },
     ],
@@ -219,10 +215,10 @@ export default function Sidebar() {
     <div className="flex h-full flex-col">
       {/* Logo */}
       <div className="flex h-14 items-center gap-2 px-5">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-700 text-sm font-bold text-white">
-          nS
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-600 text-sm font-bold text-white">
+          AL
         </div>
-        <span className="text-base font-semibold text-white">naSala ERP</span>
+        <span className="text-base font-semibold text-white">Alliance ERP</span>
       </div>
 
       <Separator className="bg-white/10" />

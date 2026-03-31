@@ -62,10 +62,10 @@ export default function LoginPage() {
         {/* Logo / Marca */}
         <div className="mb-8 text-center">
           <h1 className="text-3xl font-bold tracking-tight text-slate-900">
-            naSala
+            Alliance
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Sistema de Gestao Empresarial
+            Sistema de Gestão Empresarial
           </p>
         </div>
 
@@ -152,7 +152,7 @@ export default function LoginPage() {
         </Card>
 
         <p className="mt-6 text-center text-xs text-slate-400">
-          &copy; {new Date().getFullYear()} naSala ERP. Todos os direitos reservados.
+          &copy; {new Date().getFullYear()} Alliance ERP. Todos os direitos reservados.
         </p>
       </div>
     </div>
