@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import {
   ChevronRight, Pencil, Plus, Trash2, CheckCircle2,
   AlertTriangle, Clock, XCircle, Phone, Mail, MapPin, User,
+  Barcode, Send, ExternalLink, RefreshCw,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -18,8 +19,9 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { formatBRL, formatCentavosInput } from '@/lib/formatters'
 import { useAluno, useUpdateParcela, useDeleteParcela, useCreateParcelas } from './useAlunos'
+import { useCreateAsaasCustomer, useEmitirBoleto, useEmitirTodosBoletos, useChargeLinks } from './useAsaas'
 import AlunoFormDialog from './AlunoFormDialog'
-import type { StatusParcela, TipoParcela } from '@/types'
+import type { AlunoParcela, StatusParcela, TipoParcela } from '@/types'
 import { format } from 'date-fns'
 
 const STATUS_PARCELA: Record<StatusParcela, { label: string; icon: React.ReactNode; color: string }> = {
@@ -37,10 +39,15 @@ export default function AlunoDetail() {
   const deleteParcela = useDeleteParcela()
   const createParcelas = useCreateParcelas()
 
+  const createCustomer = useCreateAsaasCustomer()
+  const emitirBoleto = useEmitirBoleto()
+  const emitirTodos = useEmitirTodosBoletos()
+
   const [editAlunoOpen, setEditAlunoOpen] = useState(false)
   const [marcarPagoId, setMarcarPagoId] = useState<string | null>(null)
   const [deleteParcelaId, setDeleteParcelaId] = useState<{ id: string; alunoId: string } | null>(null)
   const [addParcelaOpen, setAddParcelaOpen] = useState(false)
+  const [boletoViewId, setBoletoViewId] = useState<string | null>(null) // asaas_charge_id para visualizar
 
   // Form parcela avulsa
   const [novaParcela, setNovaParcela] = useState({
@@ -51,7 +58,41 @@ export default function AlunoDetail() {
   if (isLoading) return <div className="p-6 text-slate-400">Carregando...</div>
   if (!aluno) return <div className="p-6 text-slate-400">Aluno não encontrado</div>
 
-  const parcelas = aluno.parcelas ?? []
+  const parcelas = (aluno.parcelas ?? []).sort((a, b) => a.numero - b.numero)
+  const parcelasSemBoleto = parcelas.filter(p => !p.asaas_charge_id && p.status !== 'cancelado')
+
+  async function handleCriarClienteEEmitir() {
+    let customerId = aluno!.asaas_customer_id
+    if (!customerId) {
+      customerId = await createCustomer.mutateAsync(aluno!)
+    }
+    await emitirTodos.mutateAsync({
+      alunoId: aluno!.id,
+      customerId,
+      alunoNome: aluno!.nome,
+      parcelas: parcelas.map(p => ({
+        id: p.id, valor: p.valor,
+        data_vencimento: p.data_vencimento,
+        descricao: p.descricao,
+        asaas_charge_id: p.asaas_charge_id,
+      })),
+    })
+  }
+
+  async function handleEmitirUm(parcela: AlunoParcela) {
+    let customerId = aluno!.asaas_customer_id
+    if (!customerId) {
+      customerId = await createCustomer.mutateAsync(aluno!)
+    }
+    await emitirBoleto.mutateAsync({
+      parcelaId: parcela.id,
+      customerId,
+      valor: parcela.valor,
+      dataVencimento: parcela.data_vencimento,
+      descricao: parcela.descricao,
+      alunoNome: aluno!.nome,
+    })
+  }
   const progresso = aluno.total_pago && aluno.valor_final
     ? Math.min(100, Math.round((aluno.total_pago / aluno.valor_final) * 100))
     : 0
@@ -198,13 +239,31 @@ export default function AlunoDetail() {
         {/* Parcelas */}
         <div className="md:col-span-2">
           <div className="bg-white rounded-lg border">
-            <div className="flex items-center justify-between px-5 py-4 border-b">
+            <div className="flex items-center justify-between px-5 py-4 border-b gap-3 flex-wrap">
               <h3 className="font-semibold text-slate-900">
                 Parcelas <span className="text-slate-400 font-normal text-sm">({parcelas.length})</span>
+                {parcelasSemBoleto.length > 0 && (
+                  <span className="ml-2 text-xs text-amber-500">{parcelasSemBoleto.length} sem boleto</span>
+                )}
               </h3>
-              <Button size="sm" onClick={() => setAddParcelaOpen(true)} variant="outline" className="border-orange-200 text-orange-600 hover:bg-orange-50">
-                <Plus className="h-4 w-4 mr-1" /> Parcela avulsa
-              </Button>
+              <div className="flex items-center gap-2">
+                {parcelasSemBoleto.length > 0 && (
+                  <Button
+                    size="sm"
+                    onClick={handleCriarClienteEEmitir}
+                    disabled={createCustomer.isPending || emitirTodos.isPending}
+                    className="bg-orange-500 hover:bg-orange-600 text-white"
+                  >
+                    <Send className="h-3.5 w-3.5 mr-1" />
+                    {createCustomer.isPending || emitirTodos.isPending
+                      ? 'Emitindo...'
+                      : `Emitir ${parcelasSemBoleto.length} boleto${parcelasSemBoleto.length !== 1 ? 's' : ''}`}
+                  </Button>
+                )}
+                <Button size="sm" onClick={() => setAddParcelaOpen(true)} variant="outline" className="border-orange-200 text-orange-600 hover:bg-orange-50">
+                  <Plus className="h-4 w-4 mr-1" /> Parcela avulsa
+                </Button>
+              </div>
             </div>
 
             {parcelas.length === 0 ? (
@@ -229,6 +288,11 @@ export default function AlunoDetail() {
                           Venc: {format(new Date(p.data_vencimento + 'T12:00:00'), "dd/MM/yyyy")}
                           {p.data_pagamento && ` · Pago: ${format(new Date(p.data_pagamento + 'T12:00:00'), "dd/MM/yyyy")}`}
                         </p>
+                        {p.asaas_charge_id && (
+                          <p className="text-xs text-blue-500 flex items-center gap-1 mt-0.5">
+                            <Barcode className="h-3 w-3" /> Boleto emitido
+                          </p>
+                        )}
                       </div>
                       <div className="text-right">
                         <p className="text-sm font-semibold text-slate-900">{formatBRL(p.valor)}</p>
@@ -237,6 +301,28 @@ export default function AlunoDetail() {
                         )}
                       </div>
                       <div className="flex items-center gap-1 ml-2">
+                        {/* Ver boleto/PIX */}
+                        {p.asaas_charge_id && (
+                          <button
+                            onClick={() => setBoletoViewId(p.asaas_charge_id!)}
+                            className="p-1.5 rounded text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"
+                            title="Ver boleto / PIX"
+                          >
+                            <ExternalLink className="h-4 w-4" />
+                          </button>
+                        )}
+                        {/* Emitir boleto individual */}
+                        {!p.asaas_charge_id && (p.status === 'pendente' || isVencida) && (
+                          <button
+                            onClick={() => handleEmitirUm(p)}
+                            disabled={emitirBoleto.isPending}
+                            className="p-1.5 rounded text-slate-400 hover:text-orange-600 hover:bg-orange-50 transition-colors"
+                            title="Emitir boleto"
+                          >
+                            <Barcode className="h-4 w-4" />
+                          </button>
+                        )}
+                        {/* Marcar pago manualmente */}
                         {(p.status === 'pendente' || isVencida) && (
                           <button
                             onClick={() => setMarcarPagoId(p.id)}
@@ -346,6 +432,83 @@ export default function AlunoDetail() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Dialog ver boleto / PIX */}
+      <BoletoViewDialog chargeId={boletoViewId} onClose={() => setBoletoViewId(null)} />
     </div>
+  )
+}
+
+// ─── Dialog para ver boleto + PIX ───
+function BoletoViewDialog({ chargeId, onClose }: { chargeId: string | null; onClose: () => void }) {
+  const { data, isLoading } = useChargeLinks(chargeId)
+
+  return (
+    <Dialog open={!!chargeId} onOpenChange={onClose}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Barcode className="h-5 w-5 text-orange-500" /> Boleto / PIX
+          </DialogTitle>
+        </DialogHeader>
+
+        {isLoading ? (
+          <div className="text-center py-8 text-slate-400">
+            <RefreshCw className="h-6 w-6 mx-auto mb-2 animate-spin" />
+            Carregando...
+          </div>
+        ) : data ? (
+          <div className="space-y-4 py-2">
+            {data.status && (
+              <div className={`text-center text-sm font-medium px-3 py-1.5 rounded-full ${
+                data.status === 'RECEIVED' || data.status === 'CONFIRMED' ? 'bg-green-100 text-green-700' :
+                data.status === 'OVERDUE' ? 'bg-red-100 text-red-700' :
+                'bg-amber-100 text-amber-700'
+              }`}>
+                Status: {data.status}
+              </div>
+            )}
+
+            {data.boletoUrl && (
+              <a
+                href={data.boletoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-2 w-full py-3 rounded-lg border-2 border-orange-200 text-orange-600 font-medium hover:bg-orange-50 transition-colors"
+              >
+                <Barcode className="h-5 w-5" />
+                Abrir Boleto Bancário
+                <ExternalLink className="h-4 w-4" />
+              </a>
+            )}
+
+            {data.pixQrCode && (
+              <div className="text-center">
+                <p className="text-xs text-slate-500 mb-2 font-medium">PIX — Escaneie o QR Code</p>
+                <img
+                  src={`data:image/png;base64,${data.pixQrCode}`}
+                  alt="QR Code PIX"
+                  className="mx-auto w-48 h-48 border rounded-lg"
+                />
+                {data.pixPayload && (
+                  <button
+                    onClick={() => { navigator.clipboard.writeText(data.pixPayload); }}
+                    className="mt-2 text-xs text-blue-500 hover:underline"
+                  >
+                    Copiar código PIX copia e cola
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        ) : (
+          <p className="text-center text-slate-400 py-4">Não foi possível carregar os dados</p>
+        )}
+
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Fechar</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
