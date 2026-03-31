@@ -51,7 +51,6 @@ import { calcNsco, isNscoBu } from './nscoCalc'
 import GrupoSection from './components/GrupoSection'
 import ProgramarPagamentoDialog from './components/ProgramarPagamentoDialog'
 import HistoricoOrcamento from './components/HistoricoOrcamento'
-import { useProjetosLeiSelect } from '@/modules/lei-incentivo/useLeiIncentivo'
 
 // ---------- Status config ----------
 
@@ -335,7 +334,6 @@ export default function OrcamentoPage() {
   const { data: users } = useUsers()
   const { data: projetoDatas } = useProjetoDatas(id)
   const { data: pagosMap } = useOrcamentoPagos(id, itens)
-  const { data: projetosLeiData } = useProjetosLeiSelect(id)
   const { data: versoes } = useProjetoVersoes(id)
   const createVersao = useCreateVersao()
   const updateVersao = useUpdateVersao()
@@ -478,8 +476,8 @@ export default function OrcamentoPage() {
   const canEditOrcado = user?.role !== 'convidado'
 
   const projetosLeiOptions = useMemo(
-    () => (projetosLeiData ?? []).map((pl) => ({ value: pl.id, label: pl.nome })),
-    [projetosLeiData]
+    () => [],
+    []
   )
 
   const responsavelOptions = useMemo(

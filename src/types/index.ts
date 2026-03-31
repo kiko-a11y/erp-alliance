@@ -1551,6 +1551,106 @@ export interface Contrato extends BaseEntity {
   assinaturas?: ContratoAssinatura[]
 }
 
+// ============================================================
+// Módulo Alunos
+// ============================================================
+
+export type TipoEscola = 'escola' | 'faculdade' | 'universidade' | 'outro'
+export type StatusTurma = 'ativa' | 'concluida' | 'cancelada'
+export type StatusAluno = 'ativo' | 'inativo' | 'cancelado' | 'formado'
+export type StatusParcela = 'pendente' | 'pago' | 'vencido' | 'cancelado'
+export type TipoParcela = 'mensalidade' | 'entrada' | 'acessoria'
+
+export interface Escola {
+  id: string
+  nome: string
+  tipo: TipoEscola
+  cidade?: string
+  estado?: string
+  telefone?: string
+  email?: string
+  ativo: boolean
+  observacoes?: string
+  created_at: string
+  updated_at: string
+  // agregados
+  turmas_count?: number
+}
+
+export interface Turma {
+  id: string
+  escola_id: string
+  nome: string
+  curso?: string
+  ano_formatura?: number
+  data_cerimonia?: string
+  local_cerimonia?: string
+  status: StatusTurma
+  observacoes?: string
+  created_at: string
+  updated_at: string
+  // joins
+  escola?: Pick<Escola, 'id' | 'nome' | 'tipo'>
+  // agregados
+  alunos_count?: number
+  inadimplentes_count?: number
+}
+
+export interface Aluno {
+  id: string
+  turma_id: string
+  nome: string
+  cpf?: string
+  rg?: string
+  email?: string
+  telefone?: string
+  data_nascimento?: string
+  endereco?: string
+  cidade?: string
+  estado?: string
+  cep?: string
+  responsavel_nome?: string
+  responsavel_cpf?: string
+  responsavel_email?: string
+  responsavel_telefone?: string
+  valor_pacote: number
+  desconto: number
+  valor_final: number
+  status: StatusAluno
+  observacoes?: string
+  asaas_customer_id?: string
+  created_at: string
+  updated_at: string
+  // joins
+  turma?: Pick<Turma, 'id' | 'nome' | 'curso'> & { escola?: Pick<Escola, 'id' | 'nome'> }
+  // agregados
+  parcelas?: AlunoParcela[]
+  total_pago?: number
+  total_pendente?: number
+  total_vencido?: number
+}
+
+export interface AlunoParcela {
+  id: string
+  aluno_id: string
+  numero: number
+  descricao?: string
+  tipo: TipoParcela
+  valor: number
+  data_vencimento: string
+  status: StatusParcela
+  data_pagamento?: string
+  valor_pago?: number
+  asaas_charge_id?: string
+  asaas_boleto_url?: string
+  asaas_boleto_barcode?: string
+  asaas_pix_qrcode?: string
+  asaas_pix_payload?: string
+  asaas_status?: string
+  created_at: string
+  updated_at: string
+}
+
 // Assinatura de contrato
 export interface ContratoAssinatura extends BaseEntity {
   contrato_id: string

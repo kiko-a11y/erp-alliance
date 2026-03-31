@@ -30,6 +30,10 @@ import RemessasPageReal from '@/modules/remessas/RemessasPage'
 import RemessaDetail from '@/modules/remessas/RemessaDetail'
 import ConciliacaoPageReal from '@/modules/conciliacao/ConciliacaoPage'
 import FluxoDeCaixaPageReal from '@/modules/fluxo-de-caixa/FluxoDeCaixaPage'
+import EscolasPage from '@/modules/alunos/EscolasPage'
+import EscolaDetail from '@/modules/alunos/EscolaDetail'
+import TurmaDetail from '@/modules/alunos/TurmaDetail'
+import AlunoDetail from '@/modules/alunos/AlunoDetail'
 import DREPageReal from '@/modules/dre/DREPage'
 import RelatorioCompetenciaPage from '@/modules/relatorio-competencia/RelatorioCompetenciaPage'
 import DashboardPageReal from '@/modules/dashboard/DashboardPage'
@@ -245,6 +249,12 @@ export default function AppRouter() {
               <Route path="projetos" element={<ProjetosPage />} />
               <Route path="projetos/novo" element={<ProjetoForm />} />
               <Route path="projetos/:id/editar" element={<ProjetoForm />} />
+
+              {/* Alunos */}
+              <Route path="escolas" element={<EscolasPage />} />
+              <Route path="escolas/:id" element={<EscolaDetail />} />
+              <Route path="turmas/:id" element={<TurmaDetail />} />
+              <Route path="alunos/:id" element={<AlunoDetail />} />
 
               {/* Despesas Recorrentes */}
               <Route path="despesas-recorrentes" element={<DespesasRecorrentesPage />} />

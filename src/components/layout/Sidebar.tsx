@@ -44,6 +44,7 @@ import {
   CircleDollarSign,
   HandCoins,
   FileSignature,
+  GraduationCap,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useCountInadimplentes } from '@/modules/dashboard-recebiveis/useDashboardRecebiveis'
@@ -85,6 +86,12 @@ const NAV_SECTIONS: NavSection[] = [
       { label: 'Programar Pagamento', href: '/contas-a-pagar/nova', icon: CalendarCheck, roles: ALL_ROLES },
       { label: 'Calendario', href: '/calendario-projetos', icon: CalendarDays, roles: ALL_ROLES },
       { label: 'Formularios', href: '/formularios', icon: ClipboardCheck, roles: ALL_ROLES },
+    ],
+  },
+  {
+    title: 'Alunos',
+    items: [
+      { label: 'Escolas e Turmas', href: '/escolas', icon: GraduationCap, roles: ALL_ROLES },
     ],
   },
   {

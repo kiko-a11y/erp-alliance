@@ -5,6 +5,21 @@
  */
 
 /**
+ * Formata input de valor monetário enquanto o usuário digita.
+ * Retorna { display: string, centavos: number }
+ */
+export function formatCentavosInput(value: string | number): { display: string; centavos: number } {
+  if (typeof value === 'number') {
+    const display = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value / 100)
+    return { display, centavos: value }
+  }
+  const digits = value.replace(/\D/g, '')
+  const centavos = parseInt(digits || '0', 10)
+  const display = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(centavos / 100)
+  return { display, centavos }
+}
+
+/**
  * Converte centavos para valor decimal (para cálculos).
  * @example centsToBRL(123456) // 1234.56
  */
