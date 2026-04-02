@@ -157,6 +157,7 @@ export interface Fornecedor extends BaseEntity {
     tipo_conta?: 'corrente' | 'poupanca'
     pix?: string
     tipo_pix?: 'cpf' | 'cnpj' | 'email' | 'telefone' | 'aleatoria'
+    condicao_pagamento?: 'pix' | 'ted' | 'boleto'
   }
   categoria?: string
   tipo_servico?: string

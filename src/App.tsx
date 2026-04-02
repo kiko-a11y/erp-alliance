@@ -19,10 +19,13 @@ const queryClient = new QueryClient({
   }),
   mutationCache: new MutationCache({
     onError: (error, _variables, _context, mutation) => {
-      const msg = error instanceof Error ? error.message : 'Erro desconhecido'
+      const isAbort = error instanceof DOMException && error.name === 'AbortError'
+      const msg = isAbort
+        ? 'Requisição expirou (timeout 30s). Verifique sua conexão e tente novamente.'
+        : error instanceof Error ? error.message : 'Erro desconhecido'
       console.error('[Mutation Error]:', msg)
       // Se erro de auth, forçar refresh
-      if (error instanceof Error && /401|403|JWT|expired|invalid/i.test(msg)) {
+      if (!isAbort && error instanceof Error && /401|403|JWT|expired|invalid/i.test(error.message)) {
         supabase.auth.getUser().catch(() => {})
       }
       // Mostrar erro ao usuário SE a mutation não tem onError próprio

@@ -333,14 +333,9 @@ export default function ContaPagarForm({ standalone = false }: { standalone?: bo
       created_by: user.id,
     }
 
-    // Timeout de 30s para evitar botao girando infinitamente
-    const timeout = new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error('Timeout: a requisicao demorou mais de 30 segundos. Verifique sua conexao e tente novamente.')), 30000)
-    )
-
     try {
       if (isEditing) {
-        await Promise.race([updateMutation.mutateAsync({ id, ...payload }), timeout])
+        await updateMutation.mutateAsync({ id, ...payload })
         if (nfFile) {
           await uploadNFMutation.mutateAsync({ contaId: id, file: nfFile })
         }
@@ -381,7 +376,7 @@ export default function ContaPagarForm({ standalone = false }: { standalone?: bo
               descricao: `${payload.descricao} (${i + 1}/${qtdParcelas})`,
             }
 
-            const novaConta = await Promise.race([createMutation.mutateAsync(parcelaPayload), timeout])
+            const novaConta = await createMutation.mutateAsync(parcelaPayload)
             if (i === 0 && nfFile) {
               await uploadNFMutation.mutateAsync({ contaId: novaConta.id, file: nfFile })
             }
@@ -394,7 +389,7 @@ export default function ContaPagarForm({ standalone = false }: { standalone?: bo
             navigate('/contas-a-pagar')
           }
         } else {
-          const novaConta = await Promise.race([createMutation.mutateAsync(payload), timeout])
+          const novaConta = await createMutation.mutateAsync(payload)
           if (nfFile) {
             await uploadNFMutation.mutateAsync({ contaId: novaConta.id, file: nfFile })
           }

@@ -292,16 +292,17 @@ async function buscarCandidatos(input: {
   const dataMax = new Date(dataObj.getTime() + toleranciaDias * 86400000).toISOString().substring(0, 10)
 
   if (tipo === 'debito') {
-    // Busca contas a pagar com status 'pago' (ainda não conciliado)
+    // Busca contas a pagar com status 'pago' (ainda não conciliado).
+    // Compara tanto data_pagamento (data real de saída) quanto data_pagamento_desejada,
+    // pois pagamentos frequentemente saem em data diferente da planejada.
     const { data: contas, error } = await supabase
       .from('contas_pagar')
-      .select('id, descricao, valor, data_pagamento_desejada, fornecedores(razao_social), projetos(nome)')
+      .select('id, descricao, valor, data_pagamento_desejada, data_pagamento, fornecedores(razao_social), projetos(nome)')
       .eq('status', 'pago')
       .gte('valor', valorMin)
       .lte('valor', valorMax)
-      .gte('data_pagamento_desejada', dataMin)
-      .lte('data_pagamento_desejada', dataMax)
-      .limit(20)
+      .or(`and(data_pagamento_desejada.gte.${dataMin},data_pagamento_desejada.lte.${dataMax}),and(data_pagamento.gte.${dataMin},data_pagamento.lte.${dataMax})`)
+      .limit(50)
 
     if (error) throw error
 
@@ -309,7 +310,8 @@ async function buscarCandidatos(input: {
       id: c.id,
       descricao: c.descricao,
       valor: c.valor,
-      data: c.data_pagamento_desejada,
+      // Usa data real de pagamento quando disponível (mais próxima da data do extrato)
+      data: c.data_pagamento || c.data_pagamento_desejada,
       tipo: 'pagar' as const,
       fornecedor: c.fornecedores?.razao_social,
       projeto: c.projetos?.nome,
@@ -324,7 +326,7 @@ async function buscarCandidatos(input: {
       .lte('valor', valorMax)
       .gte('data_prevista', dataMin)
       .lte('data_prevista', dataMax)
-      .limit(20)
+      .limit(50)
 
     if (error) throw error
 
@@ -344,7 +346,7 @@ async function autoMatch(input: {
   extratoId: string
   userId: string
 }): Promise<{ conciliados: number; pendentes: number }> {
-  // Busca lancamentos pendentes do extrato
+  // Busca lançamentos pendentes do extrato
   const { data: lancamentos, error } = await supabase
     .from('extrato_lancamentos')
     .select('id, data, valor, tipo')
@@ -354,26 +356,70 @@ async function autoMatch(input: {
   if (error) throw error
   if (!lancamentos || lancamentos.length === 0) return { conciliados: 0, pendentes: 0 }
 
+  // Calcula janela de datas de todo o extrato para busca em lote
+  const TOLERANCE_DAYS = 7
+  const datas = lancamentos.map((l) => l.data).sort()
+  const dataMin = new Date(datas[0] + 'T12:00:00')
+  dataMin.setDate(dataMin.getDate() - TOLERANCE_DAYS)
+  const dataMax = new Date(datas[datas.length - 1] + 'T12:00:00')
+  dataMax.setDate(dataMax.getDate() + TOLERANCE_DAYS)
+  const dataMinStr = dataMin.toISOString().substring(0, 10)
+  const dataMaxStr = dataMax.toISOString().substring(0, 10)
+
+  // Busca candidatos em apenas 2 queries para todo o extrato (escalável)
+  const [{ data: contasPagar }, { data: contasReceber }] = await Promise.all([
+    supabase
+      .from('contas_pagar')
+      .select('id, descricao, valor, data_pagamento_desejada, data_pagamento, fornecedores(razao_social), projetos(nome)')
+      .eq('status', 'pago')
+      .or(`and(data_pagamento_desejada.gte.${dataMinStr},data_pagamento_desejada.lte.${dataMaxStr}),and(data_pagamento.gte.${dataMinStr},data_pagamento.lte.${dataMaxStr})`),
+    supabase
+      .from('contas_receber')
+      .select('id, descricao, valor, data_prevista, status, clientes(razao_social), projetos(nome)')
+      .in('status', ['recebido', 'a_receber'])
+      .gte('data_prevista', dataMinStr)
+      .lte('data_prevista', dataMaxStr),
+  ])
+
+  // Indexa candidatos por valor para lookup O(1)
+  const pagarPorValor = new Map<number, any[]>()
+  for (const c of (contasPagar || [])) {
+    if (!pagarPorValor.has(c.valor)) pagarPorValor.set(c.valor, [])
+    pagarPorValor.get(c.valor)!.push(c)
+  }
+  const receberPorValor = new Map<number, any[]>()
+  for (const c of (contasReceber || [])) {
+    if (!receberPorValor.has(c.valor)) receberPorValor.set(c.valor, [])
+    receberPorValor.get(c.valor)!.push(c)
+  }
+
   let conciliados = 0
+  const usados = new Set<string>() // Evita usar a mesma conta em dois lançamentos
 
   for (const lanc of lancamentos) {
-    const candidatos = await buscarCandidatos({
-      tipo: lanc.tipo as 'debito' | 'credito',
-      valor: lanc.valor,
-      data: lanc.data,
-      toleranciaDias: 3,
-      toleranciaValor: 0, // Match exato para auto-match
+    const pool = lanc.tipo === 'debito' ? pagarPorValor : receberPorValor
+    const candidatosDoValor = pool.get(lanc.valor) || []
+
+    const lancData = new Date(lanc.data + 'T12:00:00')
+    const windowMin = new Date(lancData.getTime() - TOLERANCE_DAYS * 86400000)
+    const windowMax = new Date(lancData.getTime() + TOLERANCE_DAYS * 86400000)
+
+    const matches = candidatosDoValor.filter((c) => {
+      if (usados.has(c.id)) return false
+      const dataRef = c.data_pagamento || c.data_pagamento_desejada || c.data_prevista
+      if (!dataRef) return false
+      const d = new Date(dataRef + 'T12:00:00')
+      return d >= windowMin && d <= windowMax
     })
 
-    // Só concilia automaticamente se encontrou EXATAMENTE 1 match com valor exato
-    const matchesExatos = candidatos.filter((c) => c.valor === lanc.valor)
-
-    if (matchesExatos.length === 1) {
-      const match = matchesExatos[0]
+    // Só concilia se encontrou exatamente 1 match — evita ambiguidade
+    if (matches.length === 1) {
+      const match = matches[0]
+      usados.add(match.id)
       await conciliarLancamento({
         lancamentoId: lanc.id,
-        contaPagarId: match.tipo === 'pagar' ? match.id : undefined,
-        contaReceberId: match.tipo === 'receber' ? match.id : undefined,
+        contaPagarId: lanc.tipo === 'debito' ? match.id : undefined,
+        contaReceberId: lanc.tipo === 'credito' ? match.id : undefined,
         userId: input.userId,
       })
       conciliados++

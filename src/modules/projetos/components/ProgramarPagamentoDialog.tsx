@@ -85,6 +85,7 @@ export default function ProgramarPagamentoDialog({
   const [nfFile, setNfFile] = useState<File | null>(null)
   const [temSaving, setTemSaving] = useState(false)
   const [savingValorStr, setSavingValorStr] = useState('')
+  const [submitError, setSubmitError] = useState<string | null>(null)
   const [fontesValores, setFontesValores] = useState<Record<string, string>>({})
 
   // NF XML parsing state
@@ -320,7 +321,9 @@ export default function ProgramarPagamentoDialog({
 
   async function handleSubmit() {
     if (items.length === 0 || !user) return
+    setSubmitError(null)
 
+    try {
     // Salvar saving em TODOS os items do orcamento
     for (const it of items) {
       await supabase
@@ -462,6 +465,9 @@ export default function ProgramarPagamentoDialog({
     setCofinsValorStr('')
     setCsllRetido(false)
     setCsllValorStr('')
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : 'Erro ao programar pagamento.')
+    }
   }
 
   const saving = createContaPagar.isPending || uploadNFMutation.isPending
@@ -1024,6 +1030,9 @@ export default function ProgramarPagamentoDialog({
           )}
         </div>
 
+        {submitError && (
+          <p className="text-sm text-red-600 px-1">{submitError}</p>
+        )}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancelar

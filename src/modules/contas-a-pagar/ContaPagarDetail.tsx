@@ -98,16 +98,20 @@ export default function ContaPagarDetail() {
       return
     }
 
-    await aprovarMutation.mutateAsync({
-      contaId: conta!.id,
-      nivel: nivelAprovacao,
-      acao,
-      aprovadorId: user.id,
-      justificativa: justificativa.trim() || undefined,
-    })
+    try {
+      await aprovarMutation.mutateAsync({
+        contaId: conta!.id,
+        nivel: nivelAprovacao,
+        acao,
+        aprovadorId: user.id,
+        justificativa: justificativa.trim() || undefined,
+      })
 
-    setJustificativa('')
-    setAcaoSelecionada(null)
+      setJustificativa('')
+      setAcaoSelecionada(null)
+    } catch {
+      // Erro exibido via aprovarMutation.error abaixo
+    }
   }
 
   async function handleOpenNF() {

@@ -84,6 +84,7 @@ interface FormData {
   tipo_conta: string
   pix: string
   tipo_pix: string
+  condicao_pagamento: string
 }
 
 const INITIAL_FORM: FormData = {
@@ -113,6 +114,7 @@ const INITIAL_FORM: FormData = {
   tipo_conta: '',
   pix: '',
   tipo_pix: '',
+  condicao_pagamento: '',
 }
 
 const UF_LIST = [
@@ -244,6 +246,7 @@ export default function CadastroPublicoPage() {
         tipo_conta: form.tipo_conta || undefined,
         pix: form.pix || undefined,
         tipo_pix: form.tipo_pix || undefined,
+        condicao_pagamento: form.condicao_pagamento || undefined,
       },
     }
 
@@ -660,6 +663,20 @@ export default function CadastroPublicoPage() {
                       <SelectItem value="email">E-mail</SelectItem>
                       <SelectItem value="telefone">Telefone</SelectItem>
                       <SelectItem value="aleatoria">Aleatoria</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Condicao de Pagamento</Label>
+                  <Select value={form.condicao_pagamento} onValueChange={(v) => updateField('condicao_pagamento', v === '_none' ? '' : v)}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="_none">-</SelectItem>
+                      <SelectItem value="pix">PIX</SelectItem>
+                      <SelectItem value="ted">TED</SelectItem>
+                      <SelectItem value="boleto">Boleto</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

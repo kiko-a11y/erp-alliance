@@ -95,6 +95,7 @@ interface FormData {
   tipo_conta: string
   pix: string
   tipo_pix: string
+  condicao_pagamento: string
   subgrupo_padrao: string
   regime_tributario: string
 }
@@ -127,6 +128,7 @@ const INITIAL_FORM: FormData = {
   tipo_conta: '',
   pix: '',
   tipo_pix: '',
+  condicao_pagamento: '',
   subgrupo_padrao: '',
   regime_tributario: '',
 }
@@ -197,6 +199,7 @@ export default function FornecedorForm() {
         tipo_conta: fornecedor.dados_bancarios?.tipo_conta || '',
         pix: fornecedor.dados_bancarios?.pix || '',
         tipo_pix: fornecedor.dados_bancarios?.tipo_pix || '',
+        condicao_pagamento: fornecedor.dados_bancarios?.condicao_pagamento || '',
         subgrupo_padrao: fornecedor.subgrupo_padrao || '',
         regime_tributario: (fornecedor as any).regime_tributario || '',
       })
@@ -328,6 +331,7 @@ export default function FornecedorForm() {
         tipo_conta: (form.tipo_conta as 'corrente' | 'poupanca') || undefined,
         pix: form.pix || undefined,
         tipo_pix: (form.tipo_pix as 'cpf' | 'cnpj' | 'email' | 'telefone' | 'aleatoria') || undefined,
+        condicao_pagamento: (form.condicao_pagamento as 'pix' | 'ted' | 'boleto') || undefined,
       },
     }
 
@@ -762,6 +766,20 @@ export default function FornecedorForm() {
                     <SelectItem value="email">E-mail</SelectItem>
                     <SelectItem value="telefone">Telefone</SelectItem>
                     <SelectItem value="aleatoria">Aleatoria</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Condicao de Pagamento</Label>
+                <Select value={form.condicao_pagamento} onValueChange={(v) => updateField('condicao_pagamento', v === '_none' ? '' : v)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="_none">-</SelectItem>
+                    <SelectItem value="pix">PIX</SelectItem>
+                    <SelectItem value="ted">TED</SelectItem>
+                    <SelectItem value="boleto">Boleto</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
